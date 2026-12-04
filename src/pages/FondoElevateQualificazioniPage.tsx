@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { useAppContext } from '../contexts/AppContext.tsx';
 import { FondoElevateQualificazioniData } from '../types.ts';
 import { Card } from '../components/shared/Card.tsx';
+import { Current2027EvidenceFields } from '../components/Current2027Section';
 import { RIF_DELIBERA_ENTE, RIF_CCNL_2022_2024_INC_022_EQ } from '../constants.ts';
 import { FundingItem } from '../components/shared/FundingItem.tsx';
 import { useNormativeData } from '../hooks/useNormativeData.ts';
@@ -84,6 +85,7 @@ export const FondoElevateQualificazioniPage: React.FC = () => {
   return (
     <div className="space-y-8 pb-20">
       <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">Fondo delle Elevate Qualificazioni (EQ)</h2>
+      <Current2027EvidenceFields id="eq" />
 
       {isClosed && (
         <div className="p-4 bg-amber-50 border border-amber-300 rounded-xl flex items-center gap-3 text-amber-900 text-sm font-medium shadow-sm">

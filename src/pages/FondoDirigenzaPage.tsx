@@ -3,6 +3,7 @@ import React from 'react';
 import { useAppContext } from '../contexts/AppContext.tsx';
 import { FondoDirigenzaData } from '../types.ts';
 import { Card } from '../components/shared/Card.tsx';
+import { Current2027EvidenceFields } from '../components/Current2027Section';
 import { RIF_CCNL_DIR_17122020_ART57C2A, RIF_CCNL_DIR_17122020_ART56C1, RIF_CCNL_DIR_17122020_ART57C2C, RIF_CCNL_DIR_17122020_ART57C2E, RIF_CCNL_DIR_16072024_ART39C1, RIF_CCNL_DIR_17122020_ART57C2B, RIF_CCNL_DIR_17122020_ART57C2D, RIF_CCNL_DIR_17122020_ART57C3, RIF_ART8_DL13_2023, RIF_CCNL_DIR_16072024_ART39C2, RIF_ART33_DL34_2019, RIF_ART23_DLGS75_2017, RIF_DL16_2014_ART4, RIF_CCNL_DIR_2022_2024_ART24C1, RIF_CCNL_DIR_2022_2024_ART24C3 } from '../constants.ts';
 import { FundingItem } from '../components/shared/FundingItem.tsx';
 
@@ -75,6 +76,7 @@ export const FondoDirigenzaPage: React.FC = () => {
   return (
     <div className="space-y-8 pb-20">
       <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">Fondo Dirigenza</h2>
+      <Current2027EvidenceFields id="dirigenza" />
 
       {isClosed && (
         <div className="p-4 bg-amber-50 border border-amber-300 rounded-xl flex items-center gap-3 text-amber-900 text-sm font-medium shadow-sm">

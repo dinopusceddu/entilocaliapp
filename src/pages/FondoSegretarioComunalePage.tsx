@@ -5,6 +5,7 @@ import { FondoSegretarioComunaleData, TipologiaEnte } from '../types.ts';
 import { Select } from '../components/shared/Select.tsx';
 import { Input } from '../components/shared/Input.tsx';
 import { Card } from '../components/shared/Card.tsx';
+import { Current2027EvidenceFields } from '../components/Current2027Section';
 import { TEXTS_UI, RIF_CCNL_SEG_2022_2024_ART36, RIF_CCNL_SEG_2022_2024_ART40C1, RIF_CCNL_SEG_2022_2024_ART40C2, RIF_CCNL_SEG_2022_2024_ART39 } from '../constants.ts';
 import { FundingItem } from '../components/shared/FundingItem.tsx';
 import { useNormativeData } from '../hooks/useNormativeData.ts';
@@ -116,6 +117,7 @@ export const FondoSegretarioComunalePage: React.FC = () => {
   return (
     <div className="space-y-8 pb-20">
       <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">Risorse Segretario Comunale</h2>
+      <Current2027EvidenceFields id="segretario" />
 
       {isClosed && (
         <div className="p-4 bg-amber-50 border border-amber-300 rounded-xl flex items-center gap-3 text-amber-900 text-sm font-medium shadow-sm">
@@ -193,7 +195,7 @@ export const FondoSegretarioComunalePage: React.FC = () => {
       <Card title="RIEPILOGO E ADEGUAMENTI FINALI" className="mb-6" isCollapsible={true} defaultCollapsed={true}>
         <FundingItem<FondoSegretarioComunaleData> id="fin_totaleRisorseRilevantiLimite" description="Totale risorse che rilevano ai fini del limite del salario accessorio" riferimentoNormativo="Calcolato automaticamente sulla base delle voci rilevanti e della % di copertura." value={totaleRisorseRilevantiLimiteCalcolato} onChange={handleChange} disabled={true} inputInfo={infoTotaleRisorseRilevantiLimite} />
         <SectionTotal label="TOTALE RISORSE (Stabili + Variabili)" total={totaleRisorse} />
-        <FundingItem<FondoSegretarioComunaleData> id="fin_percentualeCoperturaPostoSegretario" description="Percentuale di copertura del posto di Segretario a carico dell'Ente nell'anno di riferimento" riferimentoNormativo="Es. 100% se interamente a carico, 50% se condiviso con altro ente, ecc." value={data.fin_percentualeCoperturaPostoSegretario} onChange={handleChange} isPercentage={true} disabled={isClosed} />
+        {state.currentYear !== 2027 && <FundingItem<FondoSegretarioComunaleData> id="fin_percentualeCoperturaPostoSegretario" description="Percentuale di copertura del posto di Segretario a carico dell'Ente nell'anno di riferimento" riferimentoNormativo="Es. 100% se interamente a carico, 50% se condiviso con altro ente, ecc." value={data.fin_percentualeCoperturaPostoSegretario} onChange={handleChange} isPercentage={true} disabled={isClosed} />}
         <div className="mt-8 pt-4 border-t-2 border-[#d1c0c1] flex justify-between items-center text-sm">
           <span className="font-medium text-gray-700">Delle quali Escluse dal Limite (Art. 23 c.2):</span>
           <span className="font-bold text-[#ea2832] pr-2">

@@ -7,6 +7,7 @@ import { FondoAccessorioDipendenteData } from '../types.ts';
 import { Card } from '../components/shared/Card.tsx';
 import { FundOpening2027Card } from '../components/FundOpening2027Card';
 import { Historical2016Section } from '../components/Historical2016Section';
+import { Current2027EvidenceFields, Current2027Section } from '../components/Current2027Section';
 import { loadAnnualSnapshot } from '../application/snapshots/snapshotWorkflow';
 import { SupabaseStateRepository } from '../infrastructure/persistence/SupabaseStateRepository';
 import { proposeFrom2026 } from '../application/readFundOpening2026';
@@ -454,6 +455,13 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
           currentNotes={state.fundData.annualData.aperturaFondo2027?.limitNotes}
           disabled={state.fundData.metadata?.snapshotStatus !== 'OPEN'}
           update={payload => dispatch({ type: 'UPDATE_HISTORICAL_DATA', payload })} />
+      )}
+      {year === 2027 && entityId && userId && state.hydratedSnapshotKey === entityId + ':2027' && !state.isYearSwitching && (
+        <>
+          <Current2027Section normative={normativeData} />
+          <Current2027EvidenceFields id="dipendente" />
+          <Current2027EvidenceFields id="straordinario" />
+        </>
       )}
       {!fadProjection.canonicalAvailable && <p role="status">Risultato canonico non disponibile. Calcolo in attesa; nessun totale economico disponibile.</p>}
 
