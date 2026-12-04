@@ -1,11 +1,26 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { chromium, expect } from '@playwright/test';
 import { createServer } from 'vite';
+import { createClient } from '@supabase/supabase-js';
 
-const api = 'https://fondo04.invalid';
+const staging = process.argv.includes('--staging');
+const project = 'mcasgpaivyosaroxrodm';
+const cli = process.env.FONDO04_SUPABASE_CLI;
+const api = staging ? `https://${project}.supabase.co` : 'https://fondo04.invalid';
+const credentials = staging ? (() => {
+  assert(cli, 'Impostare FONDO04_SUPABASE_CLI');
+  const keys = JSON.parse(execFileSync(cli, ['projects', 'api-keys', '--project-ref', project, '-o', 'json'],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }));
+  const anon = keys.find(key => key.name === 'anon')?.api_key;
+  const service = keys.find(key => key.name === 'service_role')?.api_key;
+  assert(anon && service, 'Chiavi staging indisponibili');
+  return { anon, service };
+})() : undefined;
 process.env.VITE_SUPABASE_URL = api;
-process.env.VITE_SUPABASE_ANON_KEY = 'offline';
+process.env.VITE_SUPABASE_ANON_KEY = credentials?.anon ?? 'offline';
 const server = await createServer({ server: { host: '127.0.0.1', port: Number(process.env.FONDO04_PORT ?? 0) }, logLevel: 'error' });
 let browser;
 try {
@@ -15,19 +30,54 @@ try {
   const user = { id: '00000000-0000-4000-8000-000000000001', email: 'ufficio@example.invalid', aud: 'authenticated', user_metadata: {}, app_metadata: {} };
   const entities = ['Ente prova San Colombano', 'Ente prova separato'].map((name, i) =>
     ({ id: '00000000-0000-4000-8000-00000000000' + (i + 2), name, user_id: user.id }));
+  const password = staging ? randomUUID() : 'collaudo-locale';
+  const admin = credentials && createClient(api, credentials.service, { auth: { persistSession: false } });
+  if (admin) {
+    const tag = randomUUID();
+    user.email = `fondo04-${tag}@example.com`;
+    const created = await admin.auth.admin.createUser({ email: user.email, password, email_confirm: true });
+    assert(!created.error, created.error?.code);
+    user.id = created.data.user.id;
+    for (const entity of entities) {
+      entity.id = randomUUID();
+      entity.user_id = user.id;
+      entity.name += ' · Fondo04 ' + tag.slice(0, 8);
+    }
+    const inserted = await admin.from('entities').insert(entities);
+    assert(!inserted.error, inserted.error?.message);
+    console.log('Fixtures staging', tag, entities.map(entity => entity.id).join(', '));
+  }
   const rows = new Map();
   let writes = 0;
   let revision = 10;
   const version = () => '00000000-0000-4000-8000-0000000000' + ++revision;
   for (const entity of entities) for (const year of [2026, 2027]) {
     const fund = createEmptyFundData(year, entity.name);
-    fund.metadata = { snapshotStatus: year === 2026 ? 'CLOSED' : 'OPEN' };
+    fund.metadata = { snapshotStatus: year === 2026 && !staging ? 'CLOSED' : 'OPEN' };
     rows.set(entity.id + ':' + year, { entity_id: entity.id, current_year: year, user_id: user.id, role: 'GUEST',
       email: user.email, b1i4_version: version(), fund_data: fund });
   }
   const mainKey = entities[0].id + ':2027';
   const historicalKey = entities[0].id + ':2026';
-  const historical = JSON.stringify(rows.get(historicalKey));
+  if (admin) {
+    const seed = await admin.from('user_app_state').insert([...rows.values()].map(({ b1i4_version, ...row }) => row));
+    assert(!seed.error, seed.error?.message);
+    const closeFixture = `begin; select set_config('app.in_atomic_closure','true',true);
+      update public.user_app_state set fund_data=jsonb_set(fund_data,'{metadata,snapshotStatus}','"CLOSED"')
+      where entity_id='${entities[0].id}' and current_year=2026 and user_id='${user.id}'; commit;`;
+    execFileSync(cli, ['db', 'query', '--linked', '--project-ref', project, closeFixture],
+      { stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 });
+  }
+  async function readRows() {
+    if (!admin) return rows;
+    const { data, error } = await admin.from('user_app_state').select('*').in('entity_id', entities.map(entity => entity.id));
+    assert(!error, error?.message);
+    return new Map(data.map(row => [row.entity_id + ':' + row.current_year, row]));
+  }
+  const before = await readRows();
+  const historical = JSON.stringify(before.get(historicalKey));
+  const other = JSON.stringify(before.get(entities[1].id + ':2027'));
+  assert.equal(before.get(historicalKey).fund_data.metadata.snapshotStatus, 'CLOSED');
   const expires = Math.floor(Date.now() / 1000) + 3600;
   const token = ['eyJhbGciOiJIUzI1NiJ9', Buffer.from(JSON.stringify({ exp: expires, sub: user.id })).toString('base64url'), 'offline'].join('.');
   const session = { user, access_token: token, refresh_token: 'offline', token_type: 'bearer', expires_at: expires, expires_in: 3600 };
@@ -43,6 +93,7 @@ try {
       const address = new URL(request.url());
       if (address.origin === new URL(url).origin) return route.continue();
       if (address.origin !== api) return route.abort();
+      if (staging) return route.continue();
       const table = address.pathname.split('/').pop();
       let json = [];
       if (table === 'token') json = session;
@@ -70,14 +121,21 @@ try {
     });
     await page.goto(url);
     await page.locator('input[type=email]').fill(user.email);
-    await page.locator('input[type=password]').fill('collaudo-locale');
+    await page.locator('input[type=password]').fill(password);
     await page.locator('button[type=submit]').click();
     await page.getByTestId('cta-open-fondo-tool').waitFor();
     return page;
   }
   async function openFund(page, entity = entities[0]) {
     await page.getByTestId('cta-open-fondo-tool').click();
-    await page.getByTestId('btn-open-fondo-' + entity.id + '-2027').click();
+    const open = page.getByTestId('btn-open-fondo-' + entity.id + '-2027');
+    await expect(async () => {
+      if (await open.isVisible()) await open.click({ timeout: 3000 });
+      await nav(page, 'nav-raccolta-dati').waitFor({ timeout: 4000 });
+    }).toPass({ timeout: 25000 }).catch(async error => {
+      console.error((await page.locator('body').innerText()).slice(0, 1300));
+      throw error;
+    });
   }
   const nav = (page, id) => page.getByTestId(id).filter({ visible: true }).first();
   const wizard = page => nav(page, 'nav-raccolta-dati').click();
@@ -113,6 +171,7 @@ try {
   await first.getByRole('button', { name: 'Avvia la costituzione del Fondo 2027' }).click();
   await field(first, 'Provenienza').waitFor();
   assert.equal(writes, 0);
+  assert.deepEqual((await readRows()).get(mainKey), before.get(mainKey));
   await field(first, 'Provenienza').selectOption('external');
   await field(first, 'Parte stabile proposta').fill('105.773,36');
   await field(first, 'Determina o atto').fill('618 del 09/11/2026');
@@ -149,7 +208,7 @@ try {
   await wizard(second);
   await second.getByRole('button', { name: 'Avvia la costituzione del Fondo 2027' }).click();
   assert.equal(await field(second, 'Provenienza').inputValue(), '');
-  assert.equal(rows.get(entities[1].id + ':2027').fund_data.annualData.aperturaFondo2027, undefined);
+  assert.equal((await readRows()).get(entities[1].id + ':2027').fund_data.annualData.aperturaFondo2027, undefined);
   console.log('Secondo ente isolato.');
 
   const newer = await openSession();
@@ -162,15 +221,26 @@ try {
   await older.getByText(/Questa annualità è stata modificata da un['’]altra sessione/).first().waitFor();
   await older.getByText(/Copia locale conservata: annualità 2027/).first().click();
   await older.locator('pre').filter({ hasText: 'Riferimento tardivo conservato nel browser' }).first().waitFor();
-  assert.equal(rows.get(mainKey).fund_data.annualData.aperturaFondo2027.schedule, 'Riferimento della prima sessione');
+  assert.equal((await readRows()).get(mainKey).fund_data.annualData.aperturaFondo2027.schedule, 'Riferimento della prima sessione');
   await older.getByRole('button', { name: 'Consulta la versione server' }).click();
   older.once('dialog', dialog => dialog.accept());
   await older.getByRole('button', { name: 'Usa la versione consultata, conserva la bozza' }).click();
   await expect(field(older, 'Prospetto · allegato')).toHaveValue('Riferimento della prima sessione');
   await older.getByText(/Copia locale conservata: annualità 2027/).first().waitFor();
-  assert.equal(JSON.stringify(rows.get(historicalKey)), historical);
-  assert.equal(rows.size, 4);
+  await older.close();
+  await browser.close();
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
+  const reopened = await openSession();
+  await openFund(reopened);
+  await personnel(reopened);
+  await check(reopened, 'Riferimento della prima sessione');
+  assert.equal(await reopened.getByText(/Copia locale conservata: annualità 2027/).count(), 0);
+  const after = await readRows();
+  assert.equal(JSON.stringify(after.get(historicalKey)), historical);
+  assert.equal(JSON.stringify(after.get(entities[1].id + ':2027')), other);
+  assert.equal(after.size, 4);
   console.log('Conflitto segnalato, copia consultabile nella sessione e snapshot 2026 invariato.');
+  console.log('Dopo il riavvio di Chrome resta la versione salvata. La copia tardiva in memoria non ricompare.');
   }
 } finally {
   await browser?.close();
