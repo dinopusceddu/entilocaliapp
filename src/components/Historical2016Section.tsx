@@ -4,6 +4,7 @@ import type { HistoricalData } from '../domain';
 import { calculateHistoricalLimit2016Core } from '../logic/shared/historicalLimit2016Core';
 import FinancialMath from '../utils/financialMath';
 import { formatCurrency } from '../utils/formatters';
+import { focusArt23Source } from './art23Navigation';
 
 const fieldClass = 'mt-1 block w-full rounded-lg border p-2 text-sm text-slate-900 bg-white';
 const treatments: Record<Historical2016Treatment, string> = {
@@ -35,7 +36,7 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
   const note = (label: string, value: string | undefined, onChange: (value: string) => void) =>
     <label>{label}<textarea className={fieldClass} value={value ?? ''} placeholder="Da acquisire"
       onChange={event => onChange(event.target.value)} /></label>;
-  return <details className="rounded-2xl border bg-white p-5 text-slate-900">
+  return <details id="quadro-storico-2016" className="scroll-mt-36 rounded-2xl border bg-white p-5 text-slate-900">
     <summary className="cursor-pointer text-lg font-semibold">Quadro storico 2016</summary>
     <fieldset disabled={disabled} className="mt-4 space-y-4">
       <legend className="sr-only">Dati storici del trattamento accessorio</legend>
@@ -97,5 +98,6 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
         {note('Fonti e rilievi sul tetto adeguato', evidence.adjustedNotes, adjustedNotes => edit({ adjustedNotes }))}
       </details>
     </fieldset>
+    <button type="button" className="mt-3 text-sm font-semibold text-red-800 underline" onClick={() => focusArt23Source('verifica-art23-2027')}>Torna alla verifica complessiva</button>
   </details>;
 }

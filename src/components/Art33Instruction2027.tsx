@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import type { AnnualData, NormativeData } from '../domain';
 import { normalizeInput } from '../application/input/inputNormalizer';
-import { resolveFundArt33Instruction } from '../logic/shared/art33FundInstruction';
+import { hasArt33Evidence, resolveFundArt33Instruction } from '../logic/shared/art33FundInstruction';
 import { calculateArt23Fte } from '../logic/shared/art23Fte';
 import { Art23EmployeeEntryPage } from '../pages/Art23EmployeeEntryPage';
 import { formatCurrency } from '../utils/formatters';
 import { MonetaryInput } from './shared/MonetaryInput';
+import { focusArt23Source } from './art23Navigation';
 
 const field = 'mt-1 block w-full rounded border p-2 text-sm text-slate-900 bg-white';
 const fte = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 4 });
@@ -53,12 +54,12 @@ export function Art33Instruction2027({ normative }: { normative: NormativeData }
     }} /></label>;
   const analytic2018 = calculateArt23Fte(annual.personale2018PerArt23, 'REFERENCE_2018');
   const analyticCurrent = calculateArt23Fte(annual.personaleAnnoRifPerArt23, 'CURRENT_YEAR');
-  const documented = [evidence.fundSource, evidence.poSource, evidence.perimeter, evidence.staff2018Source, evidence.staff2027Source, evidence.staff2027Period].every(value => value?.trim());
+  const documented = hasArt33Evidence(evidence);
   const difference = (value: number | undefined, analytic: number, hasDetail: boolean) =>
     value != null && hasDetail && Math.abs(value - analytic) > 0.000001 ? fte.format(value - analytic) : undefined;
   const diff2018 = difference(annual.manualDipendentiEquivalenti2018, analytic2018.totalFte, !!annual.personale2018PerArt23?.length && !analytic2018.issues.length);
   const diffCurrent = difference(manualCurrent, analyticCurrent.totalFte, !!annual.personaleAnnoRifPerArt23?.length && !analyticCurrent.issues.length);
-  return <details className="rounded-2xl border bg-white p-5 text-slate-900">
+  return <details id="istruttoria-art33-2027" className="scroll-mt-36 rounded-2xl border bg-white p-5 text-slate-900">
     <summary className="cursor-pointer text-lg font-semibold">Adeguamento del limite per variazione del personale</summary>
     <fieldset disabled={closed || saving} className="mt-4 space-y-4">
       <legend className="sr-only">Istruttoria art. 33 per il 2027</legend>
@@ -129,6 +130,7 @@ export function Art33Instruction2027({ normative }: { normative: NormativeData }
       }}>Salva istruttoria</button>
       {message && <p role="status">{message}</p>}
     </fieldset>
+    <button type="button" className="mt-3 text-sm font-semibold text-red-800 underline" onClick={() => focusArt23Source('verifica-art23-2027')}>Torna alla verifica complessiva</button>
     {detailOpen && !closed && <Art23EmployeeEntryPage onClose={() => setDetailOpen(false)} />}
   </details>;
 }

@@ -8,11 +8,12 @@ import { normalizeInput } from '../application/input/inputNormalizer';
 import FinancialMath from '../utils/financialMath';
 import { formatCurrency } from '../utils/formatters';
 import { MonetaryInput } from './shared/MonetaryInput';
+import { focusArt23Source, returnToArt23 } from './art23Navigation';
 
 const input = 'mt-1 block w-full rounded border p-2 text-sm text-slate-900 bg-white';
 const button = 'text-red-800 underline font-semibold text-sm';
 const money = (value?: number) => value == null ? 'Da acquisire' : formatCurrency(value);
-const routes = { eq: 'fondoEQ', dirigenza: 'fondoDirigenza', segretario: 'fondoSegretario' } as const;
+export const current2027Routes = { eq: 'fondoEQ', dirigenza: 'fondoDirigenza', segretario: 'fondoSegretario' } as const;
 const sources: Record<Current2027Component, string> = {
   dipendente: 'Voci della Costituzione del Fondo dipendenti',
   eq: 'Voci di posizione e risultato della pagina EQ',
@@ -73,9 +74,20 @@ export function Current2027EvidenceFields({ id }: { id: Current2027Component }) 
         <label className="flex items-start gap-2"><input type="checkbox" checked={evidence.confirmed === true}
           onChange={event => edit({ confirmed: event.target.checked })} />
           Ho verificato sugli atti le quote indicate, compresi gli eventuali zeri</label>
+        <label className="flex items-start gap-2"><input type="checkbox" checked={evidence.forecast === true}
+          onChange={event => edit({ forecast: event.target.checked })} />
+          Importi previsionali, da verificare a consuntivo</label>
       </fieldset>
     </details>
-    {id in routes && <button className={button} type="button" onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti')}>Torna al quadro delle risorse 2027</button>}
+    <div className="flex flex-wrap gap-3">
+      {id in current2027Routes && <button className={button} type="button" onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti')}>Torna al quadro delle risorse 2027</button>}
+      <button className={button} type="button" onClick={() => {
+        if (id in current2027Routes) {
+          returnToArt23(state.hydratedSnapshotKey!);
+          void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti');
+        } else focusArt23Source('verifica-art23-2027');
+      }}>Torna alla verifica complessiva</button>
+    </div>
   </section>;
 }
 
@@ -83,11 +95,11 @@ export function Current2027Section({ normative }: { normative: NormativeData }) 
   const { state, dispatch, setScopeAndTab } = useAppContext();
   const fund = state.fundData;
   const rows = useMemo(() => {
-    let result;
+    const input = normalizeInput(fund);
     try {
-      result = calculateFundCompletely(normalizeInput(fund), normative);
+      return calculateFundCompletely(input, normative).compliance.art23c2.review2027?.rows ?? projectCurrent2027(input);
     } catch { /* The individual acts stay available when a calculation prerequisite fails. */ }
-    return projectCurrent2027(fund, result);
+    return projectCurrent2027(input);
   }, [fund, normative]);
   const documented = rows.filter(row => row.documented);
   const known = rows.filter(row => !row.notApplicable && row.hasInput && row.subject != null);
@@ -95,7 +107,7 @@ export function Current2027Section({ normative }: { normative: NormativeData }) 
     ? formatCurrency(FinancialMath.sumAll(...entries.map(row => row.subject ?? 0))) : 'Da acquisire';
   function open(id: Current2027Component) {
     if (id === 'eq' || id === 'segretario' || id === 'dirigenza') {
-      void setScopeAndTab(NavigationScope.FONDO, routes[id]);
+      void setScopeAndTab(NavigationScope.FONDO, current2027Routes[id]);
       return;
     }
     const section = document.getElementById('risorse2027-' + id);
@@ -104,7 +116,7 @@ export function Current2027Section({ normative }: { normative: NormativeData }) 
     section?.focus();
     section?.scrollIntoView({ block: 'start' });
   }
-  return <details open className="rounded-2xl border bg-white p-5 text-slate-900">
+  return <details id="quadro-risorse-2027" open className="scroll-mt-36 rounded-2xl border bg-white p-5 text-slate-900">
     <summary className="cursor-pointer text-lg font-semibold">Quadro delle risorse 2027 ai fini del limite</summary>
     <div className="mt-3 space-y-3">
       <label className="block max-w-sm">Dirigenza in servizio nel 2027

@@ -21,6 +21,9 @@ export const validateFundData = (fundData: FundData): Record<string, string> => 
                 path: ["annualData", "denominazioneEnte"],
             });
         }
+        // The 2027 engine qualifies each source independently, including incomplete annual drafts.
+        // Keep schema validation, but let the comparison report the missing historical/current inputs.
+        if (data.annualData.annoRiferimento === 2027) return;
         if (
             data.annualData.tipologiaEnte === undefined &&
             !data.annualData.entityClassification?.entityType

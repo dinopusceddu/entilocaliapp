@@ -10,14 +10,22 @@ export function presentArt23Verification(result: Pick<CalculationResult, 'compli
   const status = check?.status ?? 'UNDETERMINED';
   const ready = check?.comparisonReady === true && (status === 'VALID' || status === 'INVALID');
   const isCompliant = ready && status === 'VALID' && check?.isCompliant === true;
-  const isOverLimit = ready && status === 'INVALID' && (check?.delta ?? 0) < -0.01;
-  return { status, ready, isCompliant, isOverLimit,
+  const review = check?.review2027;
+  const isOverLimit = ready && status === 'INVALID' && (check?.delta ?? 0) < (review ? 0 : -0.01);
+  const outcome = !ready ? 'Verifica da completare' : isOverLimit ? 'Limite superato'
+    : check?.delta === 0 ? 'Limite raggiunto' : 'Limite rispettato, con margine';
+  const forecast = status !== 'STALE' && review?.forecast === true;
+  return { status, ready, isCompliant, isOverLimit, outcome, forecast,
     issues: check?.missingPrerequisites ?? [],
     guidance: status === 'STALE' ? 'Ricalcolare la bozza modificata prima di attestare la conformità.'
       : !ready ? 'Completare e qualificare i prerequisiti prima di attestare la conformità.' : '',
-    label: status === 'STALE' ? 'RISULTATO OBSOLETO - RICALCOLARE' : isCompliant ? 'CONFORME' : isOverLimit ? 'NON CONFORME' : status === 'INVALID' ? 'VERIFICA NON VALIDA' : 'NON DETERMINABILE',
-    formattedLimit: ready ? formatCurrency(check!.limite) : 'Non determinabile',
+    label: review ? outcome + (forecast ? ' · Previsionale' : '')
+      : status === 'STALE' ? 'RISULTATO OBSOLETO - RICALCOLARE' : isCompliant ? 'CONFORME' : isOverLimit ? 'NON CONFORME' : status === 'INVALID' ? 'VERIFICA NON VALIDA' : 'NON DETERMINABILE',
+    formattedLimit: ready || (status !== 'STALE' && review?.limitReady) ? formatCurrency(check!.limite) : 'Non determinabile',
     formattedMargin: ready ? formatCurrency(check!.delta) : 'Non determinabile',
+    formattedCurrent: ready ? formatCurrency(check!.valoreSoggetto) :
+      status !== 'STALE' && review?.documentedSubtotal != null ? formatCurrency(review.documentedSubtotal) : 'Non determinabile',
+    formattedGap: ready ? formatCurrency(Math.abs(check!.delta)) : 'Non determinabile',
   };
 }
 

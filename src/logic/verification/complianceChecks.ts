@@ -153,7 +153,19 @@ export const runAllComplianceChecks = (
 
   const art23View = presentArt23Verification(calculationResult);
   const dirigenzaArt23 = calculationResult.compliance.dirigenzaArt23;
-  if (!art23View.ready) {
+  if (calculationResult.compliance.art23c2.review2027) {
+    checks.push({
+      id: 'limite_art23_c2', descrizione: art23View.label, isCompliant: art23View.isCompliant,
+      valoreAttuale: art23View.ready ? formatCurrency(valoreSoggetto) : art23View.label,
+      limite: art23View.formattedLimit,
+      messaggio: !art23View.ready ? art23View.guidance : art23View.isOverLimit
+        ? `Eccedenza di ${formatCurrency(superamento)}. Riesaminare le componenti nella verifica complessiva.`
+        : `Margine entro il limite ${art23View.formattedMargin}.`,
+      riferimentoNormativo: String(riferimenti_normativi.art23_dlgs75_2017),
+      gravita: art23View.isOverLimit ? 'error' : art23View.ready ? 'info' : 'warning',
+      relatedPage: 'fondoDipendenti',
+    });
+  } else if (!art23View.ready) {
     checks.push({ id: 'limite_art23_c2', descrizione: art23View.status === 'STALE' ? 'Verifica Art. 23 da ricalcolare' : 'Verifica limite Art. 23 non determinabile',
       isCompliant: false, valoreAttuale: art23View.label, limite: 'Non determinabile',
       messaggio: art23View.guidance,

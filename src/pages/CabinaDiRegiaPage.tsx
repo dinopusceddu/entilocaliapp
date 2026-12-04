@@ -1,5 +1,7 @@
 import { appPath } from '../utils/appPaths';
 import React, { useEffect, useMemo } from 'react';
+import { presentArt23Verification } from '../domain/art23Verification';
+import { returnToArt23 } from '../components/art23Navigation';
 import {
   AlertCircle,
   AlertTriangle,
@@ -154,7 +156,7 @@ export const CabinaDiRegiaPage: React.FC = () => {
 
   useEffect(() => {
     if (
-      calculationResult
+      (calculationResult && (currentYear !== 2027 || calculationResult.compliance.art23c2.status !== 'STALE'))
       || !currentEntity
       || !currentYear
       || isLoading
@@ -379,6 +381,7 @@ export const CabinaDiRegiaPage: React.FC = () => {
   const totaleEQ = calculationResult?.fondi?.eq?.summary?.totaleFondo ?? 0;
   const totaleSegretario = calculationResult?.fondi?.segretario?.summary?.totaleFondo ?? 0;
   const totaleDirigenza = calculationResult?.fondi?.dirigenza?.summary?.totaleFondo ?? 0;
+  const art23 = presentArt23Verification(calculationResult);
 
   if (viewModel.status === 'NOT_STARTED') {
     return (
@@ -518,6 +521,16 @@ export const CabinaDiRegiaPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {currentYear === 2027 && <section data-testid="cabina-art23-2027" className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900">
+        <h2 className="font-semibold">Limite al trattamento accessorio</h2>
+        <p>{art23.outcome}{art23.forecast && ' · Previsionale'}</p>
+        <p>Limite applicabile {art23.formattedLimit} · {art23.isOverLimit ? 'Eccedenza' : 'Margine'} {art23.formattedGap}</p>
+        <button type="button" className="text-sm font-semibold text-red-800 underline" onClick={() => {
+          returnToArt23(currentEntity.id + ':2027');
+          goToTab('fondoDipendenti');
+        }}>Apri la verifica complessiva</button>
+      </section>}
 
       <div className="hidden min-[1400px]:flex items-stretch justify-between bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs p-3 gap-2">
         {pipelineSteps.map((step, index) => (

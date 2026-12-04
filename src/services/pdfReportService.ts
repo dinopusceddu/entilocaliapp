@@ -349,7 +349,10 @@ function buildDatiEnte(doc: jsPDF, cr: CalculationResult, fd: FundData): void {
         ['Dipendenti inseriti per anno rif.', `${nDipRif} unità`],
         ['Dipendenti equivalenti anno rif.', `${dipEqRif.toFixed(4)} (modo: ${manDipRif !== undefined ? 'manuale' : 'analitico'})`],
         ['Variazione (Δ)', `${variaz >= 0 ? '+' : ''}${variaz.toFixed(4)}`],
-        ['Adeguamento automatico Art. 33 DL 34/2019', !presentArt23Verification(cr).ready ? 'Non determinabile' : cr.compliance.art23c2.delta > 0 ? formatCurrency(cr.compliance.art23c2.delta) : 'Non applicabile'],
+        ['Adeguamento automatico Art. 33 DL 34/2019', cr.compliance.art23c2.review2027
+            ? cr.compliance.art23c2.status === 'STALE' || cr.compliance.art23c2.review2027.art33 == null
+                ? 'Non determinabile' : formatCurrency(cr.compliance.art23c2.review2027.art33)
+            : !presentArt23Verification(cr).ready ? 'Non determinabile' : cr.compliance.art23c2.delta > 0 ? formatCurrency(cr.compliance.art23c2.delta) : 'Non applicabile'],
     ], { colWidths: [110, 68] });
 
     // 2.5 Input Simulatore
@@ -445,11 +448,20 @@ function buildRisultati(doc: jsPDF, cr: CalculationResult, fd: FundData): void {
     const art23View = presentArt23Verification(cr);
     const limite2016 = art23.limite;
     const soggette = art23.valoreSoggetto;
-    const superamento = art23.isCompliant ? 0 : art23.delta;
+    const superamento = art23.isCompliant ? 0 : Math.abs(art23.delta);
     const capienza = limite2016 - soggette;
     const isOk = art23View.isCompliant;
 
-    simpleTable(doc, ['Voce', 'Importo (€)', 'Note'], [
+    const review = art23.review2027;
+    const reviewAmount = (value?: number) => art23View.status === 'STALE' || value == null ? 'Non determinabile' : formatCurrency(value);
+    simpleTable(doc, ['Voce', 'Importo (€)', 'Note'], review ? [
+        ['Limite iniziale 2016', reviewAmount(review.initialLimit), 'Art. 23 c. 2 D.Lgs. 75/2017'],
+        ['Adeguamento per variazione del personale', reviewAmount(review.art33), 'Art. 33 D.L. 34/2019'],
+        ...(review.secretaryNeutralization != null ? [['Neutralizzazione storica segretario', reviewAmount(review.secretaryNeutralization), 'D.L. 19/2026']] : []),
+        ['Limite applicabile', art23View.formattedLimit, ''],
+        [art23View.ready ? 'Risorse soggette al limite' : 'Subtotale delle risorse documentate', art23View.formattedCurrent, ''],
+        [art23View.isOverLimit ? 'Eccedenza' : 'Margine', art23View.formattedGap, art23View.label],
+    ] : [
         ['Limite anno 2016 (base storica)', art23View.formattedLimit, 'Art. 23 c.2 D.Lgs. 75/2017'],
         ['Adeguamento per personale (Art. 33 DL 34/2019)', art23View.formattedMargin, !art23View.ready ? 'Da verificare' : art23.delta > 0 ? 'Applicato' : 'Non applicabile'],
         ['LIMITE MODIFICATO (base di confronto)', art23View.ready ? formatCurrency(limite2016 + art23.delta) : art23View.formattedLimit, 'Somma precedenti'],
@@ -467,7 +479,7 @@ function buildRisultati(doc: jsPDF, cr: CalculationResult, fd: FundData): void {
     // Box esito
     const esitoBg: [number, number, number] = !art23View.ready ? C.yellowLight : isOk ? C.greenLight : C.redLight;
     const esitoFg: [number, number, number] = !art23View.ready ? C.yellow : isOk ? C.green : C.red;
-    const esitoTxt = !art23View.ready ? 'Verifica Art. 23: ' + art23View.label : isOk
+    const esitoTxt = review ? art23View.label : !art23View.ready ? 'Verifica Art. 23: ' + art23View.label : isOk
         ? `✓ CONFORME — Capienza residua: ${formatCurrency(capienza)}`
         : `✗ NON CONFORME — Superamento di: ${formatCurrency(superamento)}`;
     doc.setFillColor(...esitoBg);

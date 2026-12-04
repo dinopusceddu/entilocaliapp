@@ -35,8 +35,9 @@ import { calculateCcnl2024Increases } from '../ccnl2024Calculations';
 import { calculateHistoricalLimit2016Core } from '../shared/historicalLimit2016Core';
 import { resolveArt33AnnualDataPolicy } from '../shared/art33ApplicationPolicy';
 import { calculateArt23Fte } from '../shared/art23Fte';
-import { resolveFundArt33Instruction } from '../shared/art33FundInstruction';
+import { hasArt33Evidence, resolveFundArt33Instruction } from '../shared/art33FundInstruction';
 import { buildCanonicalFundLedger } from './canonicalFundLedger';
+import { projectCurrent2027 } from './current2027Projection';
 import { readHistorical2016 } from '../../domain/historical2016';
 import { projectCanonicalFadSections } from '../../domain/canonicalFadProjection';
 import { resolveAnnualPnrrFaculty } from '../shared/pnrrFaculty';
@@ -180,6 +181,7 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
 
   // 2. Limiti e Art. 23 c. 2
   // Missing historical overtime never borrows an amount from the current year.
+  const reviewYear = annualData.annoRiferimento === 2027;
   const historicalInput = readHistorical2016(historicalData, Number(annualData.annoRiferimento));
   const mancaStraordinario2016 = historicalInput.fondoStraordinario == null;
   const historicalCoreResult = calculateHistoricalLimit2016Core(historicalInput);
@@ -255,7 +257,7 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
     sections: fadLedgerInputSections,
     wizardTransferSnapshot: input.wizardTransferSnapshot,
     overtimeArt23Amount: straordinarioCorrenteSoggettoArt23,
-    externalMissingPrerequisites: art23Adjustment.missingPrerequisites,
+    externalMissingPrerequisites: reviewYear ? undefined : art23Adjustment.missingPrerequisites,
   });
   // Preserve every FAD entry and economic total. Its existing prerequisite envelope also
   // gates whole-entity Art23 readiness; no Dirigenza resource is inserted into the FAD ledger.
@@ -389,7 +391,8 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
     }
   }
 
-  const limiteAttualizzato = limiteStorico2016Neutralizzato + art23Adjustment.importo;
+  const limiteAttualizzato = reviewYear ? FinancialMath.sumAll(limiteStorico2016Neutralizzato, art23Adjustment.importo)
+    : limiteStorico2016Neutralizzato + art23Adjustment.importo;
 
   let segretarioCorrenteRilevanteEffettivo = segretarioCorrenteRilevanteOrdinario;
   let segretarioQuotaEsclusaDL19 = 0;
@@ -450,14 +453,65 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
     FinancialMath.addExact(ammontareSoggettoLimite2016, computoFigurativoArt60)
   );
   
-  const deltaArt23 = risorseRilevantiArt23Effettive - limiteAttualizzato;
+  const art23Componenti = {
+    comparto: comp_comparto, eq: comp_eq, segretario: comp_segretario,
+    segretarioQuotaOrdinaria: segretarioCorrenteRilevanteOrdinario,
+    segretarioQuotaEsclusaDL19_2026: segretarioQuotaEsclusaDL19,
+    segretarioDerogaMode, dirigenza: comp_dirigenza, straordinario: comp_straordinario, altreVoci: 0,
+  };
+  const art33Evidence = annualData.art33Evidence;
+  const historicalEvidence = historicalData.quadroStorico2016;
+  const issues2027: { source: 'historical' | 'art33' | 'segretario'; message: string }[] = [];
+  const initialLimit = historicalCoreResult.status === 'VALID' && historicalEvidence ? fondoBase2016 : undefined;
+  const documentedArt33 = art23Adjustment.status === 'VALID' && (
+    art33Policy.action === 'APPLY'
+      ? hasArt33Evidence(art33Evidence) && !!art33Evidence?.staff2027Kind
+      : art33Policy.effectiveEntityType !== 'COMUNITA_MONTANA' &&
+        (art33Policy.applicability.status !== 'NEEDS_MANUAL_REVIEW' || !!art33Evidence?.eligibilityNote?.trim())
+  );
+  const art33 = documentedArt33 ? art23Adjustment.importo : undefined;
+  const secretaryNeutralization = FinancialMath.subtractExact(limiteStorico2016Neutralizzato, limiteStorico2016);
+  const secretaryHistorical = historicalEvidence?.components?.risorseSegretarioComunale2016;
+  const rows = reviewYear ? projectCurrent2027({ annualData, fondi }, {
+    comp: art23Componenti, ledger: canonicalFund, funds: { dipendente, eq, segretario, dirigenza },
+    dirigenza: { ...dirigenzaArt23, reconciliation: dirigenzaReconciliation },
+    eqRecoveryExcluded: recoveryEq,
+  }) : [];
+  if (reviewYear) {
+    if (initialLimit == null) issues2027.push({ source: 'historical', message:
+      historicalEvidence?.missingEvidence?.trim() || 'Qualificare il limite iniziale per l’intero ente o completare il dettaglio storico.' });
+    if (historicalEvidence?.adjustedReported != null && historicalEvidence.adjustedOther != null &&
+      historicalEvidence.adjustedReported !== historicalEvidence.adjustedOther)
+      issues2027.push({ source: 'historical', message: historicalEvidence.adjustedNotes?.trim() || 'Riconciliare i riferimenti al tetto adeguato.' });
+    if (art33 == null) issues2027.push({ source: 'art33', message: art33Policy.effectiveEntityType === 'COMUNITA_MONTANA'
+      ? 'Acquisire il prospetto e il riscontro sul regime di adeguamento applicabile alla Comunità Montana.'
+      : 'Completare dati, fonti e natura dell’adeguamento o documentare l’inapplicabilità.' });
+    if (hasDoubleNeutralizationWarning || (secretaryNeutralization !== 0 &&
+      (historicalInput.risorseSegretario == null || historicalInput.risorseSegretario < -secretaryNeutralization ||
+        fondoBase2016 < -secretaryNeutralization ||
+        secretaryHistorical?.treatment !== 'included' || !rows.find(row => row.id === 'segretario')?.documented)))
+      issues2027.push({ source: 'segretario', message: 'Documentare la quota storica del segretario da neutralizzare e il perimetro della deroga corrente.' });
+  }
+  const documentedRows = rows.filter(row => row.documented);
+  const documentedSubtotal = documentedRows.length > 0
+    ? FinancialMath.roundTo2DP(FinancialMath.sumAll(...documentedRows.map(row => row.subject ?? 0))) : undefined;
+  const limitReady2027 = issues2027.length === 0;
+  const currentReady2027 = rows.every(row => row.documented || (row.notApplicable && !row.issues.length)) &&
+    documentedSubtotal === risorseRilevantiArt23Effettive;
+  const deltaArt23 = reviewYear
+    ? FinancialMath.roundTo2DP(FinancialMath.subtractExact(risorseRilevantiArt23Effettive, limiteAttualizzato))
+    : risorseRilevantiArt23Effettive - limiteAttualizzato;
   const art23Missing = [...new Set([...historicalCoreResult.missingPrerequisites,
-    ...art23Adjustment.missingPrerequisites, ...canonicalFund.missingPrerequisites, ...dirigenzaArt23.issues])];
+    ...art23Adjustment.missingPrerequisites, ...canonicalFund.missingPrerequisites, ...dirigenzaArt23.issues,
+    ...issues2027.map(issue => issue.message),
+    ...rows.flatMap(row => row.issues),
+  ])];
   const comparisonReady = historicalCoreResult.status === 'VALID' && art23Adjustment.status === 'VALID' &&
-    canonicalFund.status === 'VALID' && dirigenzaArt23.status === 'VALID';
+    canonicalFund.status === 'VALID' && dirigenzaArt23.status === 'VALID' &&
+    (!reviewYear || (limitReady2027 && currentReady2027));
   const art23Status = historicalCoreResult.status === 'INVALID' || canonicalFund.status === 'INVALID' || dirigenzaArt23.status === 'INVALID'
-    ? 'INVALID' as const : !comparisonReady ? 'UNDETERMINED' as const : deltaArt23 > 0.01 ? 'INVALID' as const : 'VALID' as const;
-  const isArt23OverLimit = comparisonReady && deltaArt23 > 0.01;
+    ? 'INVALID' as const : !comparisonReady ? 'UNDETERMINED' as const : deltaArt23 > (reviewYear ? 0 : 0.01) ? 'INVALID' as const : 'VALID' as const;
+  const isArt23OverLimit = comparisonReady && deltaArt23 > (reviewYear ? 0 : 0.01);
   if (!comparisonReady) checkWarnings.push('Verifica Art. 23 non determinabile: completare o qualificare i prerequisiti.');
 
   const eq022Quota = Number(fondi.eq?.va_incremento022_ms2021_eq || 0);
@@ -529,6 +583,13 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
       dirigenzaArt23: { ...dirigenzaArt23, reconciliation: dirigenzaReconciliation },
       art23c2: {
         status: art23Status, comparisonReady, missingPrerequisites: art23Missing,
+        ...(reviewYear ? { review2027: {
+          initialLimit, art33, limitReady: limitReady2027, rows, issues: issues2027, documentedSubtotal,
+          secretaryNeutralization: secretaryNeutralization || undefined,
+          secretaryHistoricalSource: secretaryHistorical?.source,
+          forecast: (art33 != null && art33Policy.action === 'APPLY' && art33Evidence?.staff2027Kind === 'forecast') ||
+            documentedRows.some(row => row.evidence?.forecast === true),
+        } } : {}),
         limite: limiteAttualizzato,
         valoreSoggetto: risorseRilevantiArt23Effettive,
         delta: -deltaArt23,
@@ -551,17 +612,7 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
         showWarningDisallineamento,
         showWarningStraordinario2016: mancaStraordinario2016,
         art23ComplessivoEnte: true,
-        art23Componenti: {
-          comparto: comp_comparto,
-          eq: comp_eq,
-          segretario: comp_segretario,
-          segretarioQuotaOrdinaria: segretarioCorrenteRilevanteOrdinario,
-          segretarioQuotaEsclusaDL19_2026: segretarioQuotaEsclusaDL19,
-          segretarioDerogaMode,
-          dirigenza: comp_dirigenza,
-          straordinario: comp_straordinario,
-          altreVoci: 0
-        },
+        art23Componenti,
         limiteStorico2016,
         limiteStorico2016Neutralizzato
       }

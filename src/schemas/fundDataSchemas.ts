@@ -230,7 +230,7 @@ export const AnnualDataSchema = z.object({
   quadroRisorse2027: z.object({
     secretaryMode: z.enum(['entity', 'shared', 'none']).optional(),
     overtimeExcluded: MonetarySchema,
-    evidence: z.record(z.string(), z.object({ source: z.string().optional(), reason: z.string().optional(), confirmed: z.boolean().optional() })).optional(),
+    evidence: z.record(z.string(), z.object({ source: z.string().optional(), reason: z.string().optional(), confirmed: z.boolean().optional(), forecast: z.boolean().optional() })).optional(),
   }).optional(),
   aperturaFondo2027: z.object({
     source: z.enum(['internal', 'external']).optional(),

@@ -90,9 +90,11 @@ export const FundDetailsPage: React.FC = () => {
             <strong className="ml-1 text-base">{art23View.formattedLimit}</strong>
           </p>
           <hr className="my-3 border-[#f3e7e8]" />
-          <p><strong>Somma Risorse Soggette al Limite dai Fondi Specifici:</strong> {formatCurrency(art23.valoreSoggetto)}</p>
+          <p><strong>{art23.review2027 && !art23View.ready ? 'Subtotale delle risorse documentate' : 'Somma delle risorse soggette al limite'}</strong> {art23.review2027 ? art23View.formattedCurrent : formatCurrency(art23.valoreSoggetto)}</p>
 
-          {!art23View.ready ? <p role="status" className="p-3 bg-amber-50">Verifica Art. 23: {art23View.label}. Completare i prerequisiti.</p> : !art23View.isCompliant ? (
+          {art23.review2027 ? <p role="status" data-testid="fund-details-art23-2027" className="p-3 bg-slate-50">
+            {art23View.label}. {art23View.isOverLimit ? 'Eccedenza' : 'Margine'} {art23View.formattedGap}.
+          </p> : !art23View.ready ? <p role="status" className="p-3 bg-amber-50">Verifica Art. 23: {art23View.label}. Completare i prerequisiti.</p> : !art23View.isCompliant ? (
             <div className="p-4 mt-4 bg-[#fef2f2] border border-[#fecaca] rounded-lg">
               <div className="flex justify-between items-center text-[#c02128]">
                 <strong className="text-base">Superamento Limite 2016:</strong>

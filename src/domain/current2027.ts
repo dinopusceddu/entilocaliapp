@@ -11,9 +11,24 @@ export interface Current2027Evidence {
   source?: string;
   reason?: string;
   confirmed?: boolean;
+  forecast?: boolean;
 }
 export interface Current2027Review {
   evidence?: Partial<Record<Current2027Component, Current2027Evidence>>;
   secretaryMode?: 'entity' | 'shared' | 'none';
   overtimeExcluded?: number;
+}
+
+export interface Current2027Row {
+  id: Current2027Component;
+  evidence?: Current2027Evidence;
+  status: 'Inapplicabile' | 'Zero attestato' | 'Documentato' | 'Proposto in bozza' | 'Da acquisire';
+  notApplicable: boolean;
+  documented: boolean;
+  issues: string[];
+  total?: number;
+  subject?: number;
+  excluded?: number;
+  hasInput: boolean;
+  reconciliation?: number;
 }

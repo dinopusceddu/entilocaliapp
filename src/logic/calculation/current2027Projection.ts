@@ -1,13 +1,21 @@
-import type { CalculationResult, FundData } from '../../domain';
-import { current2027Labels, type Current2027Component } from '../../domain/current2027';
+import type { CalculationResult, NormalizedInput } from '../../domain';
+import { current2027Labels, type Current2027Component, type Current2027Row } from '../../domain/current2027';
 import FinancialMath from '../../utils/financialMath';
 
-export function projectCurrent2027(data: FundData, result?: CalculationResult) {
-  const { annualData, fondoSegretarioComunaleData: secretary, fondoElevateQualificazioniData: eq } = data;
+type CurrentFacts = {
+  comp: NonNullable<NonNullable<CalculationResult['compliance']['art23Compliance']>['art23Componenti']>;
+  ledger: CalculationResult['canonicalFund'];
+  funds: CalculationResult['fondi'];
+  dirigenza: NonNullable<CalculationResult['compliance']['dirigenzaArt23']>;
+  eqRecoveryExcluded: number;
+};
+
+export function projectCurrent2027(data: Pick<NormalizedInput, 'annualData' | 'fondi'>, facts?: CurrentFacts): Current2027Row[] {
+  const { annualData, fondi } = data;
+  const { segretario: secretary, eq } = fondi;
   const review = annualData.quadroRisorse2027;
-  const comp = result?.compliance.art23Compliance?.art23Componenti;
-  const ledger = result?.canonicalFund;
-  const available = !!comp && !result?.monetaryIssues?.length;
+  const { comp, ledger, funds, dirigenza } = facts ?? {};
+  const available = !!comp;
   const secretaryPercent = secretary.fin_percentualeCoperturaPostoSegretario;
   const secretaryReady = review?.secretaryMode === 'shared'
     ? secretaryPercent != null && secretaryPercent > 0 && secretaryPercent < 100
@@ -18,19 +26,19 @@ export function projectCurrent2027(data: FundData, result?: CalculationResult) {
   const hasResource = (fields: object, prefixes: RegExp) => Object.entries(fields).some(([key, amount]) =>
     prefixes.test(key) && typeof amount === 'number');
   const entered = {
-    dipendente: hasResource(data.fondoAccessorioDipendenteData, /^(st|vs|vn)_/),
+    dipendente: hasResource(fondi.dipendente, /^(st|vs|vn)_/),
     eq: hasResource(eq, /^(ris|va)_/),
-    dirigenza: hasResource(data.fondoDirigenzaData, /^(st|va)_/),
+    dirigenza: hasResource(fondi.dirigenza, /^(st|va)_/),
     segretario: hasResource(secretary, /^(st|va)_/),
     straordinario: overtimeOrdinary != null || overtimeExcluded != null,
   };
   const values = {
     dipendente: { total: ledger?.verifiedTotal, subject: comp?.comparto, excluded: ledger?.verifiedArt23Excluded },
-    eq: { total: result?.fondi.eq.summary.totaleFondo, subject: comp?.eq,
-      excluded: available ? FinancialMath.sumAll(eq.ris_incremento022MonteSalari2018 ?? 0, eq.va_incremento022_ms2021_eq ?? 0) : undefined },
-    dirigenza: { total: result?.fondi.dirigenza.summary.totaleFondo, subject: result?.compliance.dirigenzaArt23?.subjectAmount ?? undefined,
-      excluded: result?.compliance.dirigenzaArt23?.excludedAmount ?? undefined },
-    segretario: { total: secretaryReady ? result?.fondi.segretario.summary.totaleFondo : undefined,
+    eq: { total: funds?.eq.summary.totaleFondo, subject: comp?.eq,
+      excluded: available ? FinancialMath.sumAll(eq.ris_incremento022MonteSalari2018, eq.va_incremento022_ms2021_eq, facts?.eqRecoveryExcluded) : undefined },
+    dirigenza: { total: funds?.dirigenza.summary.totaleFondo, subject: dirigenza?.subjectAmount ?? undefined,
+      excluded: dirigenza?.excludedAmount ?? undefined },
+    segretario: { total: secretaryReady ? funds?.segretario.summary.totaleFondo : undefined,
       subject: secretaryReady ? comp?.segretario : undefined, excluded: secretaryReady ? comp?.segretarioQuotaEsclusaDL19_2026 : undefined },
     straordinario: { total: overtimeOrdinary != null && overtimeExcluded != null && comp
       ? FinancialMath.sumAll(comp.straordinario, overtimeExcluded) : undefined,
@@ -45,7 +53,7 @@ export function projectCurrent2027(data: FundData, result?: CalculationResult) {
     const reconciliation = total != null && subject != null && excluded != null
       ? FinancialMath.roundTo2DP(total - subject - excluded) : undefined;
     const issues: string[] = [];
-    if (id === 'segretario' && notApplicable && result?.fondi.segretario.summary.totaleFondo) {
+    if (id === 'segretario' && notApplicable && funds?.segretario.summary.totaleFondo) {
       issues.push('Sono presenti importi nella pagina Segretario. Verificarli prima di escludere la componente dal confronto.');
     }
     if (!notApplicable) {
@@ -55,16 +63,16 @@ export function projectCurrent2027(data: FundData, result?: CalculationResult) {
       if (id === 'segretario' && !secretaryReady) issues.push('Indicare l’attribuzione e verificare la percentuale a carico dell’ente');
       if (id === 'segretario' && secretary.segretarioDerogaMode && secretary.segretarioDerogaMode !== 'ordinario' && !excluded)
         issues.push('Verificare l’applicabilità della deroga scelta per il segretario');
+      if (id === 'straordinario' && overtimeOrdinary == null) issues.push('Acquisire lo stanziamento ordinario o il relativo zero attestato');
       if (id === 'straordinario' && overtimeExcluded == null) issues.push('Indicare le quote escluse oppure attestare che non ve ne sono');
       if (id === 'straordinario' && existingOvertimeIncrement) issues.push('Verificare se lo stanziamento comprende già l’incremento. Raccordo al passo 09');
       if (id === 'dipendente' && ledger?.entries.some(entry => entry.id !== 'OVERTIME_ART23_CURRENT' && entry.status !== 'VALID'))
         issues.push('Completare le istruttorie delle voci del Fondo dipendenti');
-      if (id === 'dipendente' && ledger?.entries.some(entry => entry.economicEffect === false && entry.id !== 'OVERTIME_ART23_CURRENT' && entry.amount))
-        issues.push('Il confronto comprende poste figurative del Fondo dipendenti');
       if (id !== 'dipendente' && reconciliation) issues.push('Riconciliare la differenza tra importo corrente e quote classificate');
       if (!evidence?.source?.trim() || !evidence.reason?.trim()) issues.push('Acquisire l’atto e motivare il trattamento delle quote');
     }
-    const documented = !notApplicable && !issues.length && evidence?.confirmed === true;
+    if (!notApplicable && evidence?.confirmed !== true) issues.push('Confermare le quote e gli eventuali zeri sugli atti');
+    const documented = !notApplicable && !issues.length;
     const status = notApplicable ? 'Inapplicabile'
       : documented ? total === 0 && subject === 0 && excluded === 0 ? 'Zero attestato' : 'Documentato'
       : hasInput ? 'Proposto in bozza' : 'Da acquisire';

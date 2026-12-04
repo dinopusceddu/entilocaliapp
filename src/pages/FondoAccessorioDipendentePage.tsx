@@ -9,6 +9,7 @@ import { FundOpening2027Card } from '../components/FundOpening2027Card';
 import { Historical2016Section } from '../components/Historical2016Section';
 import { Current2027EvidenceFields, Current2027Section } from '../components/Current2027Section';
 import { Art33Instruction2027 } from '../components/Art33Instruction2027';
+import { Art23Verification2027 } from '../components/Art23Verification2027';
 import { loadAnnualSnapshot } from '../application/snapshots/snapshotWorkflow';
 import { SupabaseStateRepository } from '../infrastructure/persistence/SupabaseStateRepository';
 import { proposeFrom2026 } from '../application/readFundOpening2026';
@@ -461,6 +462,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
         <>
           <Current2027Section normative={normativeData} />
           <Art33Instruction2027 key={entityId} normative={normativeData} />
+          <Art23Verification2027 key={entityId} snapshotKey={entityId + ':2027'} />
           <Current2027EvidenceFields id="dipendente" />
           <Current2027EvidenceFields id="straordinario" />
         </>
@@ -516,7 +518,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
       )}
 
       {/* SEZIONE A - PROSPETTO ART. 23 - FONDO PERSONALE DIPENDENTE */}
-      {canonicalFund && art23Compliance && (
+      {year !== 2027 && canonicalFund && art23Compliance && (
       <div className="p-6 bg-[#FFF4F2] border border-[#CC4331] rounded-2xl shadow-sm mb-8">
         <h3 className="text-lg font-bold text-[#A83226] mb-2 flex items-center gap-2">
           <AlertCircle className="w-5 h-5 text-[#CC4331]" />
