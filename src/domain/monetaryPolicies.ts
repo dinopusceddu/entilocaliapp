@@ -2,6 +2,9 @@ import type { MonetaryPolicy } from './monetaryBoundary';
 
 // Known paths; scale/sign evidence is recorded in the DATA-03 monetary census.
 export const monetaryPolicies: readonly MonetaryPolicy[] = [
+  ...['adjustedReported', 'adjustedOther'].map(field => ({
+    root: 'fund' as const, path: `historicalData.quadroStorico2016.${field}`, scale: 2, sign: 'NONNEGATIVE_RESOURCE' as const,
+  })),
   ...['stableAmount', 'fundTotal', 'limitAmount'].map(field => ({
     root: 'fund' as const, path: `annualData.aperturaFondo2027.${field}`, scale: 2, sign: 'NONNEGATIVE_RESOURCE' as const,
   })),

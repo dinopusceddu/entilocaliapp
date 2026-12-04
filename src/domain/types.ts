@@ -27,6 +27,7 @@ export interface FundStructureItem {
 export type FundStructureConfig = Record<string, FundStructureItem>;
 
 export interface HistoricalData {
+  quadroStorico2016?: import('./historical2016').Historical2016Evidence;
   fondoSalarioAccessorioPersonaleNonDirEQ2016?: number;
   fondoElevateQualificazioni2016?: number;
   fondoDirigenza2016?: number;

@@ -37,6 +37,7 @@ import { calculateHistoricalLimit2016Core } from '../shared/historicalLimit2016C
 import { resolveArt33AnnualDataPolicy } from '../shared/art33ApplicationPolicy';
 import { calculateArt23Fte } from '../shared/art23Fte';
 import { buildCanonicalFundLedger } from './canonicalFundLedger';
+import { readHistorical2016 } from '../../domain/historical2016';
 import { projectCanonicalFadSections } from '../../domain/canonicalFadProjection';
 import { resolveAnnualPnrrFaculty } from '../shared/pnrrFaculty';
 import { resolveDl25Regime, resolveDl25AvailableIncrement } from '../shared/dl25Regime';
@@ -179,15 +180,9 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
 
   // 2. Limiti e Art. 23 c. 2
   // Missing historical overtime never borrows an amount from the current year.
-  const mancaStraordinario2016 = historicalData.fondoStraordinario2016 == null;
-  const historicalCoreResult = calculateHistoricalLimit2016Core({
-    certificato: historicalData.manualPersonalFundLimit2016,
-    fondoDipendenti: historicalData.fondoSalarioAccessorioPersonaleNonDirEQ2016,
-    fondoEqPo: historicalData.fondoElevateQualificazioni2016,
-    fondoDirigenza: historicalData.fondoDirigenza2016,
-    risorseSegretario: historicalData.risorseSegretarioComunale2016,
-    fondoStraordinario: historicalData.fondoStraordinario2016
-  });
+  const historicalInput = readHistorical2016(historicalData, Number(annualData.annoRiferimento));
+  const mancaStraordinario2016 = historicalInput.fondoStraordinario == null;
+  const historicalCoreResult = calculateHistoricalLimit2016Core(historicalInput);
 
   const fondoBase2016 = historicalCoreResult.limite2016Base;
 

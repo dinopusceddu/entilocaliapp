@@ -5,6 +5,8 @@ import { randomUUID } from 'node:crypto';
 import { chromium, expect } from '@playwright/test';
 import { createServer } from 'vite';
 import { createClient } from '@supabase/supabase-js';
+import { historicalCaseNames, verifyHistorical2016 } from './casi_quadro_storico_2016.mjs';
+const historicalOnly = process.argv.includes('--historical');
 
 const staging = process.argv.includes('--staging');
 const project = 'mcasgpaivyosaroxrodm';
@@ -28,7 +30,8 @@ try {
   const url = server.resolvedUrls.local[0];
   const { createEmptyFundData } = await server.ssrLoadModule('/src/domain/emptyFund.ts');
   const user = { id: '00000000-0000-4000-8000-000000000001', email: 'ufficio@example.invalid', aud: 'authenticated', user_metadata: {}, app_metadata: {} };
-  const entities = ['Ente prova San Colombano', 'Ente prova separato'].map((name, i) =>
+  const entityNames = historicalOnly ? historicalCaseNames.map(name => 'Ente prova ' + name) : ['Ente prova San Colombano', 'Ente prova separato'];
+  const entities = entityNames.map((name, i) =>
     ({ id: '00000000-0000-4000-8000-00000000000' + (i + 2), name, user_id: user.id }));
   const password = staging ? randomUUID() : 'collaudo-locale';
   const admin = credentials && createClient(api, credentials.service, { auth: { persistSession: false } });
@@ -54,6 +57,7 @@ try {
   for (const entity of entities) for (const year of [2026, 2027]) {
     const fund = createEmptyFundData(year, entity.name);
     fund.metadata = { snapshotStatus: year === 2026 && !staging ? 'CLOSED' : 'OPEN' };
+    if (historicalOnly) fund.annualData.hasDirigenza = false;
     rows.set(entity.id + ':' + year, { entity_id: entity.id, current_year: year, user_id: user.id, role: 'GUEST',
       email: user.email, b1i4_version: version(), fund_data: fund });
   }
@@ -64,7 +68,8 @@ try {
     assert(!seed.error, seed.error?.message);
     const closeFixture = `begin; select set_config('app.in_atomic_closure','true',true);
       update public.user_app_state set fund_data=jsonb_set(fund_data,'{metadata,snapshotStatus}','"CLOSED"')
-      where entity_id='${entities[0].id}' and current_year=2026 and user_id='${user.id}'; commit;`;
+      where current_year=2026 and user_id='${user.id}'
+      and entity_id in (${entities.map(entity => "'" + entity.id + "'").join(',')}); commit;`;
     execFileSync(cli, ['db', 'query', '--linked', '--project-ref', project, closeFixture],
       { stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 });
   }
@@ -160,6 +165,9 @@ try {
     await page.getByText('Fondo 2027', { exact: true }).first().waitFor();
   }
 
+  if (historicalOnly) {
+    await verifyHistorical2016({ entities, openSession, openFund, personnel, wizard, save, readRows, dir });
+  } else {
   const first = await openSession();
   if (preview) {
     console.log('Anteprima locale del passo 04. Parti dalla Toolbox. Chiudi Chrome per terminare.');
@@ -241,6 +249,7 @@ try {
   assert.equal(after.size, 4);
   console.log('Conflitto segnalato, copia consultabile nella sessione e snapshot 2026 invariato.');
   console.log('Dopo il riavvio di Chrome resta la versione salvata. La copia tardiva in memoria non ricompare.');
+  }
   }
 } finally {
   await browser?.close();
