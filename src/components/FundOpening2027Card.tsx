@@ -1,0 +1,97 @@
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { Card } from './shared/Card';
+import { MonetaryDraftIssuesContext, MonetaryInput } from './shared/MonetaryInput';
+import { openingRequirements, type FundOpening2027 } from '../domain/fundOpening2027';
+import { formatCurrency } from '../utils/formatters';
+
+interface Props {
+  children?: React.ReactNode;
+  draft: FundOpening2027;
+  disabled: boolean;
+  onChange: (draft: FundOpening2027) => void;
+  readPrevious: () => Promise<FundOpening2027 | undefined>;
+}
+
+const inputStyle = 'block w-full mt-1 border rounded-lg p-2 text-sm bg-white text-slate-900';
+export function FundOpening2027Card({ draft, disabled, onChange, readPrevious, children }: Props) {
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState('');
+  const active = useRef(false);
+  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const moneyErrors = useContext(MonetaryDraftIssuesContext);
+  const missing = openingRequirements(draft);
+  function edit(patch: Partial<FundOpening2027>) {
+    const onlyOtherSchedules = Object.keys(patch).every(key => ['fundTotal', 'fundNotes', 'limitAmount', 'limitNotes'].includes(key));
+    onChange({ ...draft, ...patch, confirmed: onlyOtherSchedules ? draft.confirmed : false });
+  }
+  async function recover() {
+    setLoading(true);
+    try {
+      const previous = await readPrevious();
+      if (!active.current) return;
+      if (!previous) { setNotice('Pratica 2026 assente. Puoi trascrivere gli atti disponibili.'); return; }
+      // Recover only missing values. Never overwrite documentary corrections in the current draft.
+      const fields = Object.fromEntries(Object.entries(previous).filter(([key, value]) =>
+        value != null && !['source','confirmed'].includes(key) && (draft[key as keyof FundOpening2027] == null || draft[key as keyof FundOpening2027] === '')));
+      edit({ ...fields, source: 'internal' });
+      setNotice(previous.stableAmount == null
+        ? 'Pratica 2026 consultata. La parte stabile non è determinabile dai dati disponibili. Trascrivila dal prospetto e completa i riferimenti.'
+        : 'Pratica 2026 consultata. Confronta la parte stabile calcolata con il prospetto e il verbale del revisore.');
+    } catch { if (active.current) setNotice('Lettura della pratica 2026 non riuscita. Puoi riprovare o trascrivere gli atti.'); }
+    finally { if (active.current) setLoading(false); }
+  }
+  function textField(key: 'determination' | 'schedule' | 'review' | 'previousAct' | 'conditions' | 'missingEvidence' | 'fundNotes' | 'limitNotes', label: string) {
+    return <label>{label}<input className={inputStyle} value={draft[key] ?? ''} placeholder="Da acquisire"
+      onChange={event => edit({ [key]: event.target.value })} /></label>;
+  }
+  function money(key: 'stableAmount' | 'fundTotal' | 'limitAmount', label: string) {
+    return <label>{label}<MonetaryInput acceptLocaleDecimal className={inputStyle} monetaryPath={'annualData.aperturaFondo2027.' + key}
+      value={draft[key] ?? ''} placeholder="Da acquisire" onChange={event => edit({
+        [key]: event.target.value === '' ? undefined : Number(event.target.value),
+      })} /></label>;
+  }
+  return <Card title="Parte stabile certificata 2026">
+    <fieldset disabled={disabled || loading} className="space-y-4 text-sm">
+      <legend className="sr-only">Apertura del Fondo 2027</legend>
+      {children}
+      <p>Riporta la parte stabile dell’ultimo prospetto 2026 disponibile per il personale non dirigente. Puoi usare Salva Bozza anche con documenti da acquisire.</p>
+      <label>Provenienza<select className={inputStyle} value={draft.source ?? ''} onChange={e => {
+        edit({ source: e.target.value as FundOpening2027['source'] }); setNotice('');
+      }}>
+        <option value="" disabled>Scegli la provenienza</option>
+        <option value="internal">Pratica 2026 presente nell’app</option>
+        <option value="external">Atti di un Fondo gestito fuori dall’app</option>
+      </select></label>
+      {draft.source === 'internal' && <button type="button" className="underline" onClick={recover}>Recupera dati 2026 mancanti</button>}
+      {notice && <p role="status">{notice}</p>}
+      {draft.source && <>
+        <div className="grid gap-3 md:grid-cols-2">
+          {money('stableAmount', 'Parte stabile proposta (€)')}
+          {textField('determination', 'Determina o atto di costituzione vigente · numero e data')}
+          {textField('schedule', 'Prospetto · allegato, pagina e riga')}
+          {textField('previousAct', 'Eventuale atto precedente sostituito')}
+          {textField('review', 'Verbale del revisore · numero e data')}
+          <label>Area contrattuale del verbale<select className={inputStyle} value={draft.area ?? ''} onChange={e => edit({ area: e.target.value as FundOpening2027['area'] || undefined })}>
+            <option value="">Da acquisire</option><option value="employees">Personale non dirigente</option><option value="management">Personale dirigente</option>
+          </select></label>
+          <label>Esito del verbale<select className={inputStyle} value={draft.outcome ?? ''} onChange={e => edit({ outcome: e.target.value as FundOpening2027['outcome'] || undefined })}>
+            <option value="">Da acquisire</option><option value="favorable">Favorevole</option><option value="conditional">Favorevole con condizioni</option>
+            <option value="unfavorable">Sfavorevole</option><option value="other">Altro esito da verificare</option>
+          </select></label>
+          {textField('conditions', 'Condizioni del revisore e riscontri ottenuti')}
+          {textField('missingEvidence', 'Atti ancora necessari per la parte stabile')}
+        </div>
+        {draft.area === 'management' && <p role="alert">Questo verbale riguarda il personale dirigente. Per completare il riscontro, acquisisci il parere sul Fondo del personale non dirigente. Puoi proseguire in bozza.</p>}
+        <details><summary>Altri dati dei prospetti 2026</summary><div className="grid gap-3 mt-2 md:grid-cols-2">
+          {money('fundTotal', 'Totale del Fondo costituito (€)')}{textField('fundNotes', 'Rilievi su costituzione e parte variabile')}
+          {money('limitAmount', 'Trattamento accessorio soggetto a verifica (€)')}{textField('limitNotes', 'Rilievi sul prospetto del limite')}
+        </div></details>
+        <p aria-live="polite"><strong>{draft.confirmed && !missing.length ? 'Parte stabile confermata' : 'Apertura in bozza'}</strong>
+          {' · '}{draft.stableAmount == null ? 'Importo da acquisire' : formatCurrency(draft.stableAmount)}</p>
+        {missing.length > 0 && <div>Da acquisire o verificare<ul className="list-disc pl-5">{missing.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
+        <button type="button" className="rounded bg-red-700 text-white px-3 py-2 disabled:opacity-50" disabled={!!missing.length || !!moneyErrors.length || draft.confirmed}
+          onClick={() => onChange({ ...draft, confirmed: true })}>Conferma la parte stabile</button>
+      </>}
+    </fieldset>
+  </Card>;
+}

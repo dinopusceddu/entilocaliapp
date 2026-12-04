@@ -227,6 +227,15 @@ export const CcnlRecoveryInstructionSchema = z.object({
 }).passthrough();
 
 export const AnnualDataSchema = z.object({
+  aperturaFondo2027: z.object({
+    source: z.enum(['internal', 'external']).optional(),
+    stableAmount: monetarySchema(), fundTotal: monetarySchema(), limitAmount: monetarySchema(),
+    determination: z.string().optional(), schedule: z.string().optional(), previousAct: z.string().optional(),
+    review: z.string().optional(), area: z.enum(['employees', 'management']).optional(),
+    outcome: z.enum(['favorable', 'conditional', 'unfavorable', 'other']).optional(),
+    conditions: z.string().optional(), missingEvidence: z.string().optional(),
+    fundNotes: z.string().optional(), limitNotes: z.string().optional(), confirmed: z.boolean().optional(),
+  }).optional(),
   ccnlRecovery: z.object({
     instructions: z.array(CcnlRecoveryInstructionSchema).optional(),
     fondoRisorseDecentrate2024: MonetarySchema,

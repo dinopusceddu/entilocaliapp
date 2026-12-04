@@ -5,6 +5,14 @@ import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useAppContext } from '../contexts/AppContext.tsx';
 import { FondoAccessorioDipendenteData } from '../types.ts';
 import { Card } from '../components/shared/Card.tsx';
+import { FundOpening2027Card } from '../components/FundOpening2027Card';
+import { loadAnnualSnapshot } from '../application/snapshots/snapshotWorkflow';
+import { SupabaseStateRepository } from '../infrastructure/persistence/SupabaseStateRepository';
+import { proposeFrom2026 } from '../application/readFundOpening2026';
+import type { FundData } from '../domain';
+import type { EntityClassification } from '../domain/entityClassification';
+import { ENTITY_TYPE_LABELS, TERRITORIAL_CONTEXT_LABELS } from '../features/wizard2026/excel/wizard2026ExcelSchema';
+import { mapLegacyTipologiaEnteToArt33EntityType } from '../logic/shared/art33ApplicationPolicy';
 
 import { getFadFieldDefinitions } from '../logic/fundFieldDefinitions.ts';
 import { projectCanonicalFadSections } from '../domain/canonicalFadProjection';
@@ -410,6 +418,35 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
   return (
     <div className="space-y-8 pb-20">
       <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">Fondo accessorio personale dipendente</h2>
+      {year === 2027 && entityId && userId && state.hydratedSnapshotKey === entityId + ':2027' && !state.isYearSwitching && (
+        <FundOpening2027Card key={userId + ':' + entityId} disabled={state.fundData.metadata?.snapshotStatus !== 'OPEN'}
+          draft={state.fundData.annualData.aperturaFondo2027 ?? {}}
+          onChange={aperturaFondo2027 => dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { aperturaFondo2027 } })}
+          readPrevious={async () => {
+            const result = await loadAnnualSnapshot({ stateRepository: new SupabaseStateRepository() }, state.currentUser, entityId, 2026);
+            if (!result.success) throw new Error(result.error);
+            if (!result.snapshot) return undefined;
+            if (result.snapshot.entityId !== entityId || result.snapshot.year !== 2026) throw new Error('Contesto storico incoerente.');
+            return proposeFrom2026(result.snapshot.fundData as FundData, normativeData);
+          }}>
+          <div className="grid gap-3 md:grid-cols-2">
+            {(['entityType', 'territorialContext'] as const).map(field => {
+              const classification = state.fundData.annualData.entityClassification ?? {};
+              const labels = field === 'entityType' ? ENTITY_TYPE_LABELS : TERRITORIAL_CONTEXT_LABELS;
+              const value = classification[field] ?? (field === 'entityType' ? mapLegacyTipologiaEnteToArt33EntityType(state.fundData.annualData.tipologiaEnte) : undefined);
+              return <label key={field}>{field === 'entityType' ? 'Tipologia di ente' : 'Regime territoriale'}
+                <select className="block w-full border rounded-lg p-2" value={value ?? ''} onChange={event => {
+                  const entityClassification: EntityClassification = { ...classification, [field]: event.target.value || undefined };
+                  dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { entityClassification } });
+                }}>
+                  <option value="" disabled>Da acquisire</option>
+                  {Object.entries(labels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                </select>
+              </label>;
+            })}
+          </div>
+        </FundOpening2027Card>
+      )}
       {!fadProjection.canonicalAvailable && <p role="status">Risultato canonico non disponibile. Calcolo in attesa; nessun totale economico disponibile.</p>}
 
       {isClosed && (

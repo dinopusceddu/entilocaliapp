@@ -1,11 +1,11 @@
 import React, { createContext, useContext, useEffect, useId, useState } from 'react';
-import { defaultMonetaryPolicy, monetaryPolicyForControl, parseMonetaryValue, type MonetaryIssue } from '../../domain/monetaryBoundary';
+import { defaultMonetaryPolicy, monetaryLocaleDecimal, monetaryPolicyForControl, parseMonetaryValue, type MonetaryIssue } from '../../domain/monetaryBoundary';
 
 /** Form-local invalid drafts never enter economic state or persistence. */
 export const MonetaryDraftContext = createContext<(key: string, issue?: MonetaryIssue) => void>(() => {});
 export const MonetaryDraftIssuesContext = createContext<readonly MonetaryIssue[]>([]);
-export interface MonetaryInputProps extends React.InputHTMLAttributes<HTMLInputElement> { monetaryPath?: string }
-export function MonetaryInput({ monetaryPath, value, onChange, id, 'aria-describedby': describedBy, ...props }: MonetaryInputProps) {
+export interface MonetaryInputProps extends React.InputHTMLAttributes<HTMLInputElement> { monetaryPath?: string; acceptLocaleDecimal?: boolean }
+export function MonetaryInput({ monetaryPath, acceptLocaleDecimal, value, onChange, id, 'aria-describedby': describedBy, ...props }: MonetaryInputProps) {
   const generatedId = useId();
   const inputId = id ?? `money-${generatedId}`;
   const policy = monetaryPolicyForControl(monetaryPath ?? props.name ?? id) ?? { ...defaultMonetaryPolicy, path: monetaryPath ?? props.name ?? id ?? inputId };
@@ -24,7 +24,7 @@ export function MonetaryInput({ monetaryPath, value, onChange, id, 'aria-describ
       aria-describedby={[describedBy, unitId, error ? errorId : undefined].filter(Boolean).join(' ')}
       onChange={event => {
         const raw = event.target.value;
-        const parsed = parseMonetaryValue(raw, policy, policy.path);
+        const parsed = parseMonetaryValue(acceptLocaleDecimal ? monetaryLocaleDecimal(raw.replace(/,$/, '.')) : raw, policy, policy.path);
         setDraft(raw);
         if (parsed.status === 'INVALID') { setDraftIssue(parsed.issue); register(generatedId, parsed.issue); return; }
         setDraftIssue(undefined); register(generatedId);

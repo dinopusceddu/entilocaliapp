@@ -272,6 +272,7 @@ export interface DocumentMetadata {
 }
 
 export interface AnnualData {
+  aperturaFondo2027?: import('./fundOpening2027').FundOpening2027;
   ccnlRecovery?: import('./ccnlRecovery').CcnlRecoveryState;
   dl25?: Dl25AnnualState;
   annoRiferimento: number;
