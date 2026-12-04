@@ -10,6 +10,7 @@ import { Historical2016Section } from '../components/Historical2016Section';
 import { Current2027EvidenceFields, Current2027Section } from '../components/Current2027Section';
 import { Art33Instruction2027 } from '../components/Art33Instruction2027';
 import { Art23Verification2027 } from '../components/Art23Verification2027';
+import { Stable2027Section } from '../components/Stable2027Section';
 import { overtimeFadKeys } from '../domain/overtime2027';
 import { focusArt23Source } from '../components/art23Navigation';
 import { loadAnnualSnapshot } from '../application/snapshots/snapshotWorkflow';
@@ -428,6 +429,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
     <div className="space-y-8 pb-20">
       <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">Fondo accessorio personale dipendente</h2>
       {year === 2027 && entityId && userId && state.hydratedSnapshotKey === entityId + ':2027' && !state.isYearSwitching && (
+        <section id="apertura-stabile-2026" className="scroll-mt-36" tabIndex={-1}>
         <FundOpening2027Card key={userId + ':' + entityId} disabled={state.fundData.metadata?.snapshotStatus !== 'OPEN'}
           draft={state.fundData.annualData.aperturaFondo2027 ?? {}}
           onChange={aperturaFondo2027 => dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { aperturaFondo2027 } })}
@@ -455,6 +457,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
             })}
           </div>
         </FundOpening2027Card>
+        </section>
       )}
       {year === 2027 && entityId && userId && state.hydratedSnapshotKey === entityId + ':2027' && !state.isYearSwitching && (
         <Historical2016Section key={entityId} history={state.fundData.historicalData}
@@ -465,6 +468,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
       )}
       {year === 2027 && entityId && userId && state.hydratedSnapshotKey === entityId + ':2027' && !state.isYearSwitching && (
         <>
+          <Stable2027Section key={entityId} />
           <Current2027Section normative={normativeData} />
           <Art33Instruction2027 key={entityId} normative={normativeData} />
           <Art23Verification2027 key={entityId} snapshotKey={entityId + ':2027'} />
@@ -692,11 +696,21 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
 
       )}
       <Card title="Riepilogo economico canonico Fondo Dipendenti">
+        {year === 2027 && state.fundData.annualData.risorseStabili2027 && <div data-testid="stable-2027-register" className="space-y-2 pb-3">
+          <h3 className="font-semibold">Registro della parte stabile 2027</h3>
+          <ul className="space-y-1">
+            {fadProjection.sections.stabili.items.filter(item => item.amount !== 0).map(item =>
+              <li key={item.key}>{item.description} · {formatCurrency(item.canonicalEntry.signedAmount ?? 0)}</li>)}
+          </ul>
+          <SectionTotal label="TOTALE STABILE DEL REGISTRO" total={canonicalFund?.verifiedStableTotal ?? null} status={canonicalFund?.stableTotal == null ? 'UNDETERMINED' : 'VALID'} />
+        </div>}
         <SectionTotal label="TOTALE RISORSE VARIABILI" total={fadProjection.canonicalAvailable ? canonicalFund?.verifiedVariableTotal : null} status={fadProjection.status} />
         <SectionTotal label="RISORSE FAD SOGGETTE ART. 23" total={fadProjection.verifiedSubject} status={fadProjection.status} />
         <SectionTotal label="RISORSE FAD ESCLUSE ART. 23" total={fadProjection.verifiedExcluded} status={fadProjection.status} />
       </Card>
-      {renderSection("Fonti di Finanziamento Stabili", 'stabili', fadProjection.canonicalAvailable ? fadProjection.sections.stabili.total : null, "SOMMA RISORSE STABILI")}
+      {year === 2027 && state.fundData.annualData.risorseStabili2027
+        ? <button type="button" className="text-sm font-semibold text-red-800 underline" onClick={() => focusArt23Source('risorse-stabili-2027')}>Modifica le fonti della parte stabile 2027</button>
+        : renderSection("Fonti di Finanziamento Stabili", 'stabili', fadProjection.canonicalAvailable ? fadProjection.sections.stabili.total : null, "SOMMA RISORSE STABILI")}
       {renderSection("Fonti di Finanziamento Variabili Soggette al Limite", 'vs_soggette', fadProjection.canonicalAvailable ? fadProjection.sections.vs_soggette.total : null, "SOMMA RISORSE VARIABILI SOGGETTE AL LIMITE")}
       {renderSection("Fonti di Finanziamento Variabili Non Soggette al Limite", 'vn_non_soggette', fadProjection.canonicalAvailable ? fadProjection.sections.vn_non_soggette.total : null, "SOMMA RISORSE VARIABILI NON SOGGETTE AL LIMITE")}
       {renderSection("Altre Risorse e Decurtazioni Finali", 'fin_decurtazioni', fadProjection.verifiedDeductions, "DECURTAZIONI CANONICHE (GIÀ INCLUSE NEI TOTALI)")}

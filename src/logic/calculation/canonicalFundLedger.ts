@@ -14,6 +14,8 @@ import { mapLegacyTipologiaEnteToArt33EntityType } from '../shared/art33Applicat
 import { resolveAnnualDl25, resolveDL25IncrementValue } from '../shared/dl25CarryForward';
 import { resolveCcnlRecoveries } from '../shared/ccnlRecovery';
 import { overtimeFadKeys } from '../../domain/overtime2027';
+import { stable2027Catalog } from '../../domain/stable2027';
+import { resolveStable2027 } from './stable2027';
 
 const overtimeReferences: Partial<Record<string, string>> = {
   [overtimeFadKeys.stable]: 'Art. 37, c. 3, lett. h), CCNL 28.10.2026',
@@ -422,13 +424,60 @@ export function buildCanonicalFundLedger(input: CanonicalFundLedgerBuildInput): 
     });
   }
 
-  const result = deriveCanonicalFundResult(entries, warnings, missingPrerequisites);
+  const stableMode = year === 2027 && annualData.risorseStabili2027;
+  const review = stableMode && resolveStable2027(annualData, fadData, entries.find(entry => entry.id === 'DL25_CURRENT')?.status);
+  let finalEntries = entries;
+  let prerequisites = missingPrerequisites;
+  if (stableMode && review) {
+    // The certified 2026 consolidated amount replaces the historical stable resource lines.
+    // Transfers decided for 2027 remain in the ledger. The Article 60 figurative amount affects only the limit.
+    const retained = new Set([
+      'OVERTIME_STABLE_TRANSFER', 'ART60_ART23_FIGURATIVE',
+      'LEGACY_FAD_RESOURCE:st_riduzioneFondoStraordinario', 'LEGACY_FAD_RESOURCE:st_riduzionePerIncrementoEQ',
+      'LEGACY_FAD_RESOURCE:st_art67c1_decurtazionePO_AP_EntiDirigenza',
+    ]);
+    finalEntries = entries.filter(entry => entry.component !== 'STABLE' || retained.has(entry.id));
+    prerequisites = missingPrerequisites.filter(issue => !/^(CCNL_014_MS2021|DL25_)/.test(issue));
+    const baseEntry = (id: string, amount: number | null, art23Treatment: FundLedgerEntry['art23Treatment']): FundLedgerEntry => ({
+      id, amount, component: 'STABLE', operation: 'ADDITION', competenceYear: 2027, originYear: 2026, source: 'MANUAL',
+      art23Treatment, status: review.certified && amount != null ? 'VALID' : 'UNDETERMINED',
+      normativeRef: 'Art. 37, c. 2 CCNL 28.10.2026',
+      provenance: { source: stableMode.baseSource, determination: annualData.aperturaFondo2027?.determination,
+        review: annualData.aperturaFondo2027?.review, conditions: annualData.aperturaFondo2027?.conditions },
+    });
+    if (review.baseQualified) {
+      finalEntries.push(baseEntry('ART37_BASE_SUBJECT', stableMode.baseSubject!, 'SUBJECT'),
+        baseEntry('ART37_BASE_EXCLUDED', FinancialMath.subtractAll(review.base, stableMode.baseSubject), 'EXCLUDED'));
+    } else {
+      finalEntries.push(baseEntry('ART37_BASE', review.base ?? null, 'UNDETERMINED'));
+      prerequisites.push('Qualificare la base 2026 e la quota rilevante nel prospetto Risorse stabili 2027.');
+    }
+    if (review.overlapIssue) prerequisites.push(review.overlapIssue);
+    for (const row of review.rows) {
+      if (row.inapplicable) continue;
+      const issue = review.overlapIssue || row.issue || (!row.qualified ? 'Confermare la voce nel prospetto Risorse stabili 2027.' : '');
+      if (issue) prerequisites.push(issue);
+      finalEntries.push({
+        id: row.letter === 'd' ? 'DL25_CURRENT' : 'ART37_' + row.letter.toUpperCase(),
+        amount: issue ? null : row.newAmount ?? null,
+        component: 'STABLE', operation: 'ADDITION', competenceYear: 2027,
+        originYear: row.letter === 'e' ? 2026 : undefined, source: 'MANUAL',
+        status: issue ? 'UNDETERMINED' : 'VALID',
+        art23Treatment: row.excluded ? 'EXCLUDED' : 'SUBJECT',
+        normativeRef: 'Art. 37, c. 3, lett. ' + row.letter + ') CCNL 28.10.2026',
+        provenance: { source: row.source, included: row.included, reason: issue || undefined,
+          description: stable2027Catalog[row.letter].name, legalExclusion: stableMode.rows?.[row.letter]?.exclusionSource,
+          priorQualification: row.letter === 'd' ? entries.find(entry => entry.id === 'DL25_CURRENT')?.status : undefined },
+      });
+    }
+  }
+  const result = deriveCanonicalFundResult(finalEntries, warnings, prerequisites);
   const cachedTotal = fadData.cl_totaleParzialeRisorsePerConfrontoTetto2016;
   if (cachedTotal !== undefined && result.art23Subject !== null && Math.abs(cachedTotal - result.art23Subject) > 0.01) {
     return deriveCanonicalFundResult(
-      entries,
+      finalEntries,
       [...warnings, `Cache Art. 23 (${cachedTotal}) non riconciliata con le entries (${result.art23Subject}); cache ignorata.`],
-      missingPrerequisites
+      prerequisites
     );
   }
   return result;

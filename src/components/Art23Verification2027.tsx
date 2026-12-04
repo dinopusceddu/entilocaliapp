@@ -23,7 +23,7 @@ export function Art23Verification2027({ snapshotKey }: { snapshotKey: string }) 
     const target = takeArt23Return(snapshotKey);
     if (target) {
       setOrigin(target);
-      focusArt23Source(target.overtime ? 'risorse2027-straordinario' : 'verifica-art23-2027');
+      focusArt23Source(target.sourceId ?? 'verifica-art23-2027');
     }
   }, [snapshotKey]);
   function openSource(id: Current2027Component, previous?: number) {
@@ -93,6 +93,7 @@ export function Art23Verification2027({ snapshotKey }: { snapshotKey: string }) 
               {row.issues.map(issue => <p key={issue}>{issue}.</p>)}
               {(!row.notApplicable || row.issues.length > 0) &&
                 <button type="button" className={linkStyle} onClick={() => openSource(row.id, row.subject)}>Verifica {current2027Labels[row.id]}</button>}
+              {row.id === 'dipendente' && <p><button type="button" className={linkStyle} onClick={() => focusArt23Source('risorse-stabili-2027')}>Apri Risorse stabili 2027</button></p>}
             </td>
           </tr>)}</tbody>
         </table>

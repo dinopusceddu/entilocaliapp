@@ -16,8 +16,8 @@ export const FundConfigurationPreviewEntryPage: React.FC<FundConfigurationPrevie
   const entity = state.currentEntity;
   const ready = !!entity && state.hydratedSnapshotKey === entity.id + ':2027' && !state.isYearSwitching;
   const opening = ready ? state.fundData.annualData.aperturaFondo2027 : undefined;
-  const hasWork = !!opening && Object.values(opening).some(value =>
-    typeof value === 'string' ? value.trim() !== '' : typeof value === 'number' || value === true);
+  const hasWork = ready && (!!state.fundData.annualData.risorseStabili2027 || (!!opening && Object.values(opening).some(value =>
+    typeof value === 'string' ? value.trim() !== '' : typeof value === 'number' || value === true)));
   const action = state.fundData.metadata?.snapshotStatus === 'CLOSED' && ready ? 'Consulta' : hasWork ? 'Riprendi' : 'Avvia';
   return (
     <section className="mx-auto my-8 w-full max-w-3xl space-y-4 rounded-2xl border p-6">
@@ -35,10 +35,18 @@ export const FundConfigurationPreviewEntryPage: React.FC<FundConfigurationPrevie
       <button type="button" disabled={!ready} className="block rounded-lg border px-4 py-2 font-semibold disabled:opacity-50"
         onClick={() => {
           window.history.pushState(null, '', appPath('/'));
-          returnToArt23(entity!.id + ':2027', true);
+          returnToArt23(entity!.id + ':2027', 'risorse2027-straordinario');
           void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti');
         }}>
         Apri la scheda straordinario 2027
+      </button>
+      <button type="button" disabled={!ready} className="block rounded-lg border px-4 py-2 font-semibold disabled:opacity-50"
+        onClick={() => {
+          window.history.pushState(null, '', appPath('/'));
+          returnToArt23(entity!.id + ':2027', 'risorse-stabili-2027');
+          void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti');
+        }}>
+        Apri Risorse stabili 2027
       </button>
     </section>
   );

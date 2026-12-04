@@ -283,7 +283,9 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
     valoreArt60Contrattuale = Math.abs(ccnlResults.riduzioneConglobamento || 0);
   }
 
-  let valoreArt60Effettivo = Math.abs(canonicalFund.entries.find(entry => entry.id === 'ART60_CONSOLIDATION')?.amount ?? 0);
+  const art60LedgerId = annualData.annoRiferimento === 2027 && annualData.risorseStabili2027
+    ? 'ART60_ART23_FIGURATIVE' : 'ART60_CONSOLIDATION';
+  let valoreArt60Effettivo = Math.abs(canonicalFund.entries.find(entry => entry.id === art60LedgerId)?.amount ?? 0);
   let showWarningDisallineamento = false;
 
   if (valoreArt60VoceFondo > 0 && valoreArt60Contrattuale > 0 && Math.abs(valoreArt60VoceFondo - valoreArt60Contrattuale) > 0.01) {

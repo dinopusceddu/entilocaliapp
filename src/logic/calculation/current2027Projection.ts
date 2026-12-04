@@ -26,7 +26,8 @@ export function projectCurrent2027(data: Pick<NormalizedInput, 'annualData' | 'f
   const hasResource = (fields: object, prefixes: RegExp) => Object.entries(fields).some(([key, amount]) =>
     prefixes.test(key) && typeof amount === 'number');
   const entered = {
-    dipendente: hasResource(fondi.dipendente, /^(st|vs|vn)_/),
+    dipendente: hasResource(fondi.dipendente, /^(st|vs|vn)_/) ||
+      (annualData.risorseStabili2027 != null && annualData.aperturaFondo2027?.stableAmount != null),
     eq: hasResource(eq, /^(ris|va)_/),
     dirigenza: hasResource(fondi.dirigenza, /^(st|va)_/),
     segretario: hasResource(secretary, /^(st|va)_/),

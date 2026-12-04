@@ -81,6 +81,9 @@ export interface FundDocumentProjection {
 }
 
 const DESCRIPTIONS: Record<string, string> = {
+  ART37_BASE: 'Parte stabile consolidata 2026',
+  ART37_BASE_SUBJECT: 'Parte stabile consolidata 2026 · quota rilevante',
+  ART37_BASE_EXCLUDED: 'Parte stabile consolidata 2026 · quota esclusa',
   CCNL_014_CURRENT: 'Incremento stabile 0,14% Monte Salari 2021 (Art. 58 c. 1 CCNL 2026)',
   CCNL_022_CURRENT: 'Incremento variabile 0,22% Monte Salari 2021 (Art. 58 c. 2 CCNL 2026)',
   OVERTIME_STABLE_TRANSFER: 'Riduzione stabile straordinario trasferita a fondo (Art. 79 c. 1 lett. b/ex 67 c. 2g)',
@@ -97,8 +100,9 @@ function ledgerDescription(entry: FundLedgerEntry): string {
     const i = r.instruction;
     return `Recupero ${i.kind === 'CCNL_014' ? '0,14%' : '0,22%'} — competenza ${i.competenceYear}, riconoscimento ${i.recognitionYear}; ${r.decision}; ${r.route ?? 'da istruire'}; fonte: ${i.source ?? 'mancante'}; già riconosciuto Fondo: ${i.alreadyRecognizedAmount === undefined ? 'da istruire' : formatCurrency(i.alreadyRecognizedAmount)}; recuperato ora: ${r.recoveryAmount === null ? 'da istruire' : formatCurrency(r.recoveryAmount)}; residuo dopo recupero: ${r.remainingResidual === null ? 'da istruire' : formatCurrency(r.remainingResidual)}; quota EQ: ${r.recoveryEqAmount === null ? 'da istruire' : formatCurrency(r.recoveryEqAmount)}${i.eqPerformanceClauseSource ? `; destinazione performance EQ espressa: ${i.eqPerformanceClauseSource}` : ''}`;
   }
-  const provenance = entry.provenance as { legacyField?: string } | undefined;
-  return DESCRIPTIONS[entry.id] ?? provenance?.legacyField ?? entry.id;
+  const provenance = entry.provenance as { legacyField?: string; description?: string } | undefined;
+  if (entry.id === 'OVERTIME_STABLE_TRANSFER' && entry.competenceYear === 2027) return 'Riduzione stabile dello straordinario (art. 37, c. 3, lett. h)';
+  return provenance?.description ?? DESCRIPTIONS[entry.id] ?? provenance?.legacyField ?? entry.id;
 }
 
 export interface FadReportRow extends FundLedgerEntry {

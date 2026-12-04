@@ -41,9 +41,9 @@ export function resolveOvertime2027(annual: AnnualData, fad: FondoAccessorioDipe
   const fundDeduction = applyIncrement ? deduction ?? 0 : 0;
   const variableAddition = applySavings ? sum(economy, -(savings?.used ?? 0)) : 0;
   const issues: string[] = [];
-  if ((cut != null && cut > 0) || stable?.confirmed) {
-    if (stableIssue || !stable?.confirmed) issues.push(stableIssue || 'Confermare la riduzione stabile nella scheda straordinario.');
-  }
+  const stablePending = Boolean(((cut != null && cut > 0) || stable?.confirmed) && (stableIssue || !stable?.confirmed));
+  const deductionPending = Boolean(deduction && (incrementIssue || !increment?.confirmed));
+  if (stablePending) issues.push(stableIssue || 'Confermare la riduzione stabile nella scheda straordinario.');
   if ((increase != null && increase > 0) || deduction || increment?.confirmed) {
     if (incrementIssue || !increment?.confirmed) issues.push(incrementIssue || 'Confermare l’incremento nella scheda straordinario.');
   }
@@ -78,5 +78,5 @@ export function resolveOvertime2027(annual: AnnualData, fad: FondoAccessorioDipe
   const specificComplete = specificKnown && !specificRows.some(row => !row.applied) && !(legacyExcluded && !specific?.length);
   const total = subject == null || !specificComplete ? undefined : sum(subject, excluded);
   return { start, ordinary, subject, excluded, total, issues, stableIssue, incrementIssue, savingsIssue, specificRows,
-    stableAddition, fundDeduction, variableAddition, legacyExcluded, deduction };
+    stableAddition, fundDeduction, variableAddition, legacyExcluded, deduction, stablePending, deductionPending };
 }

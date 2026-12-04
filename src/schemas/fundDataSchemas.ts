@@ -227,6 +227,19 @@ export const CcnlRecoveryInstructionSchema = z.object({
 }).passthrough();
 
 export const AnnualDataSchema = z.object({
+  risorseStabili2027: z.object({
+    baseSubject: MonetarySchema, baseSource: z.string().optional(), census: z.number().optional(), censusSource: z.string().optional(),
+    assimilated: z.boolean().optional(), assimilationSource: z.string().optional(),
+    rows: z.partialRecord(z.enum(['a', 'b', 'c', 'd', 'e', 'f', 'g']), z.object({
+      amount: MonetarySchema, source: z.string().optional(), included: MonetarySchema,
+      confirmed: z.boolean().optional(), absent: z.boolean().optional(),
+      treatment: z.enum(['subject', 'excluded']).optional(), exclusionSource: z.string().optional(),
+    })).optional(),
+    cessations: z.array(z.object({
+      id: z.string(), reference: z.string().optional(), year: z.number().optional(),
+      ria: MonetarySchema, personal: MonetarySchema, thirteenth: MonetarySchema,
+    })).optional(),
+  }).optional(),
   straordinario2027: z.object({
     stable: z.object({ act: z.string().optional(), consolidated: z.boolean().optional(), ordinaryNet: z.boolean().optional(), confirmed: z.boolean().optional() }).optional(),
     increment: z.object({ act: z.string().optional(), agreement: z.string().optional(), ordinaryIncludes: z.boolean().optional(), confirmed: z.boolean().optional() }).optional(),
