@@ -13,6 +13,13 @@ import { getDl25ApplicabilityStatus } from '../wizard2026/dl25Increment';
 import { mapLegacyTipologiaEnteToArt33EntityType } from '../shared/art33ApplicationPolicy';
 import { resolveAnnualDl25, resolveDL25IncrementValue } from '../shared/dl25CarryForward';
 import { resolveCcnlRecoveries } from '../shared/ccnlRecovery';
+import { overtimeFadKeys } from '../../domain/overtime2027';
+
+const overtimeReferences: Partial<Record<string, string>> = {
+  [overtimeFadKeys.stable]: 'Art. 37, c. 3, lett. h), CCNL 28.10.2026',
+  [overtimeFadKeys.deduction]: 'Art. 24, c. 1, lett. b), CCNL 28.10.2026',
+  [overtimeFadKeys.savings]: 'Art. 37, c. 4, lett. d), CCNL 28.10.2026',
+};
 
 const SPECIAL_KEYS = new Set([
   'st_art58c1_CCNL2026_incremento014_MS2021',
@@ -187,7 +194,7 @@ export function buildCanonicalFundLedger(input: CanonicalFundLedgerBuildInput): 
         source: SEMANTIC_IDS[item.key] ? 'MANUAL' : 'LEGACY_MIGRATED',
         art23Treatment: item.isRelevantToArt23Limit ? 'SUBJECT' : 'EXCLUDED',
         status: statusForAmount(item.amount),
-        normativeRef: item.riferimentoNormativo,
+        normativeRef: (year === 2027 ? overtimeReferences[item.key] : undefined) ?? item.riferimentoNormativo,
         provenance: { legacyField: item.key },
       });
     }

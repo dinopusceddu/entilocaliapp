@@ -1,6 +1,6 @@
 import type { Current2027Component } from '../domain/current2027';
 
-type Origin = { key: string; component?: Current2027Component; previous?: number };
+type Origin = { key: string; component?: Current2027Component; previous?: number; overtime?: boolean };
 let correction: Origin | undefined;
 let returnTarget: Origin | undefined;
 
@@ -8,8 +8,8 @@ export function trackArt23Correction(origin: Origin) {
   correction = origin;
 }
 
-export function returnToArt23(key: string) {
-  returnTarget = correction?.key === key ? correction : { key };
+export function returnToArt23(key: string, overtime = false) {
+  returnTarget = overtime ? { key, overtime } : correction?.key === key ? correction : { key };
   correction = undefined;
 }
 

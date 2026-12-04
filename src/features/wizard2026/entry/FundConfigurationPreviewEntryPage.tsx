@@ -3,6 +3,7 @@ import React from 'react';
 import { useAppContext } from '../../../contexts/AppContext';
 import { NavigationScope } from '../../../types';
 import { AlertTriangle, Database, ArrowRight, ClipboardList, Info } from 'lucide-react';
+import { returnToArt23 } from '../../../components/art23Navigation';
 
 interface FundConfigurationPreviewEntryPageProps {
   onNavigateToWizard: () => void;
@@ -30,6 +31,14 @@ export const FundConfigurationPreviewEntryPage: React.FC<FundConfigurationPrevie
           void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti');
         }}>
         {action} la costituzione del Fondo 2027
+      </button>
+      <button type="button" disabled={!ready} className="block rounded-lg border px-4 py-2 font-semibold disabled:opacity-50"
+        onClick={() => {
+          window.history.pushState(null, '', appPath('/'));
+          returnToArt23(entity!.id + ':2027', true);
+          void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti');
+        }}>
+        Apri la scheda straordinario 2027
       </button>
     </section>
   );

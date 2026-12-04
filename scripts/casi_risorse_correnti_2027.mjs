@@ -57,8 +57,19 @@ export async function verifyCurrent2027({ entities, openSession, openFund, perso
   await expect(doc(first)).toContainText('25.000,00');
 
   await first.getByRole('button', { name: 'Apri Lavoro straordinario' }).click();
-  await first.getByLabel('Stanziamento ordinario rilevante').fill('3.000,00');
-  await first.getByLabel('Stanziamenti specifici esclusi').fill('1.200,00');
+  await first.getByLabel('Stanziamento ordinario di partenza').fill('3.000,00');
+  const str = first.locator('#risorse2027-straordinario');
+  await str.getByText('Risorse da specifiche disposizioni di legge', { exact: true }).click();
+  for (const [index, kind, value] of [[1, 'elezioni', '1.000,00'], [2, 'calamita', '200,00']]) {
+    await str.getByRole('button', { name: 'Aggiungi risorsa specifica' }).click();
+    const row = str.getByRole('group', { name: 'Risorsa specifica ' + index });
+    await row.getByLabel('Fattispecie').selectOption(kind);
+    await row.getByLabel('Importo della risorsa specifica').fill(value);
+    await row.getByLabel('Titolo di finanziamento e atto di assegnazione').fill('Assegnazione sintetica ' + kind);
+    await row.getByLabel('Trattamento ai fini del limite').selectOption('excluded');
+    await row.getByLabel('Titolo di esclusione dal limite').fill('Riscontro sintetico ' + kind);
+    await row.getByRole('button', { name: 'Conferma risorsa specifica' }).click();
+  }
   await review(first.locator('#risorse2027-straordinario'), 'Lavoro straordinario',
     'Prospetto sintetico 2027, righe 1–3', 'Ordinario €3.000,00. Elettorale €1.000,00 e calamità €200,00 coperti da stanziamenti specifici.');
   await save(first);

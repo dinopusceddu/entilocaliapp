@@ -122,7 +122,7 @@ export async function verifyArt23Limit2027({ entities, openSession, openFund, pe
 
   await panel(page).getByRole('button', { name: 'Verifica Lavoro straordinario' }).click();
   const overtime = page.locator('#risorse2027-straordinario');
-  await overtime.getByLabel('Stanziamento ordinario rilevante').fill('');
+  await overtime.getByLabel('Stanziamento ordinario di partenza').fill('');
   await overtime.getByRole('button', { name: 'Torna alla verifica complessiva' }).click();
   await expect(verdict(page)).toContainText('Verifica da completare');
   await expect(verdict(page)).not.toContainText('Limite superato');
@@ -133,7 +133,7 @@ export async function verifyArt23Limit2027({ entities, openSession, openFund, pe
   await cabinet(page, 'Verifica da completare');
 
   await panel(page).getByRole('button', { name: 'Verifica Lavoro straordinario' }).click();
-  await overtime.getByLabel('Stanziamento ordinario rilevante').fill('5000');
+  await overtime.getByLabel('Stanziamento ordinario di partenza').fill('5000');
   await save(page);
   const beforeActual = structuredClone((await readRows()).get(key).fund_data);
   await panel(page).getByRole('button', { name: 'Apri istruttoria art. 33', exact: true }).click();

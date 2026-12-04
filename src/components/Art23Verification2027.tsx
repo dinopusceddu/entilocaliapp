@@ -23,7 +23,7 @@ export function Art23Verification2027({ snapshotKey }: { snapshotKey: string }) 
     const target = takeArt23Return(snapshotKey);
     if (target) {
       setOrigin(target);
-      focusArt23Source('verifica-art23-2027');
+      focusArt23Source(target.overtime ? 'risorse2027-straordinario' : 'verifica-art23-2027');
     }
   }, [snapshotKey]);
   function openSource(id: Current2027Component, previous?: number) {

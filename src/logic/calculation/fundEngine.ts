@@ -38,6 +38,8 @@ import { calculateArt23Fte } from '../shared/art23Fte';
 import { hasArt33Evidence, resolveFundArt33Instruction } from '../shared/art33FundInstruction';
 import { buildCanonicalFundLedger } from './canonicalFundLedger';
 import { projectCurrent2027 } from './current2027Projection';
+import { resolveOvertime2027 } from './overtime2027';
+import { overtimeFadKeys } from '../../domain/overtime2027';
 import { readHistorical2016 } from '../../domain/historical2016';
 import { projectCanonicalFadSections } from '../../domain/canonicalFadProjection';
 import { resolveAnnualPnrrFaculty } from '../shared/pnrrFaculty';
@@ -160,13 +162,14 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
   // Only a known OPEN snapshot uses the former page-entry derivations.
   // CLOSED and unqualified historical contexts keep their adopted raw inputs.
   const effectiveFad = { ...fondi.dipendente };
+  const overtime = annualData.annoRiferimento === 2027 ? resolveOvertime2027(annualData, fondi.dipendente) : undefined;
   if (input.snapshotStatus === AnnualSnapshotStatus.OPEN) {
     const eqReduction = fondi.eq?.ris_incrementoConRiduzioneFondoDipendenti ?? 0;
     const projectedReductions = {
       st_riduzionePerIncrementoEQ: annualData.hasDirigenza === true ? 0 : eqReduction,
       st_art67c1_decurtazionePO_AP_EntiDirigenza: annualData.hasDirigenza === true ? eqReduction : 0,
-      st_riduzioneFondoStraordinario: annualData.riduzioneFondoParteStabile
-        ? (annualData.incrementoFondoStraordinario ?? 0) : 0,
+      st_riduzioneFondoStraordinario: overtime?.fundDeduction ?? (annualData.riduzioneFondoParteStabile
+        ? (annualData.incrementoFondoStraordinario ?? 0) : 0),
     };
     const definitions = getFadFieldDefinitions(normativeData);
     for (const key of Object.keys(projectedReductions) as (keyof typeof projectedReductions)[]) {
@@ -176,6 +179,11 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
         field => field.key === key && field.isDisabledByCondizioniSpeciali);
       effectiveFad[key] = disabled ? 0 : projectedReductions[key];
     }
+  }
+  if (overtime) {
+    effectiveFad[overtimeFadKeys.stable] = overtime.stableAddition;
+    effectiveFad[overtimeFadKeys.deduction] = overtime.fundDeduction;
+    effectiveFad[overtimeFadKeys.savings] = overtime.variableAddition;
   }
   const reductions = calculateAllReductions({ ...input, fondi: { ...fondi, dipendente: effectiveFad } });
 
@@ -233,7 +241,7 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
     annualData.tipologiaEnte
   );
   
-  let straordinarioCorrenteSoggettoArt23 = Number(annualData.fondoLavoroStraordinario || 0);
+  let straordinarioCorrenteSoggettoArt23 = overtime?.subject ?? Number(annualData.fondoLavoroStraordinario || 0);
   const incrementoStr = Number(annualData.incrementoFondoStraordinario || 0);
   let straordinarioRappresentaGiaTotale = false;
   if (incrementoStr > 0 && historicalData.fondoStraordinario2016 !== undefined && historicalData.fondoStraordinario2016 !== null) {
@@ -242,7 +250,7 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
       straordinarioRappresentaGiaTotale = true;
     }
   }
-  if (!straordinarioRappresentaGiaTotale && incrementoStr > 0) {
+  if (!overtime && !straordinarioRappresentaGiaTotale && incrementoStr > 0) {
     straordinarioCorrenteSoggettoArt23 = FinancialMath.addExact(straordinarioCorrenteSoggettoArt23, incrementoStr);
   }
 
@@ -476,6 +484,7 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
     comp: art23Componenti, ledger: canonicalFund, funds: { dipendente, eq, segretario, dirigenza },
     dirigenza: { ...dirigenzaArt23, reconciliation: dirigenzaReconciliation },
     eqRecoveryExcluded: recoveryEq,
+    overtime,
   }) : [];
   if (reviewYear) {
     if (initialLimit == null) issues2027.push({ source: 'historical', message:

@@ -227,6 +227,17 @@ export const CcnlRecoveryInstructionSchema = z.object({
 }).passthrough();
 
 export const AnnualDataSchema = z.object({
+  straordinario2027: z.object({
+    stable: z.object({ act: z.string().optional(), consolidated: z.boolean().optional(), ordinaryNet: z.boolean().optional(), confirmed: z.boolean().optional() }).optional(),
+    increment: z.object({ act: z.string().optional(), agreement: z.string().optional(), ordinaryIncludes: z.boolean().optional(), confirmed: z.boolean().optional() }).optional(),
+    savings: z.object({ origin: z.number().optional(), act: z.string().optional(), used: MonetarySchema, confirmed: z.boolean().optional() }).optional(),
+    specificNone: z.boolean().optional(),
+    specific: z.array(z.object({
+      id: z.string(), kind: z.enum(['elezioni', 'calamita', 'altro']).optional(), amount: MonetarySchema,
+      fundingTitle: z.string().optional(), treatment: z.enum(['included', 'excluded']).optional(), exclusionTitle: z.string().optional(),
+      confirmed: z.boolean().optional(),
+    })).optional(),
+  }).optional(),
   quadroRisorse2027: z.object({
     secretaryMode: z.enum(['entity', 'shared', 'none']).optional(),
     overtimeExcluded: MonetarySchema,

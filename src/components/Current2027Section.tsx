@@ -9,6 +9,7 @@ import FinancialMath from '../utils/financialMath';
 import { formatCurrency } from '../utils/formatters';
 import { MonetaryInput } from './shared/MonetaryInput';
 import { focusArt23Source, returnToArt23 } from './art23Navigation';
+import { Overtime2027Operations } from './Overtime2027Operations';
 
 const input = 'mt-1 block w-full rounded border p-2 text-sm text-slate-900 bg-white';
 const button = 'text-red-800 underline font-semibold text-sm';
@@ -61,11 +62,8 @@ export function Current2027EvidenceFields({ id }: { id: Current2027Component }) 
             <span>Inserisci gli importi delle voci prima del riparto.</span>
           </label>}
         {id === 'straordinario' && <div className="grid gap-3 md:grid-cols-2">
-          {currencyInput('Stanziamento ordinario rilevante (€)', annual.fondoLavoroStraordinario, 'annualData.fondoLavoroStraordinario',
+          {currencyInput('Stanziamento ordinario di partenza (€)', annual.fondoLavoroStraordinario, 'annualData.fondoLavoroStraordinario',
             fondoLavoroStraordinario => dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { fondoLavoroStraordinario } }))}
-          {currencyInput('Stanziamenti specifici esclusi (€)', review.overtimeExcluded, 'annualData.quadroRisorse2027.overtimeExcluded',
-            overtimeExcluded => update({ overtimeExcluded }))}
-          <p>Per le quote escluse indica gli importi per titolo e gli atti nella motivazione. Lo stanziamento ordinario resta la fonte della quota rilevante.</p>
         </div>}
         <div className="grid gap-3 md:grid-cols-2">
           <label>Atto e riferimento · {current2027Labels[id]}<textarea className={input} value={evidence.source ?? ''} placeholder="Da acquisire" onChange={event => edit({ source: event.target.value })} /></label>
@@ -77,6 +75,7 @@ export function Current2027EvidenceFields({ id }: { id: Current2027Component }) 
         <label className="flex items-start gap-2"><input type="checkbox" checked={evidence.forecast === true}
           onChange={event => edit({ forecast: event.target.checked })} />
           Importi previsionali, da verificare a consuntivo</label>
+        {id === 'straordinario' && <Overtime2027Operations key={state.hydratedSnapshotKey} />}
       </fieldset>
     </details>
     <div className="flex flex-wrap gap-3">

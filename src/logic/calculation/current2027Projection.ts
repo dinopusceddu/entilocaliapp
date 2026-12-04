@@ -1,6 +1,7 @@
 import type { CalculationResult, NormalizedInput } from '../../domain';
 import { current2027Labels, type Current2027Component, type Current2027Row } from '../../domain/current2027';
 import FinancialMath from '../../utils/financialMath';
+import { resolveOvertime2027 } from './overtime2027';
 
 type CurrentFacts = {
   comp: NonNullable<NonNullable<CalculationResult['compliance']['art23Compliance']>['art23Componenti']>;
@@ -8,6 +9,7 @@ type CurrentFacts = {
   funds: CalculationResult['fondi'];
   dirigenza: NonNullable<CalculationResult['compliance']['dirigenzaArt23']>;
   eqRecoveryExcluded: number;
+  overtime?: ReturnType<typeof resolveOvertime2027>;
 };
 
 export function projectCurrent2027(data: Pick<NormalizedInput, 'annualData' | 'fondi'>, facts?: CurrentFacts): Current2027Row[] {
@@ -20,9 +22,7 @@ export function projectCurrent2027(data: Pick<NormalizedInput, 'annualData' | 'f
   const secretaryReady = review?.secretaryMode === 'shared'
     ? secretaryPercent != null && secretaryPercent > 0 && secretaryPercent < 100
     : review?.secretaryMode === 'entity' && (secretaryPercent == null || secretaryPercent === 100);
-  const overtimeOrdinary = annualData.fondoLavoroStraordinario;
-  const overtimeExcluded = review?.overtimeExcluded;
-  const existingOvertimeIncrement = annualData.incrementoFondoStraordinario ?? 0;
+  const overtime = facts?.overtime ?? resolveOvertime2027(annualData, fondi.dipendente);
   const hasResource = (fields: object, prefixes: RegExp) => Object.entries(fields).some(([key, amount]) =>
     prefixes.test(key) && typeof amount === 'number');
   const entered = {
@@ -30,7 +30,7 @@ export function projectCurrent2027(data: Pick<NormalizedInput, 'annualData' | 'f
     eq: hasResource(eq, /^(ris|va)_/),
     dirigenza: hasResource(fondi.dirigenza, /^(st|va)_/),
     segretario: hasResource(secretary, /^(st|va)_/),
-    straordinario: overtimeOrdinary != null || overtimeExcluded != null,
+    straordinario: overtime.start != null || overtime.excluded != null,
   };
   const values = {
     dipendente: { total: ledger?.verifiedTotal, subject: comp?.comparto, excluded: ledger?.verifiedArt23Excluded },
@@ -40,9 +40,7 @@ export function projectCurrent2027(data: Pick<NormalizedInput, 'annualData' | 'f
       excluded: dirigenza?.excludedAmount ?? undefined },
     segretario: { total: secretaryReady ? funds?.segretario.summary.totaleFondo : undefined,
       subject: secretaryReady ? comp?.segretario : undefined, excluded: secretaryReady ? comp?.segretarioQuotaEsclusaDL19_2026 : undefined },
-    straordinario: { total: overtimeOrdinary != null && overtimeExcluded != null && comp
-      ? FinancialMath.sumAll(comp.straordinario, overtimeExcluded) : undefined,
-    subject: overtimeOrdinary != null ? comp?.straordinario : undefined, excluded: overtimeExcluded },
+    straordinario: { total: overtime.total, subject: overtime.subject, excluded: overtime.excluded },
   };
   return (Object.keys(current2027Labels) as Current2027Component[]).map(id => {
     const evidence = review?.evidence?.[id];
@@ -63,9 +61,11 @@ export function projectCurrent2027(data: Pick<NormalizedInput, 'annualData' | 'f
       if (id === 'segretario' && !secretaryReady) issues.push('Indicare l’attribuzione e verificare la percentuale a carico dell’ente');
       if (id === 'segretario' && secretary.segretarioDerogaMode && secretary.segretarioDerogaMode !== 'ordinario' && !excluded)
         issues.push('Verificare l’applicabilità della deroga scelta per il segretario');
-      if (id === 'straordinario' && overtimeOrdinary == null) issues.push('Acquisire lo stanziamento ordinario o il relativo zero attestato');
-      if (id === 'straordinario' && overtimeExcluded == null) issues.push('Indicare le quote escluse oppure attestare che non ve ne sono');
-      if (id === 'straordinario' && existingOvertimeIncrement) issues.push('Verificare se lo stanziamento comprende già l’incremento. Raccordo al passo 09');
+      if (id === 'straordinario') {
+        if (overtime.start == null) issues.push('Acquisire lo stanziamento ordinario o il relativo zero attestato');
+        if (overtime.excluded == null && !overtime.legacyExcluded) issues.push('Registrare i finanziamenti specifici o attestarne l’assenza');
+        issues.push(...overtime.issues);
+      }
       if (id === 'dipendente' && ledger?.entries.some(entry => entry.id !== 'OVERTIME_ART23_CURRENT' && entry.status !== 'VALID'))
         issues.push('Completare le istruttorie delle voci del Fondo dipendenti');
       if (id !== 'dipendente' && reconciliation) issues.push('Riconciliare la differenza tra importo corrente e quote classificate');

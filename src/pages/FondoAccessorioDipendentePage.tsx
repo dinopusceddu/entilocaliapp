@@ -10,6 +10,8 @@ import { Historical2016Section } from '../components/Historical2016Section';
 import { Current2027EvidenceFields, Current2027Section } from '../components/Current2027Section';
 import { Art33Instruction2027 } from '../components/Art33Instruction2027';
 import { Art23Verification2027 } from '../components/Art23Verification2027';
+import { overtimeFadKeys } from '../domain/overtime2027';
+import { focusArt23Source } from '../components/art23Navigation';
 import { loadAnnualSnapshot } from '../application/snapshots/snapshotWorkflow';
 import { SupabaseStateRepository } from '../infrastructure/persistence/SupabaseStateRepository';
 import { proposeFrom2026 } from '../application/readFundOpening2026';
@@ -320,6 +322,9 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
                 <span>I parametri si modificano nel Fondo EQ; l’importo iscritto non viene aggiornato in apertura.</span>
               </div>
             );
+            currentDisabled = true;
+          } else if (state.currentYear === 2027 && Object.values(overtimeFadKeys).some(key => key === def.key)) {
+            currentInputInfo = <button type="button" className="text-red-800 underline" onClick={() => focusArt23Source('risorse2027-straordinario')}>Apri la scheda straordinario 2027 per modificare l’operazione</button>;
             currentDisabled = true;
           } else if (def.key === 'st_riduzioneFondoStraordinario') {
             currentInputInfo = "Voce alimentata dal Wizard Step 6.";
