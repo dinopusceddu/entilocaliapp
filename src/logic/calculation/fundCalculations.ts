@@ -267,6 +267,7 @@ export const calculateArt23c2Adjustment = (
   importo: number;
   status: 'VALID' | 'UNDETERMINED';
   missingPrerequisites: string[];
+  details?: { base: number; fte2018: number; fteCurrent: number; mean: number; variation: number };
 } => {
   const invalidManualFte = [annualData.manualDipendentiEquivalenti2018, annualData.manualDipendentiEquivalentiAnnoRif]
     .some(value => value != null && (typeof value !== 'number' || !Number.isFinite(value) || value < 0));
@@ -298,6 +299,11 @@ export const calculateArt23c2Adjustment = (
       annualData.personale2018PerArt23,
       'REFERENCE_2018'
     ).totalFte;
+  }
+
+  if (annualData.annoRiferimento === 2027) {
+    // RGS prot. 12454/2021, p. 3: consistenza di riferimento al secondo decimale.
+    dipendentiEquivalenti2018_Art23 = FinancialMath.roundTo2DP(dipendentiEquivalenti2018_Art23);
   }
 
   let dipendentiEquivalentiAnnoRif_Art23 = 0;
@@ -347,6 +353,11 @@ export const calculateArt23c2Adjustment = (
     importo,
     status: missingPrerequisites.length > 0 ? 'UNDETERMINED' : 'VALID',
     missingPrerequisites,
+    details: missingPrerequisites.length ? undefined : {
+      base: baseAccessoria2018PerCore, fte2018: dipendentiEquivalenti2018_Art23,
+      fteCurrent: dipendentiEquivalentiAnnoRif_Art23, mean: coreResult.valoreMedioProCapite2018,
+      variation: coreResult.differenzialeFte,
+    },
   };
 };
 

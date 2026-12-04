@@ -62,8 +62,9 @@ export const normalizeInput = (
         annualData.manualDipendentiEquivalenti2018;
 
     const manualFteAnnoRif =
-        annualData.manualDipendentiEquivalentiAnnoRif
-        ?? fundData?.personaleServizio?.manualDipendentiEquivalenti;
+        annualData.annoRiferimento === 2027 && annualData.manualDipendentiEquivalentiAnnoRif === null
+            ? undefined
+            : annualData.manualDipendentiEquivalentiAnnoRif ?? fundData?.personaleServizio?.manualDipendentiEquivalenti;
 
     const resolvedFte2018 = isArt23FteManualMode 
         ? (manualFte2018 ?? analyticFte2018)

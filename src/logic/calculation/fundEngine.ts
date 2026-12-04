@@ -19,7 +19,6 @@ import { formatCurrency } from '../../utils/formatters';
 
 import {
   buildFadLedgerInputSections,
-  calculateArt23c2Adjustment,
   calculateEqSubFund,
   calculateSegretarioSubFund,
   calculateDirigenzaSubFund,
@@ -36,6 +35,7 @@ import { calculateCcnl2024Increases } from '../ccnl2024Calculations';
 import { calculateHistoricalLimit2016Core } from '../shared/historicalLimit2016Core';
 import { resolveArt33AnnualDataPolicy } from '../shared/art33ApplicationPolicy';
 import { calculateArt23Fte } from '../shared/art23Fte';
+import { resolveFundArt33Instruction } from '../shared/art33FundInstruction';
 import { buildCanonicalFundLedger } from './canonicalFundLedger';
 import { readHistorical2016 } from '../../domain/historical2016';
 import { projectCanonicalFadSections } from '../../domain/canonicalFadProjection';
@@ -186,7 +186,6 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
 
   const fondoBase2016 = historicalCoreResult.limite2016Base;
 
-  const art33Policy = resolveArt33AnnualDataPolicy(annualData);
 
 
   // FTE Safety Gate: verifica l'integrità dei dati analitici se sono la sorgente effettiva
@@ -216,43 +215,7 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
     }
   }
 
-  let art23Adjustment: {
-    component?: any;
-    importo: number;
-    status: 'VALID' | 'UNDETERMINED';
-    missingPrerequisites: string[];
-  };
-
-  if (art33Policy.action === 'BLOCK') {
-    art23Adjustment = { importo: 0, status: 'UNDETERMINED', missingPrerequisites: ['ART33_APPLICABILITY_UNDETERMINED'] };
-  } else if (art33Policy.action === 'SKIP') {
-    art23Adjustment = {
-      component: undefined,
-      importo: 0,
-      status: 'VALID',
-      missingPrerequisites: [],
-    };
-  } else {
-    // APPLY
-    const annualDataForArt23 =
-      !isArt23FteManualMode
-        ? {
-            ...annualData,
-            manualDipendentiEquivalenti2018: undefined,
-            manualDipendentiEquivalentiAnnoRif: undefined,
-          }
-        : { ...annualData,
-            // Legacy global manual count is an explicit source selected by the normalizer.
-            manualDipendentiEquivalentiAnnoRif: annualData.manualDipendentiEquivalentiAnnoRif ?? calculatedInputs.manualDipendentiEquivalentiAnnoRif };
-
-    art23Adjustment = calculateArt23c2Adjustment(
-      historicalData,
-      annualDataForArt23,
-      calculatedFteAnnoRif,
-      isArt23FteManualMode,
-      riferimenti_normativi
-    );
-  }
+  const { policy: art33Policy, adjustment: art23Adjustment } = resolveFundArt33Instruction(input, riferimenti_normativi);
 
   // 3. Atomic normalization only: no parallel FAD aggregate calculation.
   const pnrrFaculty = resolveAnnualPnrrFaculty(annualData, fondi.dipendente?.vn_dl13_art8c3_incrementoPNRR_max5stabile2016);

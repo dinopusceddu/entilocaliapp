@@ -49,7 +49,7 @@ export const Art23EmployeeAndIncrementForm: React.FC = () => {
   }
 
   let dipendentiEquivalentiAnnoRif = 0;
-  if (isManualMode && annualData.manualDipendentiEquivalentiAnnoRif !== undefined) {
+  if (isManualMode && annualData.manualDipendentiEquivalentiAnnoRif != null) {
     dipendentiEquivalentiAnnoRif = annualData.manualDipendentiEquivalentiAnnoRif;
   } else {
     dipendentiEquivalentiAnnoRif = (annualData.personaleAnnoRifPerArt23 || []).reduce((sum, emp) => {

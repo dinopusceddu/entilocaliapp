@@ -253,6 +253,11 @@ export const AnnualDataSchema = z.object({
   altroTipologiaEnte: z.string().optional(),
   entityClassification: EntityClassificationSchema.optional(),
   art33ManualDecision: Art33ManualDecisionSchema.optional(),
+  art33Evidence: z.object({
+    fundSource: z.string().optional(), poSource: z.string().optional(), perimeter: z.string().optional(),
+    staff2018Source: z.string().optional(), staff2027Source: z.string().optional(), staff2027Period: z.string().optional(),
+    staff2027Kind: z.enum(['forecast', 'actual']).optional(), eligibilityNote: z.string().optional(),
+  }).optional(),
   numeroAbitanti: numberOrUndefined,
   isEnteDissestato: z.boolean().optional(),
   isEnteStrutturalmenteDeficitario: z.boolean().optional(),
@@ -271,7 +276,7 @@ export const AnnualDataSchema = z.object({
   personaleAnnoRifPerArt23: z.array(Art23EmployeeDetailSchema),
 
   manualDipendentiEquivalenti2018: numberOrUndefined,
-  manualDipendentiEquivalentiAnnoRif: numberOrUndefined,
+  manualDipendentiEquivalentiAnnoRif: numberOrUndefined.nullable(),
   isArt23FteManualMode: z.boolean().optional(),
 
   simulatoreInput: SimulatoreIncrementoInputSchema,

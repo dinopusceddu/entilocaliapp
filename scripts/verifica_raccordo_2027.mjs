@@ -7,8 +7,10 @@ import { createServer } from 'vite';
 import { createClient } from '@supabase/supabase-js';
 import { historicalCaseNames, verifyHistorical2016 } from './casi_quadro_storico_2016.mjs';
 import { seedCurrent2027, verifyCurrent2027 } from './casi_risorse_correnti_2027.mjs';
+import { seedArt332027, verifyArt332027 } from './casi_art33_2027.mjs';
 const historicalOnly = process.argv.includes('--historical');
 const currentOnly = process.argv.includes('--current');
+const art33Only = process.argv.includes('--art33');
 
 const staging = process.argv.includes('--staging');
 const project = 'mcasgpaivyosaroxrodm';
@@ -33,7 +35,8 @@ try {
   const { createEmptyFundData } = await server.ssrLoadModule('/src/domain/emptyFund.ts');
   const user = { id: '00000000-0000-4000-8000-000000000001', email: 'ufficio@example.invalid', aud: 'authenticated', user_metadata: {}, app_metadata: {} };
   const entityNames = historicalOnly ? historicalCaseNames.map(name => 'Ente prova ' + name)
-    : currentOnly ? ['Caso sintetico con convenzione', 'Ente prova Cremona'] : ['Ente prova San Colombano', 'Ente prova separato'];
+    : currentOnly ? ['Caso sintetico con convenzione', 'Ente prova Cremona']
+    : art33Only ? ['Comune sintetico Art. 33', 'Ente prova Valchiavenna'] : ['Ente prova San Colombano', 'Ente prova separato'];
   const entities = entityNames.map((name, i) =>
     ({ id: '00000000-0000-4000-8000-00000000000' + (i + 2), name, user_id: user.id }));
   const password = staging ? randomUUID() : 'collaudo-locale';
@@ -62,6 +65,7 @@ try {
     fund.metadata = { snapshotStatus: year === 2026 && !staging ? 'CLOSED' : 'OPEN' };
     if (historicalOnly) fund.annualData.hasDirigenza = false;
     if (currentOnly && year === 2027) seedCurrent2027(fund, entities.indexOf(entity));
+    if (art33Only && year === 2027) seedArt332027(fund, entities.indexOf(entity));
     rows.set(entity.id + ':' + year, { entity_id: entity.id, current_year: year, user_id: user.id, role: 'GUEST',
       email: user.email, b1i4_version: version(), fund_data: fund });
   }
@@ -97,7 +101,7 @@ try {
   if (dir) await mkdir(dir, { recursive: true });
 
   async function openSession() {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 1300 } });
+    const page = await browser.newPage({ viewport: { width: 1440, height: art33Only ? 1540 : 1300 } });
     await page.route('**/*', async route => {
       const request = route.request();
       const address = new URL(request.url());
@@ -170,7 +174,9 @@ try {
     await page.getByText('Fondo 2027', { exact: true }).first().waitFor();
   }
 
-  if (currentOnly) {
+  if (art33Only) {
+    await verifyArt332027({ entities, openSession, openFund, personnel, wizard, readRows, dir });
+  } else if (currentOnly) {
     await verifyCurrent2027({ entities, openSession, openFund, personnel, wizard, save, readRows, dir });
   } else if (historicalOnly) {
     await verifyHistorical2016({ entities, openSession, openFund, personnel, wizard, save, readRows, dir });

@@ -1,0 +1,134 @@
+import { useState } from 'react';
+import { useAppContext } from '../contexts/AppContext';
+import type { AnnualData, NormativeData } from '../domain';
+import { normalizeInput } from '../application/input/inputNormalizer';
+import { resolveFundArt33Instruction } from '../logic/shared/art33FundInstruction';
+import { calculateArt23Fte } from '../logic/shared/art23Fte';
+import { Art23EmployeeEntryPage } from '../pages/Art23EmployeeEntryPage';
+import { formatCurrency } from '../utils/formatters';
+import { MonetaryInput } from './shared/MonetaryInput';
+
+const field = 'mt-1 block w-full rounded border p-2 text-sm text-slate-900 bg-white';
+const fte = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 4 });
+const missing: Record<string, string> = {
+  ART33_FRD2018_MISSING: 'Acquisisci dal prospetto dell’ente le risorse pertinenti del Fondo 2018.',
+  ART33_EQ2018_MISSING: 'Acquisisci dal prospetto dell’ente le risorse per le posizioni organizzative 2018 oppure documenta che erano pari a zero.',
+  ART33_MANUAL_FTE2018_MISSING: 'Inserisci la consistenza equivalente al 31 dicembre 2018.',
+  ART33_MANUAL_FTE_CURRENT_MISSING: 'Inserisci la consistenza equivalente del 2027. Usa zero solo se attestato.',
+  ART33_PERSONALE_CURRENT_MISSING: 'Completa il dettaglio del personale 2027 o registra una consistenza aggregata documentata.',
+  ART33_PERSONALE2018_MISSING_OR_ZERO: 'Verifica il personale di riferimento 2018. Una consistenza assente o pari a zero non consente di calcolare il valore medio pro capite.',
+  ART33_ANALYTICAL_FIELDS_MISSING: 'Completa le percentuali di servizio e i cedolini utili 2027 di tutte le righe analitiche.',
+  ART33_ANALYTICAL_FTE_INVALID: 'Verifica le percentuali di servizio e i cedolini utili nel dettaglio analitico.',
+  ART33_MANUAL_FTE_INVALID: 'Verifica che le consistenze aggregate siano numeri non negativi.',
+};
+
+export function Art33Instruction2027({ normative }: { normative: NormativeData }) {
+  const { state, dispatch, saveState } = useAppContext();
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const fund = state.fundData;
+  const { annualData: annual, historicalData: history } = fund;
+  const evidence = annual.art33Evidence ?? {};
+  const input = normalizeInput(fund);
+  const { policy, manual, adjustment } = resolveFundArt33Instruction(input, normative.riferimenti_normativi);
+  const manualCurrent = input.calculatedInputs.manualDipendentiEquivalentiAnnoRif;
+  const details = 'details' in adjustment ? adjustment.details : undefined;
+  const closed = fund.metadata?.snapshotStatus !== 'OPEN';
+  const town = policy.effectiveEntityType === 'COMUNE';
+  const mountain = policy.effectiveEntityType === 'COMUNITA_MONTANA';
+  const changeAnnual = (patch: Partial<AnnualData>) => dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: patch });
+  const edit = (patch: NonNullable<AnnualData['art33Evidence']>) =>
+    changeAnnual({ art33Evidence: { ...evidence, ...patch } });
+  const note = (label: string, value: string | undefined, change: (value: string) => void) =>
+    <label>{label}<input className={field} value={value ?? ''} placeholder="Da acquisire" onChange={event => change(event.target.value)} /></label>;
+  const amount = (label: string, key: 'fondoPersonaleNonDirEQ2018_Art23' | 'fondoEQ2018_Art23') =>
+    <label>{label}<MonetaryInput acceptLocaleDecimal className={field} monetaryPath={'historicalData.' + key}
+      value={history[key] ?? ''} placeholder="Da acquisire" onChange={event => dispatch({ type: 'UPDATE_HISTORICAL_DATA',
+        payload: { [key]: event.target.value === '' ? undefined : Number(event.target.value) } })} /></label>;
+  const count = (label: string, key: 'manualDipendentiEquivalenti2018' | 'manualDipendentiEquivalentiAnnoRif', value?: number) =>
+    <label>{label}<input className={field} type="number" min="0" step="any" value={value ?? ''} placeholder="Da acquisire" onChange={event => {
+      const raw = event.target.value;
+      if (raw === '' || (Number.isFinite(Number(raw)) && Number(raw) >= 0)) changeAnnual({ [key]: raw !== '' ? Number(raw) : key === 'manualDipendentiEquivalentiAnnoRif' ? null : undefined });
+    }} /></label>;
+  const analytic2018 = calculateArt23Fte(annual.personale2018PerArt23, 'REFERENCE_2018');
+  const analyticCurrent = calculateArt23Fte(annual.personaleAnnoRifPerArt23, 'CURRENT_YEAR');
+  const documented = [evidence.fundSource, evidence.poSource, evidence.perimeter, evidence.staff2018Source, evidence.staff2027Source, evidence.staff2027Period].every(value => value?.trim());
+  const difference = (value: number | undefined, analytic: number, hasDetail: boolean) =>
+    value != null && hasDetail && Math.abs(value - analytic) > 0.000001 ? fte.format(value - analytic) : undefined;
+  const diff2018 = difference(annual.manualDipendentiEquivalenti2018, analytic2018.totalFte, !!annual.personale2018PerArt23?.length && !analytic2018.issues.length);
+  const diffCurrent = difference(manualCurrent, analyticCurrent.totalFte, !!annual.personaleAnnoRifPerArt23?.length && !analyticCurrent.issues.length);
+  return <details className="rounded-2xl border bg-white p-5 text-slate-900">
+    <summary className="cursor-pointer text-lg font-semibold">Adeguamento del limite per variazione del personale</summary>
+    <fieldset disabled={closed || saving} className="mt-4 space-y-4">
+      <legend className="sr-only">Istruttoria art. 33 per il 2027</legend>
+      <p>{policy.applicability.reason}</p>
+      {mountain && <p role="status">Questione da istruire. Acquisisci la base giuridica specifica dell’ente, il prospetto di calcolo e il riscontro del revisore prima di utilizzare un adeguamento.</p>}
+      {policy.applicability.status === 'NEEDS_MANUAL_REVIEW' && <label>Esito della verifica di applicabilità<select className={field}
+        value={annual.art33ManualDecision ?? ''} onChange={event => changeAnnual({ art33ManualDecision: (event.target.value || undefined) as AnnualData['art33ManualDecision'] })}>
+        <option value="">Da istruire</option><option value="APPLY">Applicare secondo la verifica dell’ente</option><option value="DO_NOT_APPLY">Non applicare secondo la verifica dell’ente</option>
+      </select></label>}
+      {annual.art33ManualDecision && <p>Decisione manuale registrata · {annual.art33ManualDecision === 'APPLY' ? 'Applicare' : 'Non applicare'}. {policy.reason}</p>}
+      {note('Riferimento o verifica del regime', evidence.eligibilityNote, eligibilityNote => edit({ eligibilityNote }))}
+      {policy.action === 'APPLY' && <>
+        <h3 className="font-semibold">Risorse 2018 pertinenti</h3>
+        <p>Indica le risorse pertinenti del Fondo del comparto e le quote per posizione e risultato delle PO, escludendo le poste estranee al limite. Usa la stessa platea nel Fondo e nelle consistenze.</p>
+        {annual.hasDirigenza === true && <p>Per il Fondo dirigenza acquisisci la verifica separata della base e della platea. Questa istruttoria calcola il comparto.</p>}
+        <div className="grid gap-3 md:grid-cols-2">
+          {amount('Fondo 2018 pertinente (€)', 'fondoPersonaleNonDirEQ2018_Art23')}
+          {amount('Posizioni organizzative 2018 (€)', 'fondoEQ2018_Art23')}
+          {note('Fonte Fondo 2018', evidence.fundSource, fundSource => edit({ fundSource }))}
+          {note('Fonte posizioni organizzative 2018', evidence.poSource, poSource => edit({ poSource }))}
+          {note('Perimetro delle risorse e del personale', evidence.perimeter, perimeter => edit({ perimeter }))}
+        </div>
+        <h3 className="font-semibold">Personale di riferimento</h3>
+        <p>Per il 2018 considera il personale in servizio al 31 dicembre, con l’orario di ciascuno. Per il 2027 usa i cedolini utili su dodici, ponderati per l’orario. Per assunzioni e cessazioni conta il periodo di servizio. Verifica la platea destinataria delle risorse e documenta i casi con contratti o periodi diversi. Se i cedolini sono frazionati o l’orario varia, usa la consistenza equivalente di un prospetto ponderato.</p>
+        <label><input type="checkbox" checked={manual} onChange={event => changeAnnual({ isArt23FteManualMode: event.target.checked })} /> Usa consistenze equivalenti da un prospetto dell’ente</label>
+        <div className="grid gap-3 md:grid-cols-2">
+          {manual ? <>
+            {count('Personale equivalente al 31 dicembre 2018', 'manualDipendentiEquivalenti2018', annual.manualDipendentiEquivalenti2018)}
+            {count('Personale equivalente 2027', 'manualDipendentiEquivalentiAnnoRif',
+              manualCurrent)}
+          </> : <>
+            <p>Personale al 31 dicembre 2018 · {annual.personale2018PerArt23?.length && !analytic2018.issues.length && annual.personale2018PerArt23.every(row => row.partTimePercentage != null) ? fte.format(analytic2018.totalFte) : 'Da acquisire o verificare'}</p>
+            <p>Personale equivalente 2027 · {annual.personaleAnnoRifPerArt23?.length && !analyticCurrent.issues.length && annual.personaleAnnoRifPerArt23.every(row => row.partTimePercentage != null && row.cedoliniEmessi != null) ? fte.format(analyticCurrent.totalFte) : 'Da acquisire o verificare'}</p>
+          </>}
+          {note('Fonte personale 2018', evidence.staff2018Source, staff2018Source => edit({ staff2018Source }))}
+          {note('Fonte personale 2027', evidence.staff2027Source, staff2027Source => edit({ staff2027Source }))}
+          {note('Periodo e criterio del prospetto 2027', evidence.staff2027Period, staff2027Period => edit({ staff2027Period }))}
+          <label>Natura dei dati 2027<select className={field} value={evidence.staff2027Kind ?? ''} onChange={event =>
+            edit({ staff2027Kind: (event.target.value || undefined) as NonNullable<AnnualData['art33Evidence']>['staff2027Kind'] })}>
+            <option value="">Da acquisire</option><option value="forecast">Previsione</option><option value="actual">Consuntivo</option>
+          </select></label>
+        </div>
+        <button type="button" className="underline" onClick={() => setDetailOpen(true)}>Apri il dettaglio del personale</button>
+        {(diff2018 || diffCurrent) && <p>Scostamento del prospetto aggregato dal dettaglio · {diff2018 && '2018 ' + diff2018 + ' unità. '}{diffCurrent && '2027 ' + diffCurrent + ' unità.'} Verifica quale consistenza è documentata.</p>}
+        {annual.manualDipendentiEquivalenti2018 != null && !manual && <p>Il dato aggregato 2018 resta disponibile passando alla modalità da prospetto.</p>}
+      </>}
+      <div className="rounded bg-slate-50 p-4" aria-live="polite">
+        {evidence.staff2027Kind === 'forecast' && policy.action === 'APPLY' && <p className="font-semibold">Stima 2027 da verificare a consuntivo</p>}
+        {evidence.staff2027Kind === 'actual' && details && <p className="font-semibold">{documented ? 'Consuntivo 2027' : 'Consuntivo 2027 · Fonti da completare'}</p>}
+        {details && <>
+          <p>Base 2018 {formatCurrency(details.base)} ÷ {fte.format(details.fte2018)} unità = {formatCurrency(details.mean)} pro capite.</p>
+          <p>Consistenza 2027 {fte.format(details.fteCurrent)} unità. Variazione {fte.format(details.variation)} unità.</p>
+          <p data-testid="art33-2027-outcome">Adeguamento massimo del limite · <strong>{formatCurrency(adjustment.importo)}</strong></p>
+          {town && details.variation < 0 && <p>Il personale è diminuito. Per il Comune opera la salvaguardia del limite iniziale.</p>}
+          {details.variation === 0 && <p>La consistenza è invariata. L’adeguamento è pari a zero.</p>}
+          {(!documented || !evidence.staff2027Kind) && <p>Completa fonti, periodo, perimetro e natura dei dati prima di utilizzare l’esito.</p>}
+        </>}
+        {!details && <p data-testid="art33-2027-outcome">{policy.action === 'SKIP' ? 'Adeguamento ordinario non applicato' : 'Adeguamento non determinabile'}</p>}
+        {adjustment.missingPrerequisites.length > 0 && <ul className="list-disc pl-5">{adjustment.missingPrerequisites.map(code => <li key={code}>{missing[code] ?? policy.reason}</li>)}</ul>}
+      </div>
+      <p>Per iscrivere una risorsa occorrono il relativo titolo e lo stanziamento. L’incremento facoltativo del D.L. 25/2025 ha una propria istruttoria.</p>
+      <button type="button" className="rounded bg-red-700 px-3 py-2 text-white disabled:opacity-50" onClick={async () => {
+        setSaving(true);
+        try {
+          const saved = await saveState();
+          setMessage(saved.success ? 'Istruttoria salvata nella pratica 2027.' : saved.error ?? 'Salvataggio da verificare.');
+        } finally { setSaving(false); }
+      }}>Salva istruttoria</button>
+      {message && <p role="status">{message}</p>}
+    </fieldset>
+    {detailOpen && !closed && <Art23EmployeeEntryPage onClose={() => setDetailOpen(false)} />}
+  </details>;
+}

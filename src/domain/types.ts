@@ -283,6 +283,16 @@ export interface AnnualData {
   altroTipologiaEnte?: string;
   entityClassification?: EntityClassification;
   art33ManualDecision?: Art33ManualDecision;
+  art33Evidence?: {
+    fundSource?: string;
+    poSource?: string;
+    perimeter?: string;
+    staff2018Source?: string;
+    staff2027Source?: string;
+    staff2027Period?: string;
+    staff2027Kind?: 'forecast' | 'actual';
+    eligibilityNote?: string;
+  };
   numeroAbitanti?: number;
   isEnteDissestato?: boolean;
   isEnteStrutturalmenteDeficitario?: boolean;
@@ -300,7 +310,7 @@ export interface AnnualData {
   personale2018PerArt23: Art23EmployeeDetail[];
   personaleAnnoRifPerArt23: Art23EmployeeDetail[];
   manualDipendentiEquivalenti2018?: number;
-  manualDipendentiEquivalentiAnnoRif?: number;
+  manualDipendentiEquivalentiAnnoRif?: number | null;
   isArt23FteManualMode?: boolean;
   simulatoreInput: SimulatoreIncrementoInput;
   simulatoreRisultati?: SimulatoreIncrementoRisultati;

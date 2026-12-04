@@ -328,7 +328,7 @@ function buildDatiEnte(doc: jsPDF, cr: CalculationResult, fd: FundData): void {
     subTitle(doc, '2.4 — Calcolo Art. 23 c.2 — Variazione Personale Equivalente');
 
     const manDip2018 = annualData.manualDipendentiEquivalenti2018;
-    const manDipRif = annualData.manualDipendentiEquivalentiAnnoRif;
+    const manDipRif = annualData.manualDipendentiEquivalentiAnnoRif ?? undefined;
     const nDip2018 = annualData.personale2018PerArt23?.length || 0;
     const nDipRif = annualData.personaleAnnoRifPerArt23?.length || 0;
 
