@@ -43,6 +43,9 @@ export const monetaryPolicies: readonly MonetaryPolicy[] = [
   { root: 'fund', path: 'annualData.dl25.altreRisorse2025DaSottrarre', scale: 2, sign: 'NONNEGATIVE_DEDUCTION_MAGNITUDE' },
   { root: 'fund', path: 'annualData.dl25.priorCumulativeApplied', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },
   { root: 'fund', path: 'annualData.dl25.currentYearDelta', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },
+  ...(['spendingLimit', 'spendingAfter', 'transferCeiling', 'outgoingPrior'] as const).map(field => ({
+    root: 'fund' as const, path: 'annualData.dl25.instruction2027.' + field, scale: 2, sign: 'NONNEGATIVE_RESOURCE' as const,
+  })),
   { root: 'fund', path: 'annualData.dl25.legacyStoredAmount', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },
   { root: 'fund', path: 'annualData.proventiSpecifici.*.importo', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },
   { root: 'fund', path: 'annualData.incentiviPNRROpMisureStraordinarie', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },

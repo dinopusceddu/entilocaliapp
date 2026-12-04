@@ -10,9 +10,30 @@ export interface Dl25CarryForwardState {
   regimeDate?: string;
 }
 
+export interface Dl25Instruction2027 {
+  importedBasis?: string[];
+  decision?: 'NOT_EXERCISED' | 'ADDITIONAL' | 'TOTAL';
+  confirmed?: boolean;
+  salarySource?: string;
+  stableSource?: string;
+  eqSource?: string;
+  adjustmentsSource?: string;
+  personnelSource?: string;
+  spendingLimit?: number;
+  spendingAfter?: number;
+  budgetReview?: string;
+  transferCeiling?: number;
+  transferActs?: string;
+  donorReview?: string;
+  receiverReview?: string;
+  outgoingPrior?: number;
+  outgoingSource?: string;
+}
+
 export interface Dl25AnnualState extends Dl25CarryForwardState {
   stipendiTabellari2023NonDirigenti?: number;
   fondoStabile2025Certificato?: number;
   budgetEq2025?: number;
+  instruction2027?: Dl25Instruction2027;
   altreRisorse2025DaSottrarre?: number;
 }

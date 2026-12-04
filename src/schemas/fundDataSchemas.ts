@@ -204,6 +204,25 @@ export const Dl25AnnualStateSchema = z.object({
   legacyQualification: z.enum(['CUMULATIVE_STOCK', 'CURRENT_YEAR_DELTA', 'UNKNOWN']).optional(),
   legacyAppliedProvenance: z.string().optional(),
   regimeDate: z.string().optional(),
+  instruction2027: z.object({
+    importedBasis: z.array(z.string()).optional(),
+    decision: z.enum(['NOT_EXERCISED', 'ADDITIONAL', 'TOTAL']).optional(),
+    confirmed: z.boolean().optional(),
+    salarySource: z.string().optional(),
+    stableSource: z.string().optional(),
+    eqSource: z.string().optional(),
+    adjustmentsSource: z.string().optional(),
+    personnelSource: z.string().optional(),
+    spendingLimit: MonetarySchema,
+    spendingAfter: MonetarySchema,
+    budgetReview: z.string().optional(),
+    transferCeiling: MonetarySchema,
+    transferActs: z.string().optional(),
+    donorReview: z.string().optional(),
+    receiverReview: z.string().optional(),
+    outgoingPrior: MonetarySchema,
+    outgoingSource: z.string().optional(),
+  }).optional(),
 }).passthrough();
 
 export const CcnlRecoveryInstructionSchema = z.object({

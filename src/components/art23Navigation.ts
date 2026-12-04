@@ -22,6 +22,9 @@ export function takeArt23Return(key: string) {
 export function focusArt23Source(id: string) {
   const section = document.getElementById(id);
   const details = section instanceof HTMLDetailsElement ? section : section?.querySelector<HTMLDetailsElement>(':scope > details');
+  for (let ancestor = section?.parentElement?.closest('details'); ancestor; ancestor = ancestor.parentElement?.closest('details')) {
+    if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
+  }
   if (details) details.open = true;
   (details?.querySelector('summary') ?? section)?.focus();
   section?.scrollIntoView({ block: 'start' });

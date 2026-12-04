@@ -419,9 +419,21 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
     );
   };
 
+  const read2026 = async () => {
+    if (!entityId || !state.currentUser) throw new Error('Contesto storico non disponibile.');
+    const result = await loadAnnualSnapshot({ stateRepository: new SupabaseStateRepository() }, state.currentUser, entityId, 2026);
+    if (!result.success) throw new Error(result.error);
+    if (!result.snapshot) return undefined;
+    if (result.snapshot.entityId !== entityId || result.snapshot.year !== 2026) throw new Error('Contesto storico incoerente.');
+    return result.snapshot.fundData as FundData;
+  };
+
   const art23Compliance = state.calculationResult?.compliance?.art23Compliance;
   const art23View = presentArt23Verification(state.calculationResult);
   const canonicalFund = state.calculationResult?.canonicalFund;
+  const dl25InstructionLink = year === 2027 && state.fundData.annualData.risorseStabili2027
+    ? <button type="button" className="font-semibold text-red-800 underline"
+      onClick={() => focusArt23Source('istruttoria-dl25-2027')}>Apri l’istruttoria D.L. 25/2025</button> : null;
   const canonicalAmount = (value: number | null | undefined) =>
     value == null || fadProjection.status !== 'VALID' ? 'Non determinabile' : formatCurrency(value);
 
@@ -434,11 +446,8 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
           draft={state.fundData.annualData.aperturaFondo2027 ?? {}}
           onChange={aperturaFondo2027 => dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { aperturaFondo2027 } })}
           readPrevious={async () => {
-            const result = await loadAnnualSnapshot({ stateRepository: new SupabaseStateRepository() }, state.currentUser, entityId, 2026);
-            if (!result.success) throw new Error(result.error);
-            if (!result.snapshot) return undefined;
-            if (result.snapshot.entityId !== entityId || result.snapshot.year !== 2026) throw new Error('Contesto storico incoerente.');
-            return proposeFrom2026(result.snapshot.fundData as FundData, normativeData);
+            const previous = await read2026();
+            return previous ? proposeFrom2026(previous, normativeData) : undefined;
           }}>
           <div className="grid gap-3 md:grid-cols-2">
             {(['entityType', 'territorialContext'] as const).map(field => {
@@ -468,7 +477,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
       )}
       {year === 2027 && entityId && userId && state.hydratedSnapshotKey === entityId + ':2027' && !state.isYearSwitching && (
         <>
-          <Stable2027Section key={entityId} />
+          <Stable2027Section key={entityId} read2026={read2026} />
           <Current2027Section normative={normativeData} />
           <Art33Instruction2027 key={entityId} normative={normativeData} />
           <Art23Verification2027 key={entityId} snapshotKey={entityId + ':2027'} />
@@ -750,8 +759,8 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
                 <div className="p-3 bg-white border border-gray-150 rounded-lg shadow-2xs">
                   <span className="font-semibold text-gray-800 block mb-1 text-[13px]">D.L. 25/2025 & PNRR</span>
                   <div className="space-y-1 text-xs text-gray-600">
-                    <div>Massimo teorico DL25: <span className="font-semibold text-gray-900">{formatCurrency(maxIncrementoDL25)}</span></div>
-                    <div>Stanz. DL25 (READY/CONFERMATO): <span className="font-semibold text-gray-900">{formatCurrency(data.st_incrementoDL25_2025 || 0)}</span></div>
+                    {dl25InstructionLink ?? <><div>Massimo teorico DL25: <span className="font-semibold text-gray-900">{formatCurrency(maxIncrementoDL25)}</span></div>
+                    <div>Stanz. DL25 (READY/CONFERMATO): <span className="font-semibold text-gray-900">{formatCurrency(data.st_incrementoDL25_2025 || 0)}</span></div></>}
                     <div>Massimo teorico PNRR: <span className="font-semibold text-gray-900">{wizardPnrrMax === undefined ? 'n/d' : formatCurrency(wizardPnrrMax)}</span></div>
                     <div>Importo PNRR scelto dall'ente: <span className="font-semibold text-gray-900">{wizardPnrrApplied === undefined ? 'n/d' : formatCurrency(wizardPnrrApplied)}</span></div>
                   </div>
@@ -798,8 +807,8 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
               <div className="p-3 bg-white border border-gray-150 rounded-lg shadow-2xs">
                 <span className="font-semibold text-gray-800 block mb-1 text-[13px]">D.L. 25/2025 (Limite 48%)</span>
                 <div className="space-y-1 text-xs">
-                  <div>Massimo teorico calcolato: <span className="font-semibold">{formatCurrency(maxIncrementoDL25)}</span></div>
-                  <div>Valore effettivamente stanziato: <span className="font-semibold">{formatCurrency(data.st_incrementoDL25_2025 || 0)}</span></div>
+                  {dl25InstructionLink ?? <><div>Massimo teorico calcolato: <span className="font-semibold">{formatCurrency(maxIncrementoDL25)}</span></div>
+                  <div>Valore effettivamente stanziato: <span className="font-semibold">{formatCurrency(data.st_incrementoDL25_2025 || 0)}</span></div></>}
                 </div>
               </div>
               

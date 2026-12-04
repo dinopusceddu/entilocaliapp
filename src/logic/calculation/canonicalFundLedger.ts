@@ -209,7 +209,8 @@ export function buildCanonicalFundLedger(input: CanonicalFundLedgerBuildInput): 
   const carry = annualData.dl25 ? resolveAnnualDl25({ annualData: { ...annualData, annoRiferimento: year },
     fondoAccessorioDipendenteData: fadData as FondoAccessorioDipendenteData }) : undefined;
   // An explicitly unexercised zero stock needs no automatically constituted field.
-  if (stored !== null || (carry && !(carry.state === 'VALID' && carry.currentCumulativeApplied === 0))) {
+  const guidedDl25 = year === 2027 && annualData.risorseStabili2027 && annualData.dl25?.instruction2027;
+  if (!guidedDl25 && (stored !== null || (carry && !(carry.state === 'VALID' && carry.currentCumulativeApplied === 0)))) {
     let status: FundLedgerEntryStatus = statusForAmount(stored);
     const issues: string[] = [];
     if (carry) {
@@ -467,7 +468,8 @@ export function buildCanonicalFundLedger(input: CanonicalFundLedgerBuildInput): 
         normativeRef: 'Art. 37, c. 3, lett. ' + row.letter + ') CCNL 28.10.2026',
         provenance: { source: row.source, included: row.included, reason: issue || undefined,
           description: stable2027Catalog[row.letter].name, legalExclusion: stableMode.rows?.[row.letter]?.exclusionSource,
-          priorQualification: row.letter === 'd' ? entries.find(entry => entry.id === 'DL25_CURRENT')?.status : undefined },
+          priorQualification: row.letter === 'd' ? entries.find(entry => entry.id === 'DL25_CURRENT')?.status : undefined,
+          decision: row.letter === 'd' ? annualData.dl25?.instruction2027?.decision : undefined },
       });
     }
   }

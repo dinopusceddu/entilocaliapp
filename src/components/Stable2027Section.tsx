@@ -11,6 +11,8 @@ import FinancialMath from '../utils/financialMath';
 import { formatCurrency } from '../utils/formatters';
 import { focusArt23Source } from './art23Navigation';
 import { MonetaryInput } from './shared/MonetaryInput';
+import { Dl25Instruction2027Panel } from './Dl25Instruction2027Panel';
+import type { FundData } from '../domain';
 
 const field = 'mt-1 block w-full rounded border p-2 text-sm text-slate-900 bg-white';
 const action = 'rounded bg-red-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50';
@@ -20,7 +22,7 @@ const root = 'annualData.risorseStabili2027.';
 const fadPath = (key: string) => 'fondoAccessorioDipendenteData.' + key;
 const art60Key = 'st_art60c2_CCNL2026_decurtazioneIndennitaComparto';
 
-export function Stable2027Section() {
+export function Stable2027Section({ read2026 }: { read2026: () => Promise<FundData | undefined> }) {
   const { state, dispatch, saveState } = useAppContext();
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
@@ -106,7 +108,7 @@ export function Stable2027Section() {
           {info.assimilated && act('Riscontro dell’assimilazione ad ASP', info.assimilationSource, assimilationSource => edit({ assimilationSource,
             rows: { ...info.rows, a: { ...info.rows?.a, confirmed: false } } }))}
         </div>
-        <div className="space-y-2 rounded bg-slate-50 p-3" aria-live="polite">
+        <div id="totale-stabile-2027" tabIndex={-1} className="scroll-mt-36 space-y-2 rounded bg-slate-50 p-3" aria-live="polite">
           <p>Nuove quote stabili documentate <strong data-testid="stable-2027-additions">{money(newTotal)}</strong>
             {' · '}quota rilevante <strong data-testid="stable-2027-new-subject">{money(newSubject)}</strong></p>
           <p>{definitive ? 'Totale stabile risultante' : 'Totale stabile provvisorio con le quote disponibili'}{' '}
@@ -119,6 +121,7 @@ export function Stable2027Section() {
         {model.rows.map(row => {
           const letter = row.letter;
           const e = info.rows?.[letter] ?? {};
+          if (letter === 'd') return <Dl25Instruction2027Panel key={letter} read2026={read2026} legacyQualified={row.qualified} />;
           const config = stable2027Catalog[letter];
           const basePath = root + 'rows.' + letter + '.';
           const operative = row.qualified && !model.overlapIssue;
@@ -131,7 +134,7 @@ export function Stable2027Section() {
               <p>Ai fini del limite · {letter === 'f' && !e.treatment ? 'Da qualificare' : row.excluded ? 'Esclusa' : 'Rilevante'}.</p>
               {!row.inapplicable && <>
                 {letter === 'c' && <p>Valore annuo {money(model.cAnnual)} · competenza luglio–dicembre 2027 {money(row.gross)}.</p>}
-                {['d', 'e', 'f', 'g'].includes(letter) && <label className="flex items-center gap-2"><input type="checkbox" checked={e.absent === true}
+                {['e', 'f', 'g'].includes(letter) && <label className="flex items-center gap-2"><input type="checkbox" checked={e.absent === true}
                   onChange={event => editRow(letter, { absent: event.target.checked })} /> Presupposto assente o facoltà non esercitata, come da riscontro</label>}
                 {!e.absent && letter === 'e' && <div className="space-y-2">
                   {model.cessationRows.map((person, index) => <fieldset className="grid gap-2 rounded border p-2 md:grid-cols-2" key={person.id}>
@@ -148,11 +151,11 @@ export function Stable2027Section() {
                   <button type="button" className={linkStyle} onClick={() => editCessations([...cessations, { id: crypto.randomUUID(), year: 2026 }])}>Aggiungi cessazione</button>
                   {!cessations.length && fad[stable2027FadKeys.e] != null && <p>Voce RIA del catalogo precedente {money(fad[stable2027FadKeys.e])}. Riconciliala con il prospetto delle cessazioni e il consolidato.</p>}
                 </div>}
-                {!e.absent && ['b', 'd', 'f', 'g'].includes(letter) && amount(
+                {!e.absent && ['b', 'f', 'g'].includes(letter) && amount(
                   letter === 'b' ? 'Risorse trasferite al netto di oneri riflessi e IRAP (€)' : 'Importo stanziato per il 2027 (€)',
-                  row.gross, letter === 'd' || letter === 'g' ? fadPath(stable2027FadKeys[letter]) : basePath + 'amount',
+                  row.gross, letter === 'g' ? fadPath(stable2027FadKeys[letter]) : basePath + 'amount',
                   value => {
-                    if (letter === 'd' || letter === 'g') {
+                    if (letter === 'g') {
                       writeFad(stable2027FadKeys[letter], value);
                       editRow(letter, {});
                     } else editRow(letter, { amount: value });

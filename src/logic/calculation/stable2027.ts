@@ -6,6 +6,8 @@ import FinancialMath from '../../utils/financialMath';
 import { mapLegacyTipologiaEnteToArt33EntityType } from '../shared/art33ApplicationPolicy';
 import { getDl25ApplicabilityStatus } from '../wizard2026/dl25Increment';
 
+import { resolveDl25Instruction2027 } from './dl25Instruction2027';
+
 const sum = FinancialMath.sumAll;
 
 export function resolveStable2027(annual: AnnualData, fad: FondoAccessorioDipendenteData, dl25Status?: FundLedgerEntry['status']) {
@@ -30,6 +32,12 @@ export function resolveStable2027(annual: AnnualData, fad: FondoAccessorioDipend
   const cessationReady = cessationRows.length > 0 && cessationRows.every(row => row.amount != null && row.ref && keys.get(row.ref) === 1);
   const rows = stableLetters.filter(letter => letter !== 'h').map(letter => {
     const evidence = info.rows?.[letter];
+    if (letter === 'd' && annual.dl25?.instruction2027) {
+      const review = resolveDl25Instruction2027(annual, fad);
+      return { letter, inapplicable: review.inapplicable, absent: false, gross: review.gross, included: review.included,
+        source: review.source, issue: review.issues.join(' '), qualified: review.amount != null,
+        newAmount: review.amount, excluded: true };
+    }
     const scope = entity && getDl25ApplicabilityStatus(entity);
     const inapplicable = (letter === 'b' && !!entity && entity !== 'COMUNE') || (letter === 'c' && entity === 'COMUNE')
       || (letter === 'd' && scope === 'NOT_APPLICABLE');

@@ -547,7 +547,7 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
   // Controlli bloccanti o warning su DL 25 e PNRR
   const maxIncrementoDL25 = annualData.simulatoreRisultati?.fase5_incrementoNettoEffettivoFondo ?? 0;
   const dl25Val = annualData.dl25?.currentYearDelta ?? resolveDL25IncrementValue(fondi.dipendente || {});
-  if (maxIncrementoDL25 > 0 && dl25Val > maxIncrementoDL25 + 0.01) {
+  if (!(annualData.annoRiferimento === 2027 && annualData.risorseStabili2027 && annualData.dl25?.instruction2027) && maxIncrementoDL25 > 0 && dl25Val > maxIncrementoDL25 + 0.01) {
     checkErrors.push(`L'incremento D.L. 25/2025 effettivo (${formatCurrency(dl25Val)}) supera il limite massimo consentito di ${formatCurrency(maxIncrementoDL25)}`);
   }
 
