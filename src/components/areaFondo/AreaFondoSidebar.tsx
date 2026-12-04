@@ -65,7 +65,8 @@ export const AreaFondoSidebar: React.FC<AreaFondoSidebarProps> = ({
 
   const handleNav = (tabId: string) => {
     if (tabId === 'wizard2026Preview') {
-      window.history.pushState(null, '', appPath('/configurazione-fondo-preview/raccolta-dati'));
+      window.history.pushState(null, '', appPath(currentYear === 2027
+        ? '/configurazione-fondo-preview' : '/configurazione-fondo-preview/raccolta-dati'));
       setScopeAndTab(NavigationScope.FONDO, 'wizard2026Preview');
     } else {
       setScopeAndTab(NavigationScope.FONDO, tabId);

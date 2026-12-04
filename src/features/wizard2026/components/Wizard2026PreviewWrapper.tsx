@@ -5,8 +5,10 @@ import { Wizard2026PreviewPage } from './Wizard2026PreviewPage';
 import { FundConfigurationPreviewEntryPage } from '../entry/FundConfigurationPreviewEntryPage';
 import { Wizard2026StandaloneLayout } from '../entry/Wizard2026StandaloneLayout';
 import { AlertTriangle } from 'lucide-react';
+import { useAppContext } from '../../../contexts/AppContext';
 
 export const Wizard2026PreviewWrapper: React.FC = () => {
+  const { state } = useAppContext();
   const [pathname, setPathname] = React.useState(appRelativePath(window.location.pathname));
 
   React.useEffect(() => {
@@ -46,8 +48,9 @@ export const Wizard2026PreviewWrapper: React.FC = () => {
 
   // Se siamo sul percorso del wizard, visualizziamo la pagina del wizard
   const isWizardRoute = 
-    pathname === '/configurazione-fondo-preview/raccolta-dati' || 
-    pathname === '/wizard-2026-preview';
+    Number(state.currentYear) !== 2027 && (
+      pathname === '/configurazione-fondo-preview/raccolta-dati' || pathname === '/wizard-2026-preview'
+    );
 
   return (
     <Wizard2026StandaloneLayout>

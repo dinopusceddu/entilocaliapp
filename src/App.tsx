@@ -180,6 +180,9 @@ const AppContent: React.FC = () => {
     <section role="alert" className="border border-amber-400 bg-amber-50 text-slate-900 p-4">
       <p>{persistence.message || 'Sono presenti copie locali conservate per la revisione.'}</p>
       <p className="text-sm">Le copie sono disponibili soltanto in questa sessione. Non chiudere la pagina prima di averle verificate.</p>
+      {state.currentYear === 2027 && persistence.blocked && persistence.retained.length > 0 && (
+        <p className="text-sm">Apri «Copia locale conservata» per ritrovare i dati inseriti. Consulta la versione server, confronta le due copie e riporta nella scheda della parte stabile le sole modifiche che vuoi conservare.</p>
+      )}
       {persistence.blocked && <div className="flex flex-wrap gap-3 my-2">
         <button disabled={persistence.busy} onClick={() => void reviewCurrentSnapshot()} className="underline">Consulta la versione server</button>
         {persistence.review && <button disabled={persistence.busy} onClick={() => void acceptReviewedSnapshot()} className="underline">Usa la versione consultata, conserva la bozza</button>}

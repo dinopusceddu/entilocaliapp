@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { featureFlags } from '../../featureFlag';
 import { Wizard2026PreviewWrapper } from '../Wizard2026PreviewWrapper';
@@ -30,6 +30,7 @@ vi.mock('../../../../contexts/AppContext', () => ({
 
 describe('Wizard2026PreviewWrapper & Configurazione Fondo Preview (MOD-032-CLOSEOUT-FIX4)', () => {
   beforeEach(() => {
+    cleanup();
     vi.restoreAllMocks();
     mockSetScopeAndTab.mockClear();
     sessionStorage.clear();
