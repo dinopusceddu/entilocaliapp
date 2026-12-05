@@ -256,7 +256,26 @@ const Split2027Schema = z.object({
   salary: MonetarySchema, staffBase: MonetarySchema, eqBase: MonetarySchema, amount: MonetarySchema,
   source: z.string().optional(), act: z.string().optional(), confirmed: z.boolean().optional(),
 });
+const FixedUse2027Schema = z.object({
+  mode: z.enum(['document', 'aggregate', 'notApplicable']).optional(), source: z.string().optional(), period: z.string().optional(),
+  budget: MonetarySchema, cohorts: z.array(z.object({
+    id: z.string().min(1), units: z.number().int().nonnegative().optional(), percent: z.number().min(0).max(100).optional(),
+    months: z.number().min(0).max(12).optional(), fundMonthly: MonetarySchema,
+    area: z.enum(['officials', 'instructors', 'experts', 'operators']).optional(),
+    firstMonths: z.number().min(0).max(6).optional(), secondMonths: z.number().min(0).max(6).optional(),
+  })).optional(), includesIncrement: z.boolean().optional(), releaseMode: z.enum(['before', 'after']).optional(),
+  releaseAmount: MonetarySchema, releaseSource: z.string().optional(), releaseCause: z.enum(['cessation', 'higherArea', 'both']).optional(),
+  imported: z.boolean().optional(),
+});
 export const AnnualDataSchema = z.object({
+  utilizzi2027: z.object({
+    fixed: z.partialRecord(z.enum(['progression', 'allowance', 'nursery', 'formerVIII']), FixedUse2027Schema).optional(),
+    decree: z.string().optional(), residuesReview: z.string().optional(),
+    residues: z.array(z.object({
+      id: z.string().min(1), year: z.number().int().optional(), amount: MonetarySchema, act: z.string().optional(),
+      reference: z.string().optional(), origin: z.enum(['STABLE', 'VARIABLE']).optional(), restriction: z.string().optional(),
+    })).optional(),
+  }).optional(),
   costituzione2027: z.object({
     resources: z.array(VariableEvidence2027Schema.extend({ id: z.string().min(1), amount: MonetarySchema })).optional(),
     existing: z.record(z.string(), VariableEvidence2027Schema).optional(),

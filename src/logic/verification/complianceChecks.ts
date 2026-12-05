@@ -1,3 +1,4 @@
+import { resolveUses2027 } from '../distribution/uses2027';
 import { qualifyCcnl022AnnualAllocation } from '../wizard2026/ccnl2026Increments';
 import { resolve022LegacyValue } from '../calculation/canonicalFundLedger';
 import FinancialMath from '../../utils/financialMath';
@@ -222,15 +223,18 @@ export const runAllComplianceChecks = (
 
   // Controlli che si attivano solo in modalità distribuzione
   if (annualData.isDistributionMode) {
-    const risorseDaDistribuire = calculationResult.fondi.dipendente.summary.totaleFondo;
+    const uses = annualData.annoRiferimento === 2027 && annualData.costituzione2027
+      ? resolveUses2027(annualData, distribuzione, calculationResult) : undefined;
+    const risorseDaDistribuire = uses?.available == null ? calculationResult.fondi.dipendente.summary.totaleFondo
+      : uses.available + uses.fixed;
     if (risorseDaDistribuire > 0) {
       const data = distribuzione;
-      const utilizziParteStabile =
+      const utilizziParteStabile = uses?.fixed ?? (
         (data.u_diffProgressioniStoriche || 0) +
         (data.u_indennitaComparto || 0) +
         (data.u_incrIndennitaEducatori?.stanziate || 0) +
         (data.u_incrIndennitaScolastico?.stanziate || 0) +
-        (data.u_indennitaEx8QF?.stanziate || 0);
+        (data.u_indennitaEx8QF?.stanziate || 0));
 
       const utilizziParteVariabile = Object.keys(data)
         .filter(key => key.startsWith('p_'))
@@ -244,6 +248,14 @@ export const runAllComplianceChecks = (
       const importoRimanente = risorseDaDistribuire - totaleAllocato;
       const importoDisponibileContrattazione = risorseDaDistribuire - utilizziParteStabile;
 
+      if (uses?.stableGap) {
+        checks.push({
+          id: 'distribuzione_copertura_stabile_2027', descrizione: 'Oneri fissi senza copertura stabile',
+          isCompliant: false, valoreAttuale: formatCurrency(uses.fixed), limite: formatCurrency(uses.stable),
+          messaggio: 'Quota scoperta ' + formatCurrency(uses.stableGap) + '. Verifica oneri fissi e risorse stabili.',
+          riferimentoNormativo: 'Art. 38, comma 1, CCNL 28.10.2026', gravita: 'error', relatedPage: 'distribuzioneRisorse',
+        });
+      }
       if (utilizziParteStabile > risorseDaDistribuire) {
         checks.push({
           id: 'distribuzione_stabile_supera_totale',

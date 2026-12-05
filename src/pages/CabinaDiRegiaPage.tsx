@@ -37,6 +37,7 @@ import {
   getModuleById,
   type AppModule,
 } from '../application/registry/moduleRegistry';
+import { resolveUses2027 } from '../logic/distribution/uses2027';
 import { formatCurrency } from '../utils/formatters';
 
 type StatusPresentation = {
@@ -382,6 +383,8 @@ export const CabinaDiRegiaPage: React.FC = () => {
   const totaleSegretario = calculationResult?.fondi?.segretario?.summary?.totaleFondo ?? 0;
   const totaleDirigenza = calculationResult?.fondi?.dirigenza?.summary?.totaleFondo ?? 0;
   const art23 = presentArt23Verification(calculationResult);
+  const available2027 = currentYear === 2027 && fundData.annualData.costituzione2027
+    ? resolveUses2027(fundData.annualData, fundData.distribuzioneRisorseData, calculationResult) : undefined;
 
   if (viewModel.status === 'NOT_STARTED') {
     return (
@@ -521,6 +524,14 @@ export const CabinaDiRegiaPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {available2027 && <section data-testid="cabina-uses-2027" className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900">
+        <h2 className="font-semibold">Disponibilità del Fondo del comparto</h2>
+        <p>{available2027.issues.length ? 'Simulazione' : 'Disponibilità documentata'} · oneri fissi {formatCurrency(available2027.fixed)} ·
+          {' '}disponibile per gli utilizzi {available2027.available == null ? 'Da acquisire' : formatCurrency(available2027.available)} ·
+          {' '}da ripartire {available2027.free == null ? 'Da acquisire' : formatCurrency(available2027.free)}.</p>
+        <button type="button" className="text-sm font-semibold text-red-800 underline" onClick={() => goToTab('distribuzioneRisorse')}>Apri le risorse disponibili</button>
+      </section>}
 
       {currentYear === 2027 && <section data-testid="cabina-art23-2027" className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900">
         <h2 className="font-semibold">Limite al trattamento accessorio</h2>

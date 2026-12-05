@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isDocumentedConstitution } from '../logic/distribution/uses2027';
 import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope, type FundLedgerEntry } from '../domain';
 import { projectFadReport } from '../domain/documentProjection';
@@ -46,7 +47,7 @@ export function Constitution2027Sections() {
     ...(ledger?.entries.filter(row => row.id === 'ART60_ART23_FIGURATIVE' && row.status === 'VALID').map(row => row.amount) ?? []));
   const subjectPending = ledger?.entries.some(row => row.id !== 'OVERTIME_ART23_CURRENT' && affectsArt23(row) && row.status !== 'VALID');
   const provisional = total == null || report.unresolvedItems.some(row => row.economicEffect !== false);
-  const constituted = !provisional && !!data.constitutiveAct?.trim() && data.enactedTotal === total;
+  const constituted = isDocumentedConstitution(annual, ledger);
   const calculation = state.calculationResult?.compliance.art23c2;
   const verifyingReduction = ledger?.entries.every(row => row.status === 'VALID' || !affectsArt23(row) || row.id.startsWith('ART37_CUT:'));
   const relevantMargin = calculation && (verdict.ready || calculation.review2027?.limitReady && verifyingReduction)
@@ -239,6 +240,7 @@ export function Constitution2027Sections() {
       <summary className="cursor-pointer text-lg font-semibold">Prospetto di costituzione 2027</summary>
       <div className="mt-4 space-y-3">
         {sourceButton('Apri risorse variabili e decurtazioni', 'variabili-decurtazioni-2027')}
+        {' '}<button type="button" className={btn} onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'distribuzioneRisorse')}>Calcola le risorse disponibili per la contrattazione</button>
         {!active && <p>Avvia l’istruttoria delle risorse variabili per ricostruire il prospetto.</p>}
         {active && <><div className="grid gap-2 rounded bg-slate-50 p-3 sm:grid-cols-2" aria-live="polite">
           <h3 className="font-bold sm:col-span-2" data-testid="constitution-status">{constituted ? 'Fondo costituito' : provisional ? 'Costituzione in bozza · totale provvisorio' : 'Prospetto completo · atto di costituzione da acquisire o verificare'}</h3>

@@ -60,6 +60,7 @@ export const PersonaleServizioPage: React.FC = () => {
   const { personaleAnnoRifPerArt23: art23SourceEmployees, annoRiferimento } = state.fundData.annualData;
   const employeeList = employees || [];
   const isClosed = state.fundData?.metadata?.snapshotStatus === 'CLOSED';
+  const guidedUses = annoRiferimento === 2027 && !!state.fundData.annualData.costituzione2027;
 
   const handleOpenConfirmModal = useCallback((id: string) => {
     if (isClosed) return;
@@ -168,7 +169,7 @@ export const PersonaleServizioPage: React.FC = () => {
   }, [employeeList, annoRiferimento]);
 
   useEffect(() => {
-    if (isClosed) return;
+    if (isClosed || guidedUses) return;
     const usedProg = isManualMode ? (manualProgressioni || 0) : totalAbsorbedProgression;
     const usedInd = isManualMode ? (manualIndennita || 0) : totalAbsorbedIndennitaComparto;
 
@@ -179,7 +180,7 @@ export const PersonaleServizioPage: React.FC = () => {
         u_indennitaComparto: usedInd,
       }
     });
-  }, [isClosed, isManualMode, manualProgressioni, manualIndennita, totalAbsorbedProgression, totalAbsorbedIndennitaComparto, dispatch]);
+  }, [isClosed, guidedUses, isManualMode, manualProgressioni, manualIndennita, totalAbsorbedProgression, totalAbsorbedIndennitaComparto, dispatch]);
 
   const displayProgression = isManualMode ? (manualProgressioni || 0) : totalAbsorbedProgression;
   const displayIndennita = isManualMode ? (manualIndennita || 0) : totalAbsorbedIndennitaComparto;

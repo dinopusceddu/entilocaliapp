@@ -13,6 +13,8 @@ import { useNormativeData } from '../hooks/useNormativeData.ts';
 import { formatCurrency } from '../utils/formatters.ts';
 import { resolveDistributionFundBudget, resolveDistributionBalances } from '../logic/distribution/resolveDistributionFundBudget';
 import { resolveDistributionDraftProposal, resolveDistributionPersonnel } from '../logic/distribution/resolveDistributionDraftProposal';
+import { Uses2027Section } from '../components/Uses2027Section';
+import { resolveUses2027 } from '../logic/distribution/uses2027';
 import { resolveChecklist } from '../logic/cabina/resolveChecklist';
 
 const DisplayField: React.FC<{ label: string; value: string | number; info?: string }> = ({ label, value, info }) => (
@@ -279,8 +281,19 @@ export const DistribuzioneRisorsePage: React.FC = () => {
   const hasBlockingIssues = resolveChecklist({ complianceChecks: state.complianceChecks })
     .some(issue => issue.severity === 'BLOCKING');
 
-  const fundBudget = resolveDistributionFundBudget(calculationResult?.canonicalFund);
+  const guided = state.currentYear === 2027 && !!annualData.costituzione2027;
+  const uses = guided ? resolveUses2027(annualData, distribuzioneRisorseData, calculationResult) : undefined;
+  const canonicalBudget = resolveDistributionFundBudget(calculationResult?.canonicalFund);
+  const fundBudget = uses ? {
+    ...canonicalBudget,
+    basis: uses.available == null ? { mode: 'UNAVAILABLE' as const, amount: null }
+      : { mode: uses.issues.length ? 'VERIFIED_DRAFT' as const : 'AUTHORITATIVE' as const,
+        amount: uses.available + uses.fixed },
+  } : canonicalBudget;
   const isDraftBudget = fundBudget.basis.mode !== 'AUTHORITATIVE';
+  const restrictedProposal = !!uses?.restricted;
+  const proposalBlocked = hasBlockingIssues || restrictedProposal;
+
   const budgetQualification = isDraftBudget ? ' (bozza)' : '';
   const budgetMoney = (value: number | null) => value === null ? 'Non determinato' : formatCurrency(value);
 
@@ -317,13 +330,14 @@ export const DistribuzioneRisorsePage: React.FC = () => {
   };
 
   const utilizziParteStabile = useMemo(() => {
+    if (uses) return uses.fixed;
     const data = distribuzioneRisorseData || {};
     return (data.u_diffProgressioniStoriche || 0) +
       (data.u_indennitaComparto || 0) +
       (data.u_incrIndennitaEducatori?.stanziate || 0) +
       (data.u_incrIndennitaScolastico?.stanziate || 0) +
       (data.u_indennitaEx8QF?.stanziate || 0);
-  }, [distribuzioneRisorseData]);
+  }, [distribuzioneRisorseData, uses?.fixed]);
 
   const utilizziParteVariabile = useMemo(() => {
     const data = distribuzioneRisorseData || {};
@@ -413,7 +427,7 @@ export const DistribuzioneRisorsePage: React.FC = () => {
   });
 
   const handleApplyProposal = () => {
-    if (isClosed || hasBlockingIssues || proposal.status !== 'AVAILABLE') return;
+    if (isClosed || proposalBlocked || proposal.status !== 'AVAILABLE') return;
     const updates: Partial<DistribuzioneRisorseData> = {
       p_performanceIndividuale: { ...distribuzioneRisorseData.p_performanceIndividuale, stanziate: proposal.individuale },
       p_performanceOrganizzativa: { ...distribuzioneRisorseData.p_performanceOrganizzativa, stanziate: proposal.organizzativa },
@@ -444,7 +458,9 @@ export const DistribuzioneRisorsePage: React.FC = () => {
     dispatch({ type: 'UPDATE_DISTRIBUZIONE_RISORSE_DATA', payload: updates });
   };
 
+  const guidedSection = guided && <Uses2027Section key={state.hydratedSnapshotKey} />;
   if (!calculationResult || !normativeData) {
+    if (guidedSection) return guidedSection;
     return (
       <div className="space-y-8">
         <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">Distribuzione delle Risorse</h2>
@@ -477,7 +493,8 @@ export const DistribuzioneRisorsePage: React.FC = () => {
     <div className="space-y-8 pb-24">
       <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">Distribuzione delle Risorse del Fondo</h2>
 
-      {isDraftBudget && (
+      {guidedSection}
+      {isDraftBudget && !guided && (
         <div className="p-4 bg-amber-50 border border-amber-300 rounded-lg text-amber-900 text-sm" role="status">
           <strong>Budget del Fondo non determinato ({fundBudget.canonicalStatus}).</strong>{' '}
           {fundBudget.basis.mode === 'VERIFIED_DRAFT'
@@ -492,6 +509,7 @@ export const DistribuzioneRisorsePage: React.FC = () => {
         </div>
       )}
 
+      {guided && <p className="text-sm text-slate-600">Il riparto per istituto rimane nella distribuzione esistente. Per gli oneri fissi 2027 usa il prospetto sopra.</p>}
       {/* Sticky KPI Dashboard */}
       <div className="sticky top-0 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-4 bg-white/80 backdrop-blur-md border-b border-gray-200 shadow-sm mb-8">
         <div className="flex flex-col gap-4 max-w-7xl mx-auto">
@@ -508,7 +526,7 @@ export const DistribuzioneRisorsePage: React.FC = () => {
             <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 border border-blue-100 shadow-sm flex flex-col">
               <span className="text-xs font-semibold text-blue-700 uppercase tracking-wider mb-1">Disponibile Contrattazione{budgetQualification}</span>
               <span className="text-2xl font-bold text-blue-900">{budgetMoney(importoDisponibileContrattazione)}</span>
-              <span className="text-[10px] text-blue-500 mt-auto pt-2">{isDraftBudget ? 'Base di simulazione - Utilizzi stabili' : 'Totale - Parte Stabile'}</span>
+              <span className="text-[10px] text-blue-500 mt-auto pt-2">{guided ? 'Fondo netto meno oneri fissi, più residui verificati' : isDraftBudget ? 'Base di simulazione - Utilizzi stabili' : 'Totale - Parte Stabile'}</span>
             </div>
 
             {/* Totale Allocato */}
@@ -573,7 +591,8 @@ export const DistribuzioneRisorsePage: React.FC = () => {
                   <DisplayField label="Proposta maggiorazione" value={budgetMoney(proposal.maggiorazione)}
                     info={proposal.maggiorazione === null ? 'Personale mancante: la quota già inserita viene conservata.' : undefined} />
                 </div>
-                <Button onClick={handleApplyProposal} disabled={hasBlockingIssues}>Applica la proposta di riparto</Button>
+                <Button onClick={handleApplyProposal} disabled={proposalBlocked}>Applica la proposta di riparto</Button>
+                {restrictedProposal && <p className="mt-2 text-sm text-amber-900">La proposta automatica richiede prima il riparto delle somme a destinazione vincolata.</p>}
                 {hasBlockingIssues && <p className="mt-2 text-sm text-amber-900">Risolvere le criticità bloccanti nelle verifiche prima di applicare la proposta.</p>}
               </>
             ) : <p className="text-sm text-gray-600">Proposta non disponibile: {proposal.reason === 'MISSING_BUDGET' ? 'base canonica assente.' : 'verificare gli importi e i criteri inseriti.'}</p>}
@@ -656,6 +675,7 @@ export const DistribuzioneRisorsePage: React.FC = () => {
       </Card>
 
       {Object.entries(sections).map(([sectionKey, fields]) => {
+        if (guided && sectionKey === 'stabili') return null;
         const sectionName = sectionKey === 'stabili' ? 'Utilizzi Parte Stabile' : 
                            sectionKey === 'variabili' ? 'Utilizzi Parte Variabile' : 
                            sectionKey;

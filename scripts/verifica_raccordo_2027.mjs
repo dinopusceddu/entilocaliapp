@@ -13,6 +13,8 @@ import { overtimeNames, seedOvertime2027, verifyOvertime2027 } from './casi_stra
 import { stableNames, seedStable2027, verifyStable2027 } from './casi_stabile_2027.mjs';
 import { dl25Names, seedDl25Instruction2027, verifyDl25Instruction2027 } from './casi_dl25_2027.mjs';
 import { constitutionNames, seedConstitution2027, verifyConstitution2027 } from './casi_costituzione_2027.mjs';
+import { usesNames, seedUses2027, verifyUses2027 } from './casi_utilizzi_2027.mjs';
+const usesOnly = process.argv.includes('--uses');
 const constitutionOnly = process.argv.includes('--constitution');
 const dl25Only = process.argv.includes('--dl25');
 const historicalOnly = process.argv.includes('--historical');
@@ -44,7 +46,7 @@ try {
   const url = server.resolvedUrls.local[0];
   const { createEmptyFundData } = await server.ssrLoadModule('/src/domain/emptyFund.ts');
   const user = { id: '00000000-0000-4000-8000-000000000001', email: 'ufficio@example.invalid', aud: 'authenticated', user_metadata: {}, app_metadata: {} };
-  const entityNames = constitutionOnly ? constitutionNames : dl25Only ? dl25Names : stableOnly ? stableNames : overtimeOnly ? overtimeNames : art23Only ? verificationNames : historicalOnly ? historicalCaseNames.map(name => 'Ente prova ' + name)
+  const entityNames = usesOnly ? usesNames : constitutionOnly ? constitutionNames : dl25Only ? dl25Names : stableOnly ? stableNames : overtimeOnly ? overtimeNames : art23Only ? verificationNames : historicalOnly ? historicalCaseNames.map(name => 'Ente prova ' + name)
     : currentOnly ? ['Caso sintetico con convenzione', 'Ente prova Cremona']
     : art33Only ? ['Comune sintetico Art. 33', 'Ente prova Valchiavenna'] : ['Ente prova San Colombano', 'Ente prova separato'];
   const entities = entityNames.map((name, i) =>
@@ -78,6 +80,7 @@ try {
     if (art33Only && year === 2027) seedArt332027(fund, entities.indexOf(entity));
     if (art23Only && year === 2027) seedVerification2027(fund, entities.indexOf(entity));
     if (overtimeOnly && year === 2027) seedOvertime2027(fund, entities.indexOf(entity));
+    if (usesOnly) seedUses2027(fund, entities.indexOf(entity), year);
     if (constitutionOnly && year === 2027) seedConstitution2027(fund, entities.indexOf(entity));
     if (dl25Only) seedDl25Instruction2027(fund, entities.indexOf(entity), year);
     if (stableOnly && year === 2027) seedStable2027(fund, entities.indexOf(entity));
@@ -116,8 +119,8 @@ try {
   if (dir) await mkdir(dir, { recursive: true });
 
   async function openSession() {
-    const page = await browser.newPage({ viewport: { width: 1440, height: art33Only || stableOnly || dl25Only || constitutionOnly ? 1540 : 1300 } });
-    if (stableOnly || dl25Only || constitutionOnly) page.on('pageerror', error => console.error(error.stack));
+    const page = await browser.newPage({ viewport: { width: 1440, height: art33Only || stableOnly || dl25Only || constitutionOnly || usesOnly ? 1540 : 1300 } });
+    if (stableOnly || dl25Only || constitutionOnly || usesOnly) page.on('pageerror', error => console.error(error.stack));
     await page.route('**/*', async route => {
       const request = route.request();
       const address = new URL(request.url());
@@ -190,7 +193,9 @@ try {
     await page.getByText('Fondo 2027', { exact: true }).first().waitFor();
   }
 
-  if (constitutionOnly) {
+  if (usesOnly) {
+    await verifyUses2027({ entities, openSession, openFund, personnel, wizard, readRows, dir, nav });
+  } else if (constitutionOnly) {
     await verifyConstitution2027({ entities, openSession, openFund, personnel, wizard, readRows, dir, nav });
   } else if (dl25Only) {
     await verifyDl25Instruction2027({ entities, openSession, openFund, personnel, wizard, readRows, dir, nav });
