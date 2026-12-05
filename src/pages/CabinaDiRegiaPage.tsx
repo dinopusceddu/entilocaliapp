@@ -37,7 +37,7 @@ import {
   getModuleById,
   type AppModule,
 } from '../application/registry/moduleRegistry';
-import { resolveUses2027 } from '../logic/distribution/uses2027';
+import { resolveAllocation2027 } from '../logic/distribution/allocation2027';
 import { formatCurrency } from '../utils/formatters';
 
 type StatusPresentation = {
@@ -235,6 +235,7 @@ export const CabinaDiRegiaPage: React.FC = () => {
         snapshotStatus,
         calculationResult,
         distribuzioneRisorseData: fundData.distribuzioneRisorseData,
+        hasAllocation2027: currentYear === 2027 && fundData.annualData.riparto2027?.rows?.some(row => row.proposed != null || row.agreed != null),
         complianceChecks,
         documentProjection,
         wizardProgressAccessory: wizardProgress,
@@ -243,6 +244,8 @@ export const CabinaDiRegiaPage: React.FC = () => {
       snapshotStatus,
       calculationResult,
       fundData.distribuzioneRisorseData,
+      fundData.annualData.riparto2027,
+      currentYear,
       complianceChecks,
       documentProjection,
       wizardProgress,
@@ -383,8 +386,9 @@ export const CabinaDiRegiaPage: React.FC = () => {
   const totaleSegretario = calculationResult?.fondi?.segretario?.summary?.totaleFondo ?? 0;
   const totaleDirigenza = calculationResult?.fondi?.dirigenza?.summary?.totaleFondo ?? 0;
   const art23 = presentArt23Verification(calculationResult);
-  const available2027 = currentYear === 2027 && fundData.annualData.costituzione2027
-    ? resolveUses2027(fundData.annualData, fundData.distribuzioneRisorseData, calculationResult) : undefined;
+  const allocation = currentYear === 2027 && fundData.annualData.costituzione2027
+    ? resolveAllocation2027(fundData, calculationResult) : undefined;
+  const available2027 = allocation?.uses;
 
   if (viewModel.status === 'NOT_STARTED') {
     return (
@@ -530,6 +534,11 @@ export const CabinaDiRegiaPage: React.FC = () => {
         <p>{available2027.issues.length ? 'Simulazione' : 'Disponibilità documentata'} · oneri fissi {formatCurrency(available2027.fixed)} ·
           {' '}disponibile per gli utilizzi {available2027.available == null ? 'Da acquisire' : formatCurrency(available2027.available)} ·
           {' '}da ripartire {available2027.free == null ? 'Da acquisire' : formatCurrency(available2027.free)}.</p>
+        {allocation && fundData.annualData.riparto2027 && <p data-testid="cabina-allocation-2027">
+          Riparto {allocation.simulation ? 'in simulazione' : '2027'} · proposto {formatCurrency(allocation.proposal.allocated / 100)} ·
+          {' '}concordato {allocation.hasAgreement ? formatCurrency(allocation.agreed.allocated / 100) : 'Da acquisire'} ·
+          {' '}liquidato {allocation.rows.some(row => row.paid != null) ? formatCurrency(allocation.paid / 100) : 'Da acquisire'}.
+        </p>}
         <button type="button" className="text-sm font-semibold text-red-800 underline" onClick={() => goToTab('distribuzioneRisorse')}>Apri le risorse disponibili</button>
       </section>}
 

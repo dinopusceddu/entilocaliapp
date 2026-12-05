@@ -1,5 +1,6 @@
 // src/schemas/fundDataSchemas.ts
 import { z } from 'zod';
+import { allocationKeys } from '../domain/allocation2027';
 import { parseMonetaryValue, validateMonetaryData, defaultMonetaryPolicy, type MonetaryPolicy } from '../domain/monetaryBoundary';
 import { AreaQualifica, EmployeeCategory, LivelloPeo, TipologiaEnte, TipoMaggiorazione, UserRole } from '../enums.ts';
 
@@ -267,7 +268,20 @@ const FixedUse2027Schema = z.object({
   releaseAmount: MonetarySchema, releaseSource: z.string().optional(), releaseCause: z.enum(['cessation', 'higherArea', 'both']).optional(),
   imported: z.boolean().optional(),
 });
+const AllocationInstituteSchema = z.enum(allocationKeys);
+const allowanceAllocationSchema = z.object({
+  applicable: z.boolean().optional(), daily: MonetarySchema, days: z.number().int().nonnegative().optional(), act: z.string().optional(),
+});
 export const AnnualDataSchema = z.object({
+  riparto2027: z.object({
+    rows: z.array(z.object({
+      id: z.string().min(1), institute: AllocationInstituteSchema.optional(), source: z.string().optional(),
+      proposed: MonetarySchema, agreed: MonetarySchema, paid: MonetarySchema, topUp: MonetarySchema, agreedTopUp: MonetarySchema,
+      act: z.string().optional(), paymentAct: z.string().optional(), restrictionVerified: z.boolean().optional(), recovered: z.string().optional(),
+    })).optional(),
+    agreement: z.string().optional(),
+    allowances: z.object({ conditions: allowanceAllocationSchema.optional(), external: allowanceAllocationSchema.optional() }).optional(),
+  }).optional(),
   utilizzi2027: z.object({
     fixed: z.partialRecord(z.enum(['progression', 'allowance', 'nursery', 'formerVIII']), FixedUse2027Schema).optional(),
     decree: z.string().optional(), residuesReview: z.string().optional(),

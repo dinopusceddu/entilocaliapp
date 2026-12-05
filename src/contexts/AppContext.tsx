@@ -1735,10 +1735,11 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
   // Metadata acknowledgements and distribution choices do not change Art23 inputs.
   // Constitutive edits invalidate the result and outstanding calculation requests.
   const calculationInputs = (data: FundData) => {
-    const { metadata, distribuzioneRisorseData, ...inputs } = data;
-    void metadata; void distribuzioneRisorseData;
+    const { metadata, distribuzioneRisorseData, annualData, ...inputs } = data;
+    const { riparto2027, ...constitutiveAnnualData } = annualData;
+    void metadata; void distribuzioneRisorseData; void riparto2027;
     // Keep invalid numeric evidence distinct from null during freshness checks.
-    return JSON.stringify(inputs, (_key, value) => typeof value === 'number' && !Number.isFinite(value)
+    return JSON.stringify({ ...inputs, annualData: constitutiveAnnualData }, (_key, value) => typeof value === 'number' && !Number.isFinite(value)
       ? { nonFiniteNumber: String(value) } : value);
   };
   const inputsChanged = getCalculationRuntime(next).contextEpoch === getCalculationRuntime(state).contextEpoch

@@ -49,6 +49,7 @@ export interface ResolveCabinaViewModelInput {
   snapshotStatus?: AnnualSnapshotStatus;
   calculationResult?: Pick<CalculationResult, 'canonicalFund'>;
   distribuzioneRisorseData?: DistribuzioneRisorseData | null;
+  hasAllocation2027?: boolean;
   complianceChecks?: readonly ComplianceCheck[];
   documentProjection?: DocumentReadModel | null;
   wizardProgressAccessory?: WizardProgressAccessory | null;
@@ -96,11 +97,12 @@ export function resolveCabinaViewModel({
   snapshotStatus,
   calculationResult,
   distribuzioneRisorseData,
+  hasAllocation2027,
   complianceChecks = [],
   documentProjection,
   wizardProgressAccessory = null,
 }: ResolveCabinaViewModelInput): CabinaOperationalViewModel {
-  const distributionStatus = resolveDistributionStatus(distribuzioneRisorseData);
+  const distributionStatus = hasAllocation2027 ? 'IN_PROGRESS' : resolveDistributionStatus(distribuzioneRisorseData);
   const issues = resolveChecklist({
     complianceChecks,
     canonicalFund: calculationResult?.canonicalFund,

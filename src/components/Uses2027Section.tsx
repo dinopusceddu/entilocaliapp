@@ -108,6 +108,7 @@ export function Uses2027Section() {
   return <section id="disponibilita-contrattazione-2027" className="space-y-4 rounded-2xl border bg-white p-5 text-slate-900">
     <h3 className="text-xl font-bold">Risorse disponibili per la contrattazione 2027</h3>
     <div className="flex flex-wrap gap-3">
+      {local('prospetto-utilizzo-2027', 'Apri il prospetto di utilizzo 2027')}
       <button type="button" className={link} onClick={() => openFund('prospetto-costituzione-2027')}>Torna al prospetto di costituzione</button>
       <button type="button" className={link} onClick={() => openFund('verifica-art23-2027')}>Apri la verifica complessiva del limite</button>
     </div>

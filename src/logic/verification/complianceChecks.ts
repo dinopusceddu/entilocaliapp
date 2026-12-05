@@ -1,4 +1,4 @@
-import { resolveUses2027 } from '../distribution/uses2027';
+import { resolveAllocation2027 } from '../distribution/allocation2027';
 import { qualifyCcnl022AnnualAllocation } from '../wizard2026/ccnl2026Increments';
 import { resolve022LegacyValue } from '../calculation/canonicalFundLedger';
 import FinancialMath from '../../utils/financialMath';
@@ -221,15 +221,31 @@ export const runAllComplianceChecks = (
     });
   }
 
-  // Controlli che si attivano solo in modalità distribuzione
-  if (annualData.isDistributionMode) {
-    const uses = annualData.annoRiferimento === 2027 && annualData.costituzione2027
-      ? resolveUses2027(annualData, distribuzione, calculationResult) : undefined;
-    const risorseDaDistribuire = uses?.available == null ? calculationResult.fondi.dipendente.summary.totaleFondo
-      : uses.available + uses.fixed;
-    if (risorseDaDistribuire > 0) {
+  const guidedAllocation = annualData.annoRiferimento === 2027 && !!annualData.costituzione2027;
+  if (guidedAllocation) {
+    const allocation = resolveAllocation2027({ annualData, distribuzioneRisorseData: distribuzione }, calculationResult);
+    const addIssue = (id: string, title: string, message: string, rule: string) => checks.push({
+      id, descrizione: title, isCompliant: false, messaggio: message,
+      riferimentoNormativo: 'Art. 38, comma ' + rule + ', CCNL 28.10.2026',
+      gravita: 'warning', relatedPage: 'distribuzioneRisorse',
+    });
+    if (allocation.uses.stableGap) addIssue('distribuzione_copertura_stabile_2027', 'Oneri fissi senza copertura stabile',
+      'Quota scoperta ' + formatCurrency(allocation.uses.stableGap) + '. Verifica oneri fissi e risorse stabili.', '1');
+    const phases = [['proposta', allocation.proposal], ...(allocation.hasAgreement ? [['accordo', allocation.agreed] as const] : [])] as const;
+    for (const [phase, check] of phases) {
+      if (check.performanceGap && (allocation.hasAgreement || annualData.riparto2027?.rows?.length))
+        addIssue('riparto_performance_' + phase, 'Quota minima alla performance', 'Mancano ' + formatCurrency(check.performanceGap / 100) + ' nel riparto (' + phase + ').', '3');
+      if (check.majorityGap && (allocation.hasAgreement || annualData.riparto2027?.rows?.length))
+        addIssue('riparto_prevalenza_' + phase, 'Parte prevalente alle lettere a)–f)', 'Mancano ' + formatCurrency(check.majorityGap / 100) + ' nel riparto (' + phase + ').', '3');
+    }
+    allocation.issues.forEach((issue, index) => addIssue('riparto_2027_' + index, 'Destinazione da riesaminare', issue.message, '2–4'));
+  }
+
+  if (annualData.isDistributionMode || guidedAllocation) {
+    const risorseDaDistribuire = calculationResult.fondi.dipendente.summary.totaleFondo;
+    if (!guidedAllocation && risorseDaDistribuire > 0) {
       const data = distribuzione;
-      const utilizziParteStabile = uses?.fixed ?? (
+      const utilizziParteStabile = (
         (data.u_diffProgressioniStoriche || 0) +
         (data.u_indennitaComparto || 0) +
         (data.u_incrIndennitaEducatori?.stanziate || 0) +
@@ -248,14 +264,6 @@ export const runAllComplianceChecks = (
       const importoRimanente = risorseDaDistribuire - totaleAllocato;
       const importoDisponibileContrattazione = risorseDaDistribuire - utilizziParteStabile;
 
-      if (uses?.stableGap) {
-        checks.push({
-          id: 'distribuzione_copertura_stabile_2027', descrizione: 'Oneri fissi senza copertura stabile',
-          isCompliant: false, valoreAttuale: formatCurrency(uses.fixed), limite: formatCurrency(uses.stable),
-          messaggio: 'Quota scoperta ' + formatCurrency(uses.stableGap) + '. Verifica oneri fissi e risorse stabili.',
-          riferimentoNormativo: 'Art. 38, comma 1, CCNL 28.10.2026', gravita: 'error', relatedPage: 'distribuzioneRisorse',
-        });
-      }
       if (utilizziParteStabile > risorseDaDistribuire) {
         checks.push({
           id: 'distribuzione_stabile_supera_totale',
@@ -400,7 +408,7 @@ export const runAllComplianceChecks = (
       }
     }
 
-    checks = [...checks, ...verificaCorrispondenzaRisorseVincolate(input)];
+    if (!guidedAllocation) checks = [...checks, ...verificaCorrispondenzaRisorseVincolate(input)];
   }
 
   // 3. Verifica Limite 48% (D.L. 25/2025) - Risorse Stabili / Tabellari 2023
