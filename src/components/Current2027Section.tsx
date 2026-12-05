@@ -80,6 +80,8 @@ export function Current2027EvidenceFields({ id }: { id: Current2027Component }) 
     </details>
     <div className="flex flex-wrap gap-3">
       {id in current2027Routes && <button className={button} type="button" onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti')}>Torna al quadro delle risorse 2027</button>}
+      {id === 'straordinario' && annual.costituzione2027 && <button className={button} type="button"
+        onClick={() => focusArt23Source('prospetto-costituzione-2027')}>Torna al prospetto di costituzione</button>}
       <button className={button} type="button" onClick={() => {
         if (id in current2027Routes) {
           returnToArt23(state.hydratedSnapshotKey!);

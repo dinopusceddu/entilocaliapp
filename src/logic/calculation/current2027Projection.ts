@@ -1,5 +1,6 @@
 import type { CalculationResult, NormalizedInput } from '../../domain';
 import { current2027Labels, type Current2027Component, type Current2027Row } from '../../domain/current2027';
+import { affectsArt23, eqWith2027Splits } from './constitution2027';
 import FinancialMath from '../../utils/financialMath';
 import { resolveOvertime2027 } from './overtime2027';
 
@@ -14,7 +15,8 @@ type CurrentFacts = {
 
 export function projectCurrent2027(data: Pick<NormalizedInput, 'annualData' | 'fondi'>, facts?: CurrentFacts): Current2027Row[] {
   const { annualData, fondi } = data;
-  const { segretario: secretary, eq } = fondi;
+  const { segretario: secretary } = fondi;
+  const eq = eqWith2027Splits(annualData, fondi.eq);
   const review = annualData.quadroRisorse2027;
   const { comp, ledger, funds, dirigenza } = facts ?? {};
   const available = !!comp;
@@ -67,7 +69,7 @@ export function projectCurrent2027(data: Pick<NormalizedInput, 'annualData' | 'f
         if (overtime.excluded == null && !overtime.legacyExcluded) issues.push('Registrare i finanziamenti specifici o attestarne l’assenza');
         issues.push(...overtime.issues);
       }
-      if (id === 'dipendente' && ledger?.entries.some(entry => entry.id !== 'OVERTIME_ART23_CURRENT' && entry.status !== 'VALID'))
+      if (id === 'dipendente' && ledger?.entries.some(entry => entry.id !== 'OVERTIME_ART23_CURRENT' && entry.status !== 'VALID' && (!annualData.costituzione2027 || affectsArt23(entry))))
         issues.push('Completare le istruttorie delle voci del Fondo dipendenti');
       if (id !== 'dipendente' && reconciliation) issues.push('Riconciliare la differenza tra importo corrente e quote classificate');
       if (!evidence?.source?.trim() || !evidence.reason?.trim()) issues.push('Acquisire l’atto e motivare il trattamento delle quote');

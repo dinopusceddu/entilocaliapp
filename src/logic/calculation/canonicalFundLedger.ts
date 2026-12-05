@@ -6,6 +6,7 @@ import type {
   FundLedgerEntry,
   FundLedgerEntryStatus,
 } from '../../domain';
+import { applyConstitution2027 } from './constitution2027';
 import FinancialMath from '../../utils/financialMath';
 import { qualifyCcnl022AnnualAllocation } from '../wizard2026/ccnl2026Increments';
 import { resolveAnnualPnrrFaculty } from '../shared/pnrrFaculty';
@@ -472,6 +473,10 @@ export function buildCanonicalFundLedger(input: CanonicalFundLedgerBuildInput): 
           decision: row.letter === 'd' ? annualData.dl25?.instruction2027?.decision : undefined },
       });
     }
+  }
+  if (year === 2027 && annualData.costituzione2027) {
+    finalEntries = applyConstitution2027(annualData, fadData, finalEntries);
+    prerequisites = prerequisites.filter(issue => !/^(CCNL_022_|CCNL_014_RECOVERY_ORIGIN|CCNL_RECOVERY_)/.test(issue));
   }
   const result = deriveCanonicalFundResult(finalEntries, warnings, prerequisites);
   const cachedTotal = fadData.cl_totaleParzialeRisorsePerConfrontoTetto2016;

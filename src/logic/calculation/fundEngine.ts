@@ -36,6 +36,7 @@ import { calculateHistoricalLimit2016Core } from '../shared/historicalLimit2016C
 import { resolveArt33AnnualDataPolicy } from '../shared/art33ApplicationPolicy';
 import { calculateArt23Fte } from '../shared/art23Fte';
 import { hasArt33Evidence, resolveFundArt33Instruction } from '../shared/art33FundInstruction';
+import { affectsArt23, eqWith2027Splits } from './constitution2027';
 import { buildCanonicalFundLedger } from './canonicalFundLedger';
 import { projectCurrent2027 } from './current2027Projection';
 import { resolveOvertime2027 } from './overtime2027';
@@ -154,6 +155,8 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
   } = input;
 
   const { riferimenti_normativi } = normativeData;
+  const guidedConstitution = annualData.annoRiferimento === 2027 && !!annualData.costituzione2027;
+  const effectiveEq = eqWith2027Splits(annualData, fondi.eq);
 
   // 1. Calcoli Infrastrutturali
   const calculatedFteAnnoRif = calculatedInputs.dipendentiEquivalentiAnnoRif;
@@ -307,7 +310,7 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
   };
 
   // Gli importi CCNL trasferiti sono già campi economici: nessun secondo ricalcolo helper.
-  const eqRaw = calculateEqSubFund(fondi.eq || {}, 0, 0);
+  const eqRaw = calculateEqSubFund(effectiveEq, 0, 0);
   // EQ is distinct from FAD. Only the qualified recovery projection is added once.
   const recoveryEq = FinancialMath.sumAll(...canonicalFund.entries.filter(e => e.source === 'RECOVERY')
     .map(e => e.provenance as import('../../domain/ccnlRecovery').ResolvedCcnlRecovery)
@@ -517,16 +520,20 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
     ...issues2027.map(issue => issue.message),
     ...rows.flatMap(row => row.issues),
   ])];
+  const ledgerLimitStatus = guidedConstitution
+    ? canonicalFund.entries.filter(affectsArt23).some(entry => entry.status === 'INVALID') ? 'INVALID'
+      : canonicalFund.entries.filter(affectsArt23).some(entry => entry.status !== 'VALID') ? 'UNDETERMINED' : 'VALID'
+    : canonicalFund.status;
   const comparisonReady = historicalCoreResult.status === 'VALID' && art23Adjustment.status === 'VALID' &&
-    canonicalFund.status === 'VALID' && dirigenzaArt23.status === 'VALID' &&
+    ledgerLimitStatus === 'VALID' && dirigenzaArt23.status === 'VALID' &&
     (!reviewYear || (limitReady2027 && currentReady2027));
-  const art23Status = historicalCoreResult.status === 'INVALID' || canonicalFund.status === 'INVALID' || dirigenzaArt23.status === 'INVALID'
+  const art23Status = historicalCoreResult.status === 'INVALID' || ledgerLimitStatus === 'INVALID' || dirigenzaArt23.status === 'INVALID'
     ? 'INVALID' as const : !comparisonReady ? 'UNDETERMINED' as const : deltaArt23 > (reviewYear ? 0 : 0.01) ? 'INVALID' as const : 'VALID' as const;
   const isArt23OverLimit = comparisonReady && deltaArt23 > (reviewYear ? 0 : 0.01);
   if (!comparisonReady) checkWarnings.push('Verifica Art. 23 non determinabile: completare o qualificare i prerequisiti.');
 
-  const eq022Quota = Number(fondi.eq?.va_incremento022_ms2021_eq || 0);
-  const eq2018Quota = Number(fondi.eq?.ris_incremento022MonteSalari2018 || 0);
+  const eq022Quota = Number(effectiveEq.va_incremento022_ms2021_eq || 0);
+  const eq2018Quota = Number(effectiveEq.ris_incremento022MonteSalari2018 || 0);
 
   const risorseEscluseArt23 = FinancialMath.roundTo2DP(
     FinancialMath.sumAll(

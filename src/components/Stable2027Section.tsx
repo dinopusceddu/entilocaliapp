@@ -127,7 +127,7 @@ export function Stable2027Section({ read2026 }: { read2026: () => Promise<FundDa
           const operative = row.qualified && !model.overlapIssue;
           const label = row.inapplicable || operative && row.absent ? 'Inapplicabile'
             : operative ? (row.gross === 0 ? 'Zero documentato' : 'Documentato') : row.gross == null ? 'Da acquisire' : 'In bozza';
-          return <details className="rounded border p-3" key={letter} data-testid={'stable-letter-' + letter}>
+          return <details id={'stabile-lettera-' + letter} className="scroll-mt-36 rounded border p-3" key={letter} data-testid={'stable-letter-' + letter}>
             <summary className="cursor-pointer font-semibold">{letter}) {config.name} · {label}{operative && !row.absent ? ' · ' + money(row.newAmount) : ''}</summary>
             <div className="mt-2 space-y-3">
               <p>{config.basis}</p>
@@ -189,6 +189,8 @@ export function Stable2027Section({ read2026 }: { read2026: () => Promise<FundDa
           {annual.straordinario2027?.stable?.act && <p>{annual.straordinario2027.stable.act}</p>}
           <button type="button" className={linkStyle} onClick={() => focusArt23Source('risorse2027-straordinario')}>Apri la scheda straordinario</button>
         </section>
+        <button type="button" className={linkStyle} onClick={() => focusArt23Source('variabili-decurtazioni-2027')}>Prosegui a Risorse variabili e decurtazioni</button>
+        <button type="button" className={linkStyle} onClick={() => focusArt23Source('prospetto-costituzione-2027')}>Apri il prospetto di costituzione 2027</button>
         <button type="button" className={action} onClick={async () => {
           setNotice('');
           setSaving(true);

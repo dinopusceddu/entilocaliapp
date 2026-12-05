@@ -48,6 +48,15 @@ export const FundConfigurationPreviewEntryPage: React.FC<FundConfigurationPrevie
         }}>
         Apri Risorse stabili 2027
       </button>
+      {([
+        ['variabili-decurtazioni-2027', 'Apri Risorse variabili e decurtazioni'],
+        ['prospetto-costituzione-2027', 'Apri Prospetto di costituzione 2027'],
+      ] as const).map(([id, label]) => <button key={id} type="button" disabled={!ready}
+        className="block rounded-lg border px-4 py-2 font-semibold disabled:opacity-50" onClick={() => {
+          window.history.pushState(null, '', appPath('/'));
+          returnToArt23(entity!.id + ':2027', id);
+          void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti');
+        }}>{label}</button>)}
     </section>
   );
 };

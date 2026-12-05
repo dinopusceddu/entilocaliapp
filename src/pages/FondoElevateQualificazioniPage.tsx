@@ -1,5 +1,8 @@
 // pages/FondoElevateQualificazioniPage.tsx
 import React, { useEffect, useRef } from 'react';
+import { eqWith2027Splits } from '../logic/calculation/constitution2027';
+import { returnToArt23 } from '../components/art23Navigation';
+import { NavigationScope } from '../domain';
 import { useAppContext } from '../contexts/AppContext.tsx';
 import { FondoElevateQualificazioniData } from '../types.ts';
 import { Card } from '../components/shared/Card.tsx';
@@ -23,11 +26,16 @@ const SectionTotal: React.FC<{ label: string; total?: number, className?: string
 };
 
 export const FondoElevateQualificazioniPage: React.FC = () => {
-  const { state, dispatch, performLocalCalculation } = useAppContext();
+  const { state, dispatch, performLocalCalculation, setScopeAndTab } = useAppContext();
   const isClosed = state.fundData?.metadata?.snapshotStatus === 'CLOSED';
   const { data: normativeData } = useNormativeData();
   const annualData = state.fundData.annualData;
-  const data = state.fundData.fondoElevateQualificazioniData || {} as FondoElevateQualificazioniData;
+  const guided = state.currentYear === 2027 && !!annualData.costituzione2027;
+  const data = eqWith2027Splits(annualData, state.fundData.fondoElevateQualificazioniData || {});
+  const openSplit = (id: string) => {
+    returnToArt23(state.hydratedSnapshotKey!, id);
+    void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti');
+  };
 
   const localCalculation = useRef(performLocalCalculation);
   useEffect(() => { localCalculation.current = performLocalCalculation; }, [performLocalCalculation]);
@@ -101,19 +109,24 @@ export const FondoElevateQualificazioniPage: React.FC = () => {
         <FundingItem<FondoElevateQualificazioniData> id="ris_incrementoConRiduzioneFondoDipendenti" description="Incremento del Fondo Elevate Qualificazioni con contestuale riduzione del fondo del personale dipendente" riferimentoNormativo={RIF_DELIBERA_ENTE} value={data.ris_incrementoConRiduzioneFondoDipendenti} onChange={handleChange} disabled={isClosed} />
         <FundingItem<FondoElevateQualificazioniData> id="ris_incrementoLimiteArt23c2_DL34" description="Incremento del Fondo Elevate Qualificazioni nel limite dell'art. 23 c. 2 del D.Lgs. n. 75/2017 (compreso art. 33 DL 34/2019)" riferimentoNormativo={`${norme.art23_dlgs75_2017} e ${norme.art33_dl34_2019}`} value={data.ris_incrementoLimiteArt23c2_DL34} onChange={handleChange} disabled={isClosed} />
         {Number(annualData?.annoRiferimento) !== 2026 && (
-          <FundingItem<FondoElevateQualificazioniData> id="ris_incremento022MonteSalari2018" description="0,22% del monte salari anno 2018 con decorrenza dal 01.01.2022, quota d'incremento del fondo proporzionale (non rileva ai fini del limite)." riferimentoNormativo={norme.art79_ccnl2022 + " c.3"} value={data.ris_incremento022MonteSalari2018} onChange={handleChange} disabled={isClosed} />
+          <FundingItem<FondoElevateQualificazioniData> id="ris_incremento022MonteSalari2018" description="0,22% del monte salari anno 2018 con decorrenza dal 01.01.2022, quota d'incremento del fondo proporzionale (non rileva ai fini del limite)." riferimentoNormativo={norme.art79_ccnl2022 + " c.3"} value={data.ris_incremento022MonteSalari2018} onChange={handleChange} disabled={isClosed || guided} />
         )}
         <div className="bg-blue-50/50 p-4 border border-blue-100 rounded-lg my-2">
           <FundingItem<FondoElevateQualificazioniData> id="st_incremento014_ms2021_eq" description={`Quota EQ dello 0,14% importata dal Wizard (Art. 58 c.1 CCNL 23.02.2026)`} riferimentoNormativo="Art. 58 c.1 CCNL 23.02.2026" value={data.st_incremento014_ms2021_eq} onChange={handleChange} disabled={true} inputInfo="Quota EQ dello 0,14% importata dal Wizard." />
           <FundingItem<FondoElevateQualificazioniData> id="va_arretrati014_eq" description={`Arretrati quota EQ dello 0,14% importata dal Wizard`} riferimentoNormativo="Art. 58 c.1 CCNL 23.02.2026" value={data.va_arretrati014_eq} onChange={handleChange} disabled={true} inputInfo="Arretrati quota EQ dello 0,14% importata dal Wizard." />
-          <FundingItem<FondoElevateQualificazioniData> id="va_incremento022_ms2021_eq" description={`Incremento 0,22% Monte Salari 2021 (Art. 58 c.2 CCNL 23.02.2026) - Massimo applicabile calcolato: € ${formatCurrency(max022MS)}`} riferimentoNormativo={RIF_CCNL_2022_2024_INC_022_EQ} value={data.va_incremento022_ms2021_eq} onChange={handleChange} disabled={true} inputInfo="Voce alimentata automaticamente dal Wizard Step 4." />
+          <FundingItem<FondoElevateQualificazioniData> id="va_incremento022_ms2021_eq" description={`Incremento 0,22% Monte Salari 2021 (Art. 58 c.2 CCNL 23.02.2026) - Massimo applicabile calcolato: € ${formatCurrency(max022MS)}`} riferimentoNormativo={RIF_CCNL_2022_2024_INC_022_EQ} value={data.va_incremento022_ms2021_eq} onChange={handleChange} disabled={true} inputInfo={guided ? 'Quota calcolata dall’atto e dal riparto 2027.' : 'Voce alimentata automaticamente dal Wizard Step 4.'} />
           {legacyEqProposal !== undefined && (
             <p className="mt-2 text-xs text-slate-700" data-testid="eq-legacy-proposal">
               Quota EQ indicativa dai parametri salvati: {formatCurrency(legacyEqProposal)}.
               Verificare il regime applicabile all’annualità. La consultazione non modifica l’importo iscritto.
             </p>
           )}
-          {state.localSources?.['fondoElevateQualificazioniData.va_incremento022_ms2021_eq'] &&
+          {guided && <div className="flex flex-wrap gap-3 text-sm text-red-800 underline">
+            <button type="button" onClick={() => openSplit('riparto-2018')}>Correggi il riparto 2018</button>
+            <button type="button" onClick={() => openSplit('riparto-2021')}>Correggi il riparto 2021</button>
+            <button type="button" onClick={() => openSplit('prospetto-costituzione-2027')}>Torna al prospetto di costituzione</button>
+          </div>}
+          {!guided && state.localSources?.['fondoElevateQualificazioniData.va_incremento022_ms2021_eq'] &&
            data.va_incremento022_ms2021_eq !== undefined &&
            Math.abs((data.va_incremento022_ms2021_eq || 0) - max022MS) > 0.01 && (
             <div className="mt-2 text-xs text-amber-700 bg-amber-50 p-2 rounded border border-amber-200">

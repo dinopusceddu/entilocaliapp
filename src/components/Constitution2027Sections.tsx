@@ -1,0 +1,293 @@
+import { useState } from 'react';
+import { useAppContext } from '../contexts/AppContext';
+import { NavigationScope, type FundLedgerEntry } from '../domain';
+import { projectFadReport } from '../domain/documentProjection';
+import { presentArt23Verification } from '../domain/art23Verification';
+import { variableTitles, type Constitution2027, type VariableEvidence2027, type VariableKind, type SplitEvidence2027 } from '../domain/constitution2027';
+import { affectsArt23, legacyVariableKinds, resolveReduction2027, resolveSplit2027, savingsId, split2018Fad } from '../logic/calculation/constitution2027';
+import { resolveOvertime2027 } from '../logic/calculation/overtime2027';
+import FinancialMath from '../utils/financialMath';
+import { formatCurrency } from '../utils/formatters';
+import { focusArt23Source, trackArt23Correction } from './art23Navigation';
+import { MonetaryInput } from './shared/MonetaryInput';
+
+const input = 'mt-1 block w-full rounded border p-2 text-sm text-slate-900 bg-white';
+const link = 'font-semibold text-sm text-red-800 underline';
+const btn = 'rounded bg-red-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50';
+const block = 'space-y-3 rounded border p-3';
+const path = 'annualData.costituzione2027.';
+const money = (value?: number | null) => value == null ? 'Da acquisire' : formatCurrency(value);
+const sum = FinancialMath.sumAll;
+const sourceButton = (title: string, id: string) => <button type="button" className={link} onClick={() => focusArt23Source(id)}>{title}</button>;
+const statutoryKinds = ['a', 'e', 'f', 'messi', 'gioco', 'regione'] as const;
+
+export function Constitution2027Sections() {
+  const { state, dispatch, saveState, setScopeAndTab } = useAppContext();
+  const [notice, setNotice] = useState('');
+  const [saving, setSaving] = useState(false);
+  const fund = state.fundData;
+  const annual = fund.annualData;
+  const active = annual.costituzione2027 != null;
+  const data = annual.costituzione2027 ?? {};
+  const overtime = resolveOvertime2027(annual, fund.fondoAccessorioDipendenteData);
+  const report = projectFadReport(state.calculationResult?.canonicalFund);
+  const verdict = presentArt23Verification(state.calculationResult);
+  const opening = annual.aperturaFondo2027;
+  const history = fund.historicalData.quadroStorico2016;
+  const ledger = state.calculationResult?.canonicalFund;
+  const verified = report.rows.filter(row => row.status === 'VALID' && row.amount != null);
+  const positive = verified.filter(row => row.operation === 'ADDITION');
+  const reductionAmount = sum(...verified.filter(row => row.operation === 'DEDUCTION').map(row => row.amount));
+  const stable = sum(...positive.filter(row => row.component === 'STABLE').map(row => row.amount));
+  const variable = sum(...positive.filter(row => row.component === 'VARIABLE').map(row => row.amount));
+  const expenses = sum(stable, variable);
+  const total = ledger?.total == null ? undefined : ledger.total;
+  const knownSubject = sum(...verified.filter(row => row.art23Treatment === 'SUBJECT').map(row => row.signedAmount),
+    ...(ledger?.entries.filter(row => row.id === 'ART60_ART23_FIGURATIVE' && row.status === 'VALID').map(row => row.amount) ?? []));
+  const subjectPending = ledger?.entries.some(row => row.id !== 'OVERTIME_ART23_CURRENT' && affectsArt23(row) && row.status !== 'VALID');
+  const provisional = total == null || report.unresolvedItems.some(row => row.economicEffect !== false);
+  const constituted = !provisional && !!data.constitutiveAct?.trim() && data.enactedTotal === total;
+  const calculation = state.calculationResult?.compliance.art23c2;
+  const verifyingReduction = ledger?.entries.every(row => row.status === 'VALID' || !affectsArt23(row) || row.id.startsWith('ART37_CUT:'));
+  const relevantMargin = calculation && (verdict.ready || calculation.review2027?.limitReady && verifyingReduction)
+    ? -calculation.delta : undefined;
+  const targets = report.rows.filter(row => row.operation === 'ADDITION' && ((row.amount ?? 0) > 0 || data.reductions?.some(cut => cut.target === row.id)));
+  const editable = fund.metadata?.snapshotStatus === 'OPEN' && !saving;
+  const update = (patch: Partial<Constitution2027>) => dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { costituzione2027: { ...data, ...patch } } });
+  const text = (label: string, value: string | undefined, edit: (value: string) => void) =>
+    <label>{label}<input className={input} placeholder="Da acquisire" value={value ?? ''} onChange={event => edit(event.target.value)} /></label>;
+  const amount = (label: string, value: number | undefined, policy: string, edit: (value?: number) => void) =>
+    <label>{label}<MonetaryInput className={input} monetaryPath={policy} acceptLocaleDecimal placeholder="Da acquisire"
+      value={value ?? ''} onChange={event => edit(event.target.value === '' ? undefined : Number(event.target.value))} /></label>;
+  async function save() {
+    setSaving(true);
+    setNotice('');
+    try {
+      const result = await saveState();
+      setNotice(result.success ? 'Prospetto salvato nella pratica 2027.' : result.error ?? 'Salvataggio da verificare.');
+    } finally { setSaving(false); }
+  }
+  function split(year: 2018 | 2021) {
+    const prior = year === 2018;
+    const letter = prior ? 'b' : 'c';
+    const name = prior ? 'split2018' : 'split2021';
+    const current = resolveSplit2027(annual, year);
+    const edit = (value: Partial<SplitEvidence2027>, patch?: Partial<typeof annual>) => dispatch({
+      type: 'UPDATE_ANNUAL_DATA', payload: { ...patch, costituzione2027: { ...data, [name]: { ...current.evidence, confirmed: false, ...value } } },
+    });
+    const fad = fund.fondoAccessorioDipendenteData;
+    const previousEq = prior ? fund.fondoElevateQualificazioniData.ris_incremento022MonteSalari2018
+      : fund.fondoElevateQualificazioniData.va_incremento022_ms2021_eq;
+    const previous = prior ? fad[split2018Fad]
+      : fad.vn_art58c2_CCNL2026_incremento022_MS2021 ?? fad.vn_art58c2_incremento_max022_ms2021 ?? fad.vn_art58c2_incremento_max022_ms2021_anno2025;
+    return <details id={'riparto-' + year} className={block} data-testid={'split-' + year}>
+      <summary className="cursor-pointer font-semibold">{letter}) {variableTitles[letter]}</summary>
+      <p>Riparto proporzionale tra Fondo dipendenti ed EQ sui prospetti {prior ? '2021' : '2024'}. La quota EQ resta nel bilancio EQ. Entrambe le quote sono escluse dal limite.</p>
+      {((previous ?? 0) > 0 || (previousEq ?? 0) > 0) && !current.qualified && <div>
+        <p>Quote del catalogo 2027 da riconciliare · Fondo {money(previous)} · EQ {money(previousEq)}.</p>
+        {current.amount == null && previous != null && previousEq != null && <button type="button" className={link}
+          onClick={() => edit({ amount: sum(previous, previousEq) })}>Riprendi lo stanziamento dalle quote esistenti</button>}
+      </div>}
+      <div className="grid gap-2 sm:grid-cols-2">
+        {amount('Monte salari ' + year, current.salary, prior ? path + name + '.salary' : 'annualData.ccnl2024.monteSalari2021',
+          value => prior ? edit({ salary: value }) : edit({}, { ccnl2024: { ...annual.ccnl2024, monteSalari2021: value } }))}
+        {amount('Base di riparto Fondo ' + (prior ? 2021 : 2024), current.staffBase, prior ? path + name + '.staffBase' : 'annualData.ccnlRecovery.fondoRisorseDecentrate2024',
+          value => prior ? edit({ staffBase: value }) : edit({}, { ccnlRecovery: { ...annual.ccnlRecovery, fondoRisorseDecentrate2024: value } }))}
+        {amount('Base di riparto EQ ' + (prior ? 2021 : 2024), current.eqBase, prior ? path + name + '.eqBase' : 'annualData.ccnlRecovery.risorseEQ2024',
+          value => prior ? edit({ eqBase: value }) : edit({}, { ccnlRecovery: { ...annual.ccnlRecovery, risorseEQ2024: value } }))}
+        {text('Fonti dei prospetti di riparto e monte salari', current.evidence.source, source => edit({ source }))}
+        {amount('Stanziamento effettivo 2027', current.amount, path + name + '.amount', value => edit({ amount: value }))}
+        {text('Atto di stanziamento o riscontro di zero', current.evidence.act, act => edit({ act }))}
+      </div>
+      <p data-testid={'split-values-' + year}>Massimo {money(current.maximum)} · Fondo {money(current.fund)} · EQ {money(current.eq)}{current.qualified ? ' · Confermato' : ' · Bozza'}.</p>
+      {current.issue && <p className="text-sm text-amber-900">{current.issue}</p>}
+      <button type="button" className={btn} disabled={!!current.issue || current.qualified} onClick={() => edit({ confirmed: true })}>Conferma riparto {year}</button>
+    </details>;
+  }
+  function evidence(row: VariableEvidence2027, edit: (patch: VariableEvidence2027) => void, legacy = false) {
+    return <div className="grid gap-2 sm:grid-cols-2">
+      {legacy && <label>Inquadramento contrattuale<select className={input} value={row.kind ?? ''} onChange={event => edit({ kind: (event.target.value || undefined) as VariableKind })}>
+        <option value="">Da verificare</option>{statutoryKinds.map(kind => <option key={kind} value={kind}>{variableTitles[kind]}</option>)}
+      </select></label>}
+      {text('Titolo giuridico o descrizione del presupposto', row.title, title => edit({ title }))}
+      {text('Atto 2027 e riferimento contabile', row.act, act => edit({ act }))}
+      {text('Destinatari e vincolo di destinazione', row.destination, destination => edit({ destination }))}
+      {text('Periodo finanziato', row.duration, duration => edit({ duration }))}
+      {row.kind !== 'a' && <><label>Trattamento ai fini del limite<select className={input} value={row.treatment ?? ''} onChange={event =>
+        edit({ treatment: (event.target.value || undefined) as VariableEvidence2027['treatment'] })}>
+        <option value="">Da verificare</option><option value="SUBJECT">Rilevante</option><option value="EXCLUDED">Esclusa</option>
+      </select></label>{text('Motivo o titolo normativo di esclusione', row.reason, reason => edit({ reason }))}</>}
+    </div>;
+  }
+  function route(id: string, component: FundLedgerEntry['component'], operation: FundLedgerEntry['operation']): string {
+    if (id.startsWith('ART37_CUT:')) return 'decurtazioni-2027';
+    if (id === savingsId || /OVERTIME|riduzioneFondoStraordinario/.test(id)) return 'risorse2027-straordinario';
+    if (id === 'CCNL_022_2018_2027') return 'riparto-2018';
+    if (id === 'CCNL_022_CURRENT') return 'riparto-2021';
+    if (id === 'DL25_CURRENT') return 'istruttoria-dl25-2027';
+    if (id.startsWith('ART37_BASE')) return 'apertura-stabile-2026';
+    if (/^ART37_[A-G]$/.test(id)) return 'stabile-lettera-' + id.slice(-1).toLowerCase();
+    if (id.includes('riduzionePerIncrementoEQ') || id.includes('decurtazionePO_AP_EntiDirigenza')) return 'eq-riduzione';
+    if (id === 'PNRR_APPLIED') return 'fad-campo-vn_dl13_art8c3_incrementoPNRR_max5stabile2016';
+    if (id.startsWith('ART37_VAR:')) return 'risorsa-' + id.split(':')[1];
+    if (id.startsWith('LEGACY_FAD_RESOURCE:') && (component === 'VARIABLE' || operation === 'DEDUCTION')) return 'variabile-' + id.split(':')[1];
+    return component === 'STABLE' ? 'risorse-stabili-2027' : 'variabili-decurtazioni-2027';
+  }
+  const legacyRows = report.rows.filter(row => row.id.startsWith('LEGACY_FAD_RESOURCE:') && row.component === 'VARIABLE' && !!row.amount && row.id !== savingsId);
+  return <>
+    <details id="variabili-decurtazioni-2027" className="scroll-mt-36 rounded-2xl border bg-white p-5 text-slate-900">
+      <summary className="cursor-pointer text-lg font-semibold">Risorse variabili e decurtazioni</summary>
+      <div className="mt-4 space-y-3">
+        {!active ? <div className="space-y-2">
+          <p>Riconcilia le risorse dell’esercizio 2027 con i relativi atti. Gli importi 2026 restano riferimenti storici.</p>
+          {!annual.risorseStabili2027 && <p>{sourceButton('Avvia la parte stabile', 'risorse-stabili-2027')}</p>}
+          <button type="button" className={btn} disabled={!editable || !annual.risorseStabili2027} onClick={() => update({})}>Avvia risorse variabili e decurtazioni</button>
+        </div> : <fieldset disabled={!editable} className="space-y-3">
+          <legend className="sr-only">Istruttoria variabili e riduzioni</legend>
+          {sourceButton('Apri il prospetto di costituzione 2027', 'prospetto-costituzione-2027')}
+          {text('Atto o prospetto di ricognizione del perimetro 2027 e delle voci assenti', data.perimeterAct, perimeterAct => update({ perimeterAct }))}
+          {split(2018)}
+          {split(2021)}
+          <section className={block}>
+            <h3 className="font-semibold">d) {variableTitles.d}</h3>
+            <p>Esercizio di provenienza {annual.straordinario2027?.savings?.origin ?? 'Da acquisire'} · destinazione 2027 · atto {annual.straordinario2027?.savings?.act || 'Da acquisire'}.</p>
+            <p>Quota iscritta ed esclusa dal limite {money(annual.straordinario2027?.savings?.confirmed && !overtime.savingsIssue ? overtime.variableAddition : undefined)}.</p>
+            {sourceButton('Correggi nella scheda straordinario', 'risorse2027-straordinario')}
+            <p>I residui dei Fondi precedenti e le somme che tornano disponibili si trattano all’utilizzo ai sensi dell’art. 38.</p>
+          </section>
+          {legacyRows.map(row => {
+            const key = row.id.split(':')[1];
+            const current = { kind: legacyVariableKinds[key], ...data.existing?.[row.id] };
+            const edit = (patch: VariableEvidence2027) => update({ existing: { ...data.existing, [row.id]: { ...current, confirmed: false, ...patch } } });
+            return <details key={row.id} id={'variabile-' + key} className={block}>
+              <summary className="cursor-pointer font-semibold">{row.description} · {money(row.amount)}</summary>
+              <p>Importo dalla voce esistente 2027.</p>
+              {amount('Importo del catalogo 2027', row.amount ?? undefined, 'fondoAccessorioDipendenteData.' + key, value => {
+                dispatch({ type: 'UPDATE_FONDO_ACCESSORIO_DIPENDENTE_DATA', payload: { [key]: value } });
+                edit({});
+              })}
+              {evidence(current, edit, true)}
+              <button type="button" className={btn} onClick={() => edit({ confirmed: true })}>Conferma riscontro</button>
+              {' '}{sourceButton('Torna al prospetto', 'prospetto-costituzione-2027')}
+            </details>;
+          })}
+          {statutoryKinds.filter(kind => kind !== 'regione' || annual.entityClassification?.entityType === 'REGIONE').map(kind => <section key={kind} id={'variabile-tipo-' + kind} className={block}>
+            <h3 className="font-semibold">{kind.length === 1 ? kind + ') ' : ''}{variableTitles[kind]}</h3>
+            {kind === 'f' && <p>Usa questa voce per il tempo determinato. Per il tempo indeterminato apri la lettera f) della parte stabile.</p>}
+            {kind === 'messi' && <p>Quota del rimborso delle notificazioni di atti dell’amministrazione finanziaria, destinata ai messi notificatori.</p>}
+            {kind === 'regione' && <p>Indica la quota ancora ammissibile e mai confluita nel consolidato regionale.</p>}
+            {data.resources?.map((row, index) => {
+              if (row.kind !== kind) return null;
+              const edit = (patch: Partial<typeof row>) => update({ resources: data.resources?.map(item => item.id === row.id ? { ...item, confirmed: false, ...patch } : item) });
+              return <details key={row.id} id={'risorsa-' + row.id} className={block} data-testid={'variable-resource-' + kind}>
+                <summary className="cursor-pointer font-semibold">{row.title || 'Nuova voce'} · 2027 · {money(row.amount)}</summary>
+                {amount('Importo 2027', row.amount, path + 'resources.' + index + '.amount', value => edit({ amount: value }))}
+                {evidence(row, edit)}
+                {kind === 'regione' && <div className="grid gap-2 sm:grid-cols-3">
+                  {amount('Monte salari della dirigenza', row.managementPayroll, path + 'resources.' + index + '.managementPayroll', managementPayroll => edit({ managementPayroll }))}
+                  {amount('Minori oneri documentati', row.managementSaving, path + 'resources.' + index + '.managementSaving', managementSaving => edit({ managementSaving }))}
+                  {amount('Quota già consolidata', row.consolidated, path + 'resources.' + index + '.consolidated', consolidated => edit({ consolidated }))}
+                </div>}
+                {report.rows.find(item => item.id === 'ART37_VAR:' + row.id || item.id.startsWith('ART37_VAR:' + row.id + ':check:'))?.status !== 'VALID'
+                  && <p className="text-sm text-amber-900">{report.rows.find(item => item.id === 'ART37_VAR:' + row.id || item.id.startsWith('ART37_VAR:' + row.id + ':check:'))?.reason}</p>}
+                <div className="flex flex-wrap gap-3">
+                  <button type="button" className={btn} disabled={row.confirmed} onClick={() => edit({ confirmed: true })}>Conferma risorsa</button>
+                  <button type="button" className={link} onClick={() => update({ resources: data.resources?.filter(item => item.id !== row.id) })}>Rimuovi dalla bozza</button>
+                  {sourceButton('Torna al prospetto', 'prospetto-costituzione-2027')}
+                </div>
+              </details>;
+            })}
+            <button type="button" className={link} onClick={() => update({ resources: [...data.resources ?? [], { id: crypto.randomUUID(), kind }] })}>Aggiungi · {variableTitles[kind]}</button>
+          </section>)}
+          <section id="decurtazioni-2027" tabIndex={-1} className={block}>
+            <h3 className="font-semibold">Decurtazioni documentate</h3>
+            <p>Registra la riduzione sulla voce interessata. L’eccedenza del limite rimane una segnalazione fino alla rettifica o all’atto che dispone la riduzione.</p>
+            {data.reductions?.map((row, index) => {
+              const target = targets.find(item => item.id === row.target);
+              const preview = resolveReduction2027(row, target);
+              const edit = (patch: Partial<typeof row>) => update({ reductions: data.reductions?.map(item => item.id === row.id ? { ...item, confirmed: false, ...patch } : item) });
+              return <fieldset key={row.id} className={block} data-testid="fund-reduction">
+                <legend>Riduzione {index + 1}</legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <label>Risorsa interessata<select className={input} value={row.target ?? ''} onChange={event => edit({ target: event.target.value })}>
+                    <option value="">Da individuare</option>{targets.map(item => <option key={item.id} value={item.id}>{item.description} · {item.component === 'STABLE' ? 'Stabile' : 'Variabile'}</option>)}
+                  </select></label>
+                  {text('Titolo della riduzione', row.title, title => edit({ title }))}
+                  {text('Atto della riduzione', row.act, act => edit({ act }))}
+                  {text('Motivazione della riduzione', row.reason, reason => edit({ reason }))}
+                  {amount('Importo della riduzione', row.amount, path + 'reductions.' + index + '.amount', value => edit({ amount: value }))}
+                  {amount('Quota già assorbita nella base o nella voce', row.absorbed, path + 'reductions.' + index + '.absorbed', absorbed => edit({ absorbed }))}
+                </div>
+                <p>Effetto aggiuntivo sul Fondo {money(preview.delta)} · effetto sul soggetto al limite {money(target?.art23Treatment === 'SUBJECT' ? preview.delta : target?.art23Treatment === 'EXCLUDED' ? 0 : undefined)}.</p>
+                {!preview.issue && !row.confirmed && relevantMargin != null && <p>Margine dopo la proposta {money(sum(relevantMargin, target?.art23Treatment === 'SUBJECT' ? preview.delta : 0))}.</p>}
+                {preview.issue && <p className="text-sm text-amber-900">{preview.issue}</p>}
+                <button type="button" className={btn} disabled={!!preview.issue || row.confirmed} onClick={() => edit({ confirmed: true })}>Conferma riduzione</button>
+                {' ' }<button type="button" className={link} onClick={() => update({ reductions: data.reductions?.filter(item => item.id !== row.id) })}>Rimuovi riduzione</button>
+              </fieldset>;
+            })}
+            <button type="button" className={link} onClick={() => update({ reductions: [...data.reductions ?? [], { id: crypto.randomUUID() }] })}>Aggiungi riduzione</button>
+          </section>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" className={btn} onClick={save}>Salva risorse variabili e decurtazioni</button>
+            {sourceButton('Apri il prospetto di costituzione 2027', 'prospetto-costituzione-2027')}
+          </div>
+          {notice && <p role="status">{notice}</p>}
+        </fieldset>}
+      </div>
+    </details>
+    <details id="prospetto-costituzione-2027" className="scroll-mt-36 rounded-2xl border bg-white p-5 text-slate-900">
+      <summary className="cursor-pointer text-lg font-semibold">Prospetto di costituzione 2027</summary>
+      <div className="mt-4 space-y-3">
+        {sourceButton('Apri risorse variabili e decurtazioni', 'variabili-decurtazioni-2027')}
+        {!active && <p>Avvia l’istruttoria delle risorse variabili per ricostruire il prospetto.</p>}
+        {active && <><div className="grid gap-2 rounded bg-slate-50 p-3 sm:grid-cols-2" aria-live="polite">
+          <h3 className="font-bold sm:col-span-2" data-testid="constitution-status">{constituted ? 'Fondo costituito' : provisional ? 'Costituzione in bozza · totale provvisorio' : 'Prospetto completo · atto di costituzione da acquisire o verificare'}</h3>
+          <p>Parte stabile prima delle riduzioni <strong>{money(stable)}</strong></p>
+          <p>Risorse variabili prima delle riduzioni <strong data-testid="constitution-variable">{money(variable)}</strong></p>
+          <p>Totale prima delle decurtazioni <strong data-testid="constitution-gross">{money(expenses)}</strong></p>
+          <p>Decurtazioni applicate <strong data-testid="constitution-cut">{money(reductionAmount)}</strong></p>
+          <p>Fondo dopo le decurtazioni <strong data-testid="constitution-total">{money(total ?? report.verifiedTotal)}</strong>{provisional ? ' · subtotale verificato' : ''}</p>
+          <p>Fondo dipendenti soggetto al limite <strong data-testid="constitution-subject">{money(knownSubject)}</strong>{subjectPending ? ' · subtotale verificato' : ''}</p>
+          <p data-testid="constitution-limit">Verifica complessiva · {verdict.outcome}{verdict.ready ? ' · ' + (verdict.isOverLimit ? 'Eccedenza ' : 'Margine ') + verdict.formattedGap : ''}.</p>
+          <p>{sourceButton('Apri la verifica complessiva', 'verifica-art23-2027')}</p>
+        </div>
+        {provisional && verdict.ready && <p>Il confronto del limite è determinabile. Il totale del Fondo resta provvisorio per le voci escluse ancora da documentare.</p>}
+        {verdict.isOverLimit && <p>Riesamina le risorse rilevanti e i loro atti nella verifica complessiva. Registra eventuali riduzioni effettive nella scheda di origine.</p>}
+        {(opening?.conditions || opening?.missingEvidence) && <p>Base 2026 · {opening.conditions} {opening.missingEvidence} {sourceButton('Consulta gli atti 2026', 'apertura-stabile-2026')}</p>}
+        {(opening?.fundNotes || history?.adjustedNotes) && <details className={block}>
+          <summary className="cursor-pointer font-semibold">Riscontri storici degli atti</summary>
+          {opening?.fundNotes && <p>Prospetto del Fondo 2026 · {opening.fundNotes} {sourceButton('Consulta il prospetto 2026', 'apertura-stabile-2026')}</p>}
+          {history?.adjustedNotes && <p>Prospetto del limite · {history.adjustedNotes}</p>}
+        </details>}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">Registro di costituzione</caption>
+            <thead><tr>{['Voce e fonte', 'Competenza', 'Importo', 'Limite', 'Origine'].map(head => <th key={head} className="p-2">{head}</th>)}</tr></thead>
+            <tbody>{report.rows.filter(row => row.amount !== 0 || row.status !== 'VALID' || row.id.startsWith('ART37_CUT:')).map(row => {
+              const ref = row.provenance as { act?: string; source?: string } | undefined;
+              return <tr key={row.id} className="border-t even:bg-slate-50">
+                <td className="p-2"><strong>{row.description}</strong><div>{row.normativeRef}</div>
+                  <div>{ref?.act || ref?.source} {row.reason}</div></td>
+                <td className="p-2">{row.competenceYear}{row.id === savingsId && row.originYear != null ? ' da ' + row.originYear : ''}</td>
+                <td className="p-2">{money(row.signedAmount)}{row.status !== 'VALID' && row.amount != null ? ' · in bozza ' + money(row.amount) : ''}</td>
+                <td className="p-2">{row.art23Treatment === 'SUBJECT' ? 'Rilevante' : row.art23Treatment === 'EXCLUDED' ? 'Esclusa' : 'Da qualificare'}</td>
+                <td className="p-2">{route(row.id, row.component, row.operation) === 'eq-riduzione'
+                  ? <button type="button" className={link} onClick={() => {
+                    trackArt23Correction({ key: state.hydratedSnapshotKey!, sourceId: 'prospetto-costituzione-2027' });
+                    void setScopeAndTab(NavigationScope.FONDO, 'fondoEQ');
+                  }}>Apri la fonte</button> : sourceButton('Apri la fonte', route(row.id, row.component, row.operation))}</td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div>
+        <fieldset className="grid gap-2 sm:grid-cols-2" disabled={!editable}>
+          <legend className="font-semibold">Atto di costituzione 2027</legend>
+          {text('Estremi dell’atto di costituzione', data.constitutiveAct, constitutiveAct => update({ constitutiveAct }))}
+          {amount('Totale netto indicato nell’atto', data.enactedTotal, path + 'enactedTotal', enactedTotal => update({ enactedTotal }))}
+          <button type="button" className={btn} onClick={save}>Salva prospetto di costituzione</button>
+        </fieldset>
+        {notice && <p role="status">{notice}</p>}</>}
+      </div>
+    </details>
+  </>;
+}

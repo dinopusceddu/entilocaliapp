@@ -1,3 +1,4 @@
+import type { Constitution2027 } from './constitution2027';
 import { 
   EmployeeCategory, 
   TipologiaEnte, 
@@ -276,6 +277,7 @@ export interface AnnualData {
   quadroRisorse2027?: import('./current2027').Current2027Review;
   straordinario2027?: import('./overtime2027').Overtime2027Evidence;
   aperturaFondo2027?: import('./fundOpening2027').FundOpening2027;
+  costituzione2027?: Constitution2027;
   risorseStabili2027?: import('./stable2027').Stable2027Evidence;
   ccnlRecovery?: import('./ccnlRecovery').CcnlRecoveryState;
   dl25?: Dl25AnnualState;

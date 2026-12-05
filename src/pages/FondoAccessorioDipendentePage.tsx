@@ -10,6 +10,7 @@ import { Historical2016Section } from '../components/Historical2016Section';
 import { Current2027EvidenceFields, Current2027Section } from '../components/Current2027Section';
 import { Art33Instruction2027 } from '../components/Art33Instruction2027';
 import { Art23Verification2027 } from '../components/Art23Verification2027';
+import { Constitution2027Sections } from '../components/Constitution2027Sections';
 import { Stable2027Section } from '../components/Stable2027Section';
 import { overtimeFadKeys } from '../domain/overtime2027';
 import { focusArt23Source } from '../components/art23Navigation';
@@ -386,9 +387,17 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
             );
           }
 
+          const guidedVariable = year === 2027 && !!state.fundData.annualData.costituzione2027 && section !== 'stabili'
+            && def.key !== 'vn_dl13_art8c3_incrementoPNRR_max5stabile2016'
+            && !Object.values(overtimeFadKeys).some(key => key === def.key);
+          if (guidedVariable) {
+            currentDisabled = true;
+            currentInputInfo = <button type="button" className="text-red-800 underline"
+              onClick={() => focusArt23Source('variabili-decurtazioni-2027')}>Apri l’istruttoria della voce 2027</button>;
+          }
           return (
+            <div key={String(def.key)} id={'fad-campo-' + String(def.key)} tabIndex={-1} className="scroll-mt-36">
             <FundingItem<FondoAccessorioDipendenteData>
-              key={String(def.key)}
               id={def.key}
               description={currentDescription}
               value={(data as any)[def.key]}
@@ -411,6 +420,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
               tipoDato={def.tipoDato}
               livelloAttenzione={def.livelloAttenzione}
             />
+            </div>
           );
         })}
 
@@ -478,6 +488,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
       {year === 2027 && entityId && userId && state.hydratedSnapshotKey === entityId + ':2027' && !state.isYearSwitching && (
         <>
           <Stable2027Section key={entityId} read2026={read2026} />
+          <Constitution2027Sections key={entityId + ':constitution'} />
           <Current2027Section normative={normativeData} />
           <Art33Instruction2027 key={entityId} normative={normativeData} />
           <Art23Verification2027 key={entityId} snapshotKey={entityId + ':2027'} />
@@ -901,7 +912,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
 
       <div className="fixed bottom-0 left-0 md:left-16 right-0 p-4 bg-[#fcf8f8]/80 backdrop-blur-sm border-t border-t-[#f3e7e8] shadow-[0_-4px_10px_rgba(0,0,0,0.05)] z-20">
         <div className="max-w-[960px] mx-auto flex justify-between items-center md:pl-52 xl:pl-24 2xl:pl-0">
-          <span className="text-lg font-bold text-[#1b0e0e]">TOTALE RISORSE DISPONIBILI:</span>
+          <span className="text-lg font-bold text-[#1b0e0e]">{year === 2027 && state.fundData.annualData.costituzione2027 ? 'FONDO DOPO LE DECURTAZIONI' : 'TOTALE RISORSE DISPONIBILI:'}</span>
           <span className="text-2xl font-bold text-[#ea2832]">
             {canonicalAmount(fadProjection.total)}
           </span>

@@ -245,7 +245,29 @@ export const CcnlRecoveryInstructionSchema = z.object({
   constitutedAndCertified2026: z.boolean().optional(),
 }).passthrough();
 
+const VariableEvidence2027Schema = z.object({
+  kind: z.enum(['a', 'e', 'f', 'messi', 'gioco', 'regione']).optional(),
+  title: z.string().optional(), act: z.string().optional(), destination: z.string().optional(),
+  duration: z.string().optional(), treatment: z.enum(['SUBJECT', 'EXCLUDED']).optional(),
+  managementPayroll: MonetarySchema, managementSaving: MonetarySchema, consolidated: MonetarySchema,
+  reason: z.string().optional(), confirmed: z.boolean().optional(),
+});
+const Split2027Schema = z.object({
+  salary: MonetarySchema, staffBase: MonetarySchema, eqBase: MonetarySchema, amount: MonetarySchema,
+  source: z.string().optional(), act: z.string().optional(), confirmed: z.boolean().optional(),
+});
 export const AnnualDataSchema = z.object({
+  costituzione2027: z.object({
+    resources: z.array(VariableEvidence2027Schema.extend({ id: z.string().min(1), amount: MonetarySchema })).optional(),
+    existing: z.record(z.string(), VariableEvidence2027Schema).optional(),
+    split2018: Split2027Schema.optional(),
+    split2021: Split2027Schema.optional(),
+    reductions: z.array(z.object({
+      id: z.string().min(1), target: z.string().optional(), amount: MonetarySchema, absorbed: MonetarySchema,
+      title: z.string().optional(), act: z.string().optional(), reason: z.string().optional(), confirmed: z.boolean().optional(),
+    })).optional(),
+    perimeterAct: z.string().optional(), constitutiveAct: z.string().optional(), enactedTotal: MonetarySchema,
+  }).optional(),
   risorseStabili2027: z.object({
     baseSubject: MonetarySchema, baseSource: z.string().optional(), census: z.number().optional(), censusSource: z.string().optional(),
     assimilated: z.boolean().optional(), assimilationSource: z.string().optional(),
