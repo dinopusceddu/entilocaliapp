@@ -32,7 +32,7 @@ export function Constitution2027Sections() {
   const active = annual.costituzione2027 != null;
   const data = annual.costituzione2027 ?? {};
   const overtime = resolveOvertime2027(annual, fund.fondoAccessorioDipendenteData);
-  const { report, ledger, reductionAmount, stable, variable, expenses, total, knownSubject, subjectPending } =
+  const { report, ledger, reductionAmount, stable, variable, expenses, total, verifiedEconomicTotal, knownSubject, subjectPending } =
     constitutionReport2027(state.calculationResult);
   const verdict = presentArt23Verification(state.calculationResult);
   const opening = annual.aperturaFondo2027;
@@ -226,7 +226,7 @@ export function Constitution2027Sections() {
           <p>Risorse variabili prima delle riduzioni <strong data-testid="constitution-variable">{money(variable)}</strong></p>
           <p>Totale prima delle decurtazioni <strong data-testid="constitution-gross">{money(expenses)}</strong></p>
           <p>Decurtazioni applicate <strong data-testid="constitution-cut">{money(reductionAmount)}</strong></p>
-          <p>Fondo dopo le decurtazioni <strong data-testid="constitution-total">{money(total ?? report.verifiedTotal)}</strong>{provisional ? ' · subtotale verificato' : ''}</p>
+          <p>Fondo dopo le decurtazioni <strong data-testid="constitution-total">{money(total ?? verifiedEconomicTotal)}</strong>{provisional ? ' · subtotale verificato' : ''}</p>
           <p>Fondo dipendenti soggetto al limite <strong data-testid="constitution-subject">{money(knownSubject)}</strong>{subjectPending ? ' · subtotale verificato' : ''}</p>
           <p data-testid="constitution-limit">Verifica complessiva · {verdict.outcome}{verdict.ready ? ' · ' + (verdict.isOverLimit ? 'Eccedenza ' : 'Margine ') + verdict.formattedGap : ''}.</p>
           <p>{sourceButton('Apri la verifica complessiva', 'verifica-art23-2027')}</p>

@@ -73,6 +73,14 @@ describe('Single operational state on the real Wizard page', () => {
     expect(save).toHaveBeenCalledTimes(1); assertSame('IN_PROGRESS'); finish({ success: true });
     await waitFor(() => expect(navigate).toHaveBeenCalled()); assertSame('ALREADY_TRANSFERRED');
   });
+  it('completes when the transfer itself advances the calculation epoch of the same annual practice', async () => {
+    let finish!: (value: any) => void; save.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    const ui = render(<Wizard2026PreviewPage />); fireEvent.click(open());
+    app = { ...app, fundData: save.mock.calls[0][0], calculationRuntime: { contextEpoch: 2 } };
+    ui.rerender(<Wizard2026PreviewPage />); finish({ success: true });
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
   it('late response after entity switch cannot dispatch into a different Fund', async () => {
     let finish!: (value: any) => void; save.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
     const ui = render(<Wizard2026PreviewPage />); fireEvent.click(open());

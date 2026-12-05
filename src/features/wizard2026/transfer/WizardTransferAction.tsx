@@ -29,14 +29,16 @@ function useTransferController(draft: Wizard2026DraftState, onSaveLastTransfer?:
   const inFlight = useRef(false);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const contextKey = JSON.stringify([globalState.currentUser?.id, globalState.currentEntity?.id, globalState.currentYear, globalState.calculationRuntime?.contextEpoch, globalState.fundData.metadata?.snapshotStatus]);
+  const selectionKey = JSON.stringify([globalState.currentUser?.id, globalState.currentEntity?.id, globalState.currentYear,
+    globalState.isYearSwitching ?? false, globalState.fundData.metadata?.snapshotStatus]);
+  const contextKey = JSON.stringify([selectionKey, globalState.calculationRuntime?.contextEpoch]);
   const openContext = useRef<string | null>(null);
   const openSignature = useRef<string | null>(null);
-  const liveContext = useRef(contextKey);
-  liveContext.current = contextKey;
+  const liveSelection = useRef(selectionKey);
+  liveSelection.current = selectionKey;
   const signature = businessSignature(state);
   const lastTransferKey = `fl_wizard2026_last_transfer_${globalState.currentUser?.id}_${globalState.currentEntity?.id}_${globalState.currentYear}`;
-  let alreadyTransferred = completedSignature === contextKey + signature;
+  let alreadyTransferred = completedSignature === selectionKey + signature;
   try {
     const previous = JSON.parse(localStorage.getItem(lastTransferKey) || 'null');
     alreadyTransferred ||= !!currentFundData.wizard2026TransferSnapshot && previous?.wizardState && previous.year === globalState.currentYear && businessSignature(previous.wizardState) === signature;
@@ -49,7 +51,8 @@ function useTransferController(draft: Wizard2026DraftState, onSaveLastTransfer?:
   const handleConfirmTransfer = async () => {
     if (inFlight.current || !action.enabled) return;
     if (openContext.current !== contextKey || openSignature.current !== signature) { setTransferError('Il contesto è cambiato. Chiudi la conferma e verifica ente e annualità.'); return; }
-    const origin = contextKey;
+    // saveState imports the transferred data and advances the calculation epoch itself.
+    const origin = selectionKey;
     inFlight.current = true;
     if (globalState.fundData?.metadata?.snapshotStatus === 'CLOSED') {
       inFlight.current = false;
@@ -84,7 +87,7 @@ function useTransferController(draft: Wizard2026DraftState, onSaveLastTransfer?:
       // 3. Salva remoto su user_app_state (attende completamento reale)
       const saved = await saveState(updatedFundData, undefined, year, globalState.currentEntity);
       if (!saved?.success) throw new Error(saved?.error || 'Trasferimento non salvato. Verifica i dati e riprova.');
-      if (!mounted.current || liveContext.current !== origin) throw new Error('Il contesto è cambiato. Riapri il Fondo di origine per verificare il trasferimento.');
+      if (!mounted.current || liveSelection.current !== origin) throw new Error('Il contesto è cambiato. Riapri il Fondo di origine per verificare il trasferimento.');
 
       // 4. Una volta andato a buon fine saveState, salviamo last_transfer (best-effort)
       const inputSnapshot = updatedFundData.wizard2026TransferSnapshot?.input || {};
@@ -113,7 +116,7 @@ function useTransferController(draft: Wizard2026DraftState, onSaveLastTransfer?:
         console.warn("Errore non bloccante durante il salvataggio di last_transfer:", lastTransferErr);
       }
 
-      if (!mounted.current || liveContext.current !== origin) throw new Error('Il contesto è cambiato. Riapri il Fondo di origine per verificare il trasferimento.');
+      if (!mounted.current || liveSelection.current !== origin) throw new Error('Il contesto è cambiato. Riapri il Fondo di origine per verificare il trasferimento.');
       // 5. Applica gli aggiornamenti locali allo stato React
       dispatch({ type: 'IMPORT_FUND_DATA', payload: updatedFundData });
 
@@ -131,7 +134,7 @@ function useTransferController(draft: Wizard2026DraftState, onSaveLastTransfer?:
       });
 
       sessionStorage.setItem(successKey, 'true');
-      setCompletedSignature(contextKey + signature);
+      setCompletedSignature(selectionKey + signature);
       setIsTransferModalOpen(false);
 
       // Navigazione finale verso la sezione corretta

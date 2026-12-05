@@ -34,7 +34,7 @@ const amount = (euro, integer) => new RegExp(euro ? '€\\s*' : '', 'u').source 
 const matchAmount = (text, value) => assert.match(text, new RegExp(amount(true, value), 'u'));
 const hasPair = (text, title, value) => assert.match(text, new RegExp(title + '[^€]{0,105}' + amount(true, value), 'u'));
 
-async function openPdf(path) {
+export async function openPdf(path) {
   const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.js');
   const require = createRequire(import.meta.url);
   const standardFontDataUrl = join(dirname(require.resolve('pdfjs-dist/package.json')), 'standard_fonts') + sep;
@@ -47,7 +47,7 @@ async function openPdf(path) {
   } finally { await doc.destroy(); }
 }
 
-export async function verifyDocuments2027({ entities, openSession, openFund, wizard, readRows, dir, nav }) {
+export async function verifyDocuments2027({ entities, openSession, openFund, wizard, readRows, dir, nav, visitOffice, visitReal }) {
   const folder = dir || await mkdtemp(join(tmpdir(), 'fondo15-'));
   await mkdir(folder, { recursive: true });
   const files = [];
@@ -70,7 +70,8 @@ export async function verifyDocuments2027({ entities, openSession, openFund, wiz
     }
     await openFund(page);
     await wizard(page);
-    await openFromContext(page);
+    if (visitOffice) await visitOffice(page, download);
+    else await openFromContext(page);
     await expect(doc(page)).toContainText('Costituzione documentata');
     const determina = await download(page, 'Scarica PDF', 'determina-costituzione-2027.pdf');
     hasPair(determina, 'Parte stabile prima delle decurtazioni', 100000);
@@ -161,6 +162,7 @@ export async function verifyDocuments2027({ entities, openSession, openFund, wiz
       const other = await openSession();
       await openFund(other, entity);
       await nav(other, 'nav-documenti').click();
+      if (visitReal) await visitReal(other, entity, download);
       if (i === 1) {
         await pick(other, 'Prospetto di contrattazione');
         await expect(doc(other)).not.toContainText('CCI sintetico n. 12/2027');

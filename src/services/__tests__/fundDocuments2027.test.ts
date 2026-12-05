@@ -61,6 +61,17 @@ describe('Documenti della pratica guidata 2027', () => {
     expect(updated).toMatch(/Premi per la performance individuale[^\r]+€ 3\.?000,00[^\r]+€ 1\.?200,00[^\r]+€ 1\.?800,00/);
     expect(beforeText).toContain('Quota di performance inferiore al 30%');
   });
+  it('distingue gli importi ancora da acquisire dal computo figurativo documentato', () => {
+    const { fund, result } = setup();
+    const base: FundLedgerEntry = { id: 'ART37_BASE', component: 'STABLE', operation: 'ADDITION',
+      art23Treatment: 'SUBJECT', status: 'UNDETERMINED', amount: null, competenceYear: 2027, source: 'MANUAL' };
+    const canonicalFund = deriveCanonicalFundResult([base, { ...base, id: 'ART60_ART23_FIGURATIVE',
+      economicEffect: false, status: 'VALID', amount: 70839 }]);
+    const output = document2027Text(presentFundDossier2027(fund, { ...result, canonicalFund }).DETERMINA);
+    expect(output).toMatch(/Parte stabile prima delle decurtazioni[^\r\n]*Da acquisire/);
+    expect(output).toMatch(/Fondo dopo le decurtazioni[^\r\n]*Da acquisire/);
+    expect(output).toMatch(/Subtotale rilevante del comparto[^\r\n]*70\.?839,00/);
+  });
   it('stampa in bozza il parere dirigenziale e il parere pertinente da acquisire', () => {
     const { fund } = setup();
     fund.annualData.aperturaFondo2027 = { review: 'Verbale n. 70 del 04/06/2026', area: 'management' };

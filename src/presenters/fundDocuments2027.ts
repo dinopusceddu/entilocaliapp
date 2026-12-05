@@ -142,7 +142,7 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
     ['Parte variabile prima delle decurtazioni', partitions?.variable],
     ['Totale prima delle decurtazioni', partitions?.expenses],
     ['Decurtazioni documentate', partitions?.reductionAmount],
-    [uses.constituted ? 'Fondo costituito dopo le decurtazioni' : 'Fondo dopo le decurtazioni · subtotale verificato', partitions?.total ?? partitions?.report.verifiedTotal ?? undefined],
+    [uses.constituted ? 'Fondo costituito dopo le decurtazioni' : 'Fondo dopo le decurtazioni · subtotale verificato', partitions?.total ?? partitions?.verifiedEconomicTotal],
     ['Parte stabile netta', partitions?.ledger?.stableTotal ?? undefined], ['Parte variabile netta', partitions?.ledger?.variableTotal ?? undefined],
     [partitions?.subjectPending ? 'Subtotale rilevante del comparto' : 'Comparto rilevante per il limite', partitions?.knownSubject],
     ['Stato della costituzione', uses.constituted ? 'Fondo costituito' : 'BOZZA · Costituzione da completare'],

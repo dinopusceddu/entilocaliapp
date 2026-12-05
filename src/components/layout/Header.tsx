@@ -27,6 +27,7 @@ export const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
   const [passwordSuccess, setPasswordSuccess] = useState('');
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [unreadNotifs, setUnreadNotifs] = useState<any[]>([]);
+  const [notificationReadError, setNotificationReadError] = useState('');
   const [unreadMsgsCount, setUnreadMsgsCount] = useState(0);
   const [isNotifsModalOpen, setIsNotifsModalOpen] = useState(false);
   const { dispatch } = useAppContext();
@@ -58,25 +59,17 @@ export const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
     }
   };
 
-  const handleMarkNotifAsRead = async (notifId: string) => {
+  const markNotificationsAsRead = async (ids: string[]) => {
+    if (ids.length === 0) return;
+    setNotificationReadError('');
+    const reads = ids.map(notification_id => ({ notification_id, user_id: currentUser.id }));
     try {
-      await supabase.from('notification_reads').insert({ notification_id: notifId, user_id: currentUser.id });
-      setUnreadNotifs(prev => prev.filter(n => n.id !== notifId));
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleMarkAllNotifsAsRead = async () => {
-    // Inseriamo massivamente per tutte le non lette
-    const inserts = unreadNotifs.map(n => ({ notification_id: n.id, user_id: currentUser.id }));
-    if (inserts.length > 0) {
-      try {
-        await supabase.from('notification_reads').insert(inserts);
-        setUnreadNotifs([]);
-      } catch (e) {
-        console.error(e);
-      }
+      const { error } = await supabase.from('notification_reads').insert(reads);
+      if (error) throw error;
+      setUnreadNotifs(prev => prev.filter(n => !ids.includes(n.id)));
+    } catch (error) {
+      console.error('Errore durante il salvataggio delle letture', error);
+      setNotificationReadError('Impossibile registrare la lettura. Le notifiche restano da leggere. Riprova.');
     }
   };
 
@@ -340,13 +333,14 @@ export const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
         title="Centro Notifiche"
       >
         <div className="max-h-[60vh] overflow-y-auto space-y-3 p-1">
+          {notificationReadError && <p role="alert" className="text-sm text-red-700">{notificationReadError}</p>}
           {unreadNotifs.length === 0 ? (
             <p className="text-gray-500 text-center py-6">Non hai nuove notifiche.</p>
           ) : (
             <div className="space-y-3">
               <div className="flex justify-end mb-2">
                 <button
-                  onClick={handleMarkAllNotifsAsRead}
+                  onClick={() => void markNotificationsAsRead(unreadNotifs.map(n => n.id))}
                   className="text-xs text-primary hover:underline"
                 >
                   Segna tutte come lette
@@ -367,7 +361,7 @@ export const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
                     </a>
                   )}
                   <button
-                    onClick={() => handleMarkNotifAsRead(n.id)}
+                    onClick={() => void markNotificationsAsRead([n.id])}
                     className="absolute top-3 right-3 text-gray-400 hover:text-gray-700"
                     title="Segna come letta"
                   >

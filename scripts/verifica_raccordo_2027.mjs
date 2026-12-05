@@ -17,6 +17,17 @@ import { usesNames, seedUses2027, verifyUses2027 } from './casi_utilizzi_2027.mj
 import { allocationNames, seedAllocation2027, verifyAllocation2027 } from './casi_riparto_2027.mjs';
 import { documentNames, seedDocuments2027, verifyDocuments2027 } from './casi_documenti_2027.mjs';
 import { scorporoNames, seedScorporo2027, verifyScorporo2027 } from './casi_scorporo_2027.mjs';
+import { officeNames, seedOffice2027, verifyOffice2027, verifyOfficeInfo } from './casi_ufficio_2027.mjs';
+import { verifyOfficeCommunications } from './casi_comunicazioni_ufficio.mjs';
+import { verifyOfficeToolbox } from './casi_toolbox_ufficio.mjs';
+import { verifyOfficeLegacy } from './casi_wizard_2026_ufficio.mjs';
+const legacyOnly = process.argv.includes('--office-legacy');
+const toolboxOnly = process.argv.includes('--office-toolbox');
+const adminsOnly = process.argv.includes('--office-admin');
+const feedbackOnly = process.argv.includes('--office-feedback');
+const commsOnly = adminsOnly || feedbackOnly || process.argv.includes('--office-comms');
+const infoOnly = process.argv.includes('--office-info');
+const officeOnly = process.argv.includes('--office');
 const scorporoOnly = process.argv.includes('--scorporo');
 const documentsOnly = process.argv.includes('--documents');
 const allocationOnly = process.argv.includes('--allocation');
@@ -50,9 +61,14 @@ let browser;
 try {
   await server.listen();
   const url = server.resolvedUrls.local[0];
+  if (commsOnly) {
+    browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
+    await verifyOfficeCommunications({ browser, url, api, adminsOnly, feedbackOnly, admin: credentials && createClient(api, credentials.service, { auth: { persistSession: false } }) });
+    await browser.close();
+  } else {
   const { createEmptyFundData } = await server.ssrLoadModule('/src/domain/emptyFund.ts');
   const user = { id: '00000000-0000-4000-8000-000000000001', email: 'ufficio@example.invalid', aud: 'authenticated', user_metadata: {}, app_metadata: {} };
-  const entityNames = scorporoOnly ? scorporoNames : documentsOnly ? documentNames : allocationOnly ? allocationNames : usesOnly ? usesNames : constitutionOnly ? constitutionNames : dl25Only ? dl25Names : stableOnly ? stableNames : overtimeOnly ? overtimeNames : art23Only ? verificationNames : historicalOnly ? historicalCaseNames.map(name => 'Ente prova ' + name)
+  const entityNames = officeOnly ? officeNames : scorporoOnly ? scorporoNames : documentsOnly ? documentNames : allocationOnly ? allocationNames : usesOnly ? usesNames : constitutionOnly ? constitutionNames : dl25Only ? dl25Names : stableOnly ? stableNames : overtimeOnly ? overtimeNames : art23Only ? verificationNames : historicalOnly ? historicalCaseNames.map(name => 'Ente prova ' + name)
     : currentOnly ? ['Caso sintetico con convenzione', 'Ente prova Cremona']
     : art33Only ? ['Comune sintetico Art. 33', 'Ente prova Valchiavenna'] : ['Ente prova San Colombano', 'Ente prova separato'];
   const entities = entityNames.map((name, i) =>
@@ -80,12 +96,18 @@ try {
   const version = () => '00000000-0000-4000-8000-0000000000' + ++revision;
   for (const entity of entities) for (const year of [2026, 2027]) {
     const fund = createEmptyFundData(year, entity.name);
-    fund.metadata = { snapshotStatus: year === 2026 && !staging ? 'CLOSED' : 'OPEN' };
+    fund.metadata = { snapshotStatus: year === 2026 && !staging && !legacyOnly ? 'CLOSED' : 'OPEN' };
     if (historicalOnly) fund.annualData.hasDirigenza = false;
     if (currentOnly && year === 2027) seedCurrent2027(fund, entities.indexOf(entity));
     if (art33Only && year === 2027) seedArt332027(fund, entities.indexOf(entity));
     if (art23Only && year === 2027) seedVerification2027(fund, entities.indexOf(entity));
     if (overtimeOnly && year === 2027) seedOvertime2027(fund, entities.indexOf(entity));
+    if (legacyOnly && year === 2026) {
+      fund.fondoAccessorioDipendenteData.st_art79c1_art67c1_unicoImporto2017 = 100000;
+      Object.assign(fund.annualData, { tipologiaEnte: 'Comune', hasDirigenza: false, art33ManualDecision: 'DO_NOT_APPLY' });
+      Object.assign(fund.historicalData, { fondoSalarioAccessorioPersonaleNonDirEQ2016: 220000, fondoPersonaleNonDirEQ2018_Art23: 100000 });
+    }
+    if (officeOnly) seedOffice2027(fund, entities.indexOf(entity), year);
     if (scorporoOnly) seedScorporo2027(fund, entities.indexOf(entity), year);
     if (documentsOnly) seedDocuments2027(fund, entities.indexOf(entity), year);
     if (allocationOnly) seedAllocation2027(fund, entities.indexOf(entity), year);
@@ -106,7 +128,7 @@ try {
       update public.user_app_state set fund_data=jsonb_set(fund_data,'{metadata,snapshotStatus}','"CLOSED"')
       where current_year=2026 and user_id='${user.id}'
       and entity_id in (${entities.map(entity => "'" + entity.id + "'").join(',')}); commit;`;
-    execFileSync(cli, ['db', 'query', '--linked', '--project-ref', project, closeFixture],
+    if (!legacyOnly && !infoOnly) execFileSync(cli, ['db', 'query', '--linked', '--project-ref', project, closeFixture],
       { stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 });
   }
   async function readRows() {
@@ -118,7 +140,7 @@ try {
   const before = await readRows();
   const historical = JSON.stringify(before.get(historicalKey));
   const other = JSON.stringify(before.get(entities[1].id + ':2027'));
-  assert.equal(before.get(historicalKey).fund_data.metadata.snapshotStatus, 'CLOSED');
+  assert.equal(before.get(historicalKey).fund_data.metadata.snapshotStatus, legacyOnly || infoOnly ? 'OPEN' : 'CLOSED');
   const expires = Math.floor(Date.now() / 1000) + 3600;
   const token = ['eyJhbGciOiJIUzI1NiJ9', Buffer.from(JSON.stringify({ exp: expires, sub: user.id })).toString('base64url'), 'offline'].join('.');
   const session = { user, access_token: token, refresh_token: 'offline', token_type: 'bearer', expires_at: expires, expires_in: 3600 };
@@ -148,7 +170,7 @@ try {
         if (request.method() === 'PATCH') {
           const key = entity + ':' + year;
           const previous = rows.get(key);
-          assert.equal(year, 2027);
+          assert.equal(year, legacyOnly ? 2026 : 2027);
           const payload = request.postDataJSON();
           if (previous.b1i4_version !== payload.b1i4_expected) {
             return route.fulfill({ status: 409, json: { code: 'P0001', message: 'STATE_VERSION_CONFLICT' } });
@@ -182,7 +204,7 @@ try {
   const nav = (page, id) => page.getByTestId(id).filter({ visible: true }).first();
   const wizard = page => nav(page, 'nav-raccolta-dati').click();
   const personnel = page => nav(page, 'nav-costituzione-personale').click();
-  const field = (page, name) => page.getByLabel(name);
+  const field = (page, name) => name === 'Provenienza' ? page.locator('label').filter({ hasText: /^Provenienza/ }).locator('select') : page.getByLabel(name);
   const conditions = 'Confermare adeguamento €1.859,50, basi del riparto allo 0,22% e copertura di bilancio inclusi incentivi, oneri e IRAP.';
   const evidence = 'Prospetti prima dell’adozione, riscontro del revisore e verifica di fine esercizio. Nuovo parere in caso di difformità.';
   async function save(page) {
@@ -202,7 +224,18 @@ try {
     await page.getByText('Fondo 2027', { exact: true }).first().waitFor();
   }
 
-  if (scorporoOnly) {
+  if (infoOnly) {
+    await verifyOfficeInfo({openSession, openFund});
+    await browser.close();
+  } else if (legacyOnly) {
+    await verifyOfficeLegacy({server, openSession, nav, entity: entities[0], user, readRows});
+    await browser.close();
+  } else if (toolboxOnly) {
+    await verifyOfficeToolbox(openSession);
+    await browser.close();
+  } else if (officeOnly) {
+    await verifyOffice2027({ entities, openSession, openFund, personnel, wizard, save, readRows, dir, nav, staging });
+  } else if (scorporoOnly) {
     await verifyScorporo2027({ entities, openSession, openFund, personnel, wizard, save, readRows, dir, nav });
   } else if (documentsOnly) {
     await verifyDocuments2027({ entities, openSession, openFund, wizard, readRows, dir, nav });
@@ -308,6 +341,7 @@ try {
   assert.equal(after.size, 4);
   console.log('Conflitto segnalato, copia consultabile nella sessione e snapshot 2026 invariato.');
   console.log('Dopo il riavvio di Chrome resta la versione salvata. La copia tardiva in memoria non ricompare.');
+  }
   }
   }
 } finally {

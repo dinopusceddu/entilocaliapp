@@ -10,6 +10,8 @@ import {
   ShieldAlert,
   PieChart,
   FileSpreadsheet,
+  Users,
+  MessageCircle,
   ChevronDown,
   ChevronRight,
   ArrowLeft,
@@ -270,6 +272,18 @@ export const AreaFondoSidebar: React.FC<AreaFondoSidebarProps> = ({
           <span>Documenti</span>
         </button>
 
+        {([
+          { tab: 'personale', label: 'Personale in servizio', icon: Users },
+          { tab: 'checklist', label: 'Richiedi info', icon: MessageCircle },
+        ] as const).map(({ tab, label, icon: Icon }) => (
+          <button key={tab} type="button" onClick={() => handleNav(tab)}
+            aria-current={activeTab === tab ? 'page' : undefined}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-left ${activeTab === tab
+              ? 'bg-[#cc4331] text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
+            <Icon className="w-4 h-4 shrink-0" />
+            <span>{label}</span>
+          </button>
+        ))}
       </nav>
 
       {/* Footer link: Solo Toolbox (Tutti i Fondi è primario nella ContextBar) */}
