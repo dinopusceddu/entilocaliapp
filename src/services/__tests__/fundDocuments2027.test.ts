@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { createEmptyFundData } from '../../domain/emptyFund';
+import type { CalculationResult, FundLedgerEntry } from '../../domain';
+import { deriveCanonicalFundResult } from '../../logic/calculation/canonicalFundLedger';
+import { presentFundDossier2027 } from '../../presenters/fundDocuments2027';
+import { buildDocuments2027Workbook, document2027Text } from '../documents/fundDocuments2027';
+
+function setup() {
+  const fund = createEmptyFundData(2027, 'Comune sintetico');
+  const absent = { mode: 'notApplicable' as const, source: 'Prospetto personale 2027' };
+  fund.annualData.aperturaFondo2027 = { stableAmount: 100000, source: 'external', 'determination': 'Atto 2026',
+    schedule: 'Allegato', review: 'Verbale 26', area: 'employees', outcome: 'favorable', confirmed: true };
+  fund.annualData.costituzione2027 = { constitutiveAct: 'Atto 2027', enactedTotal: 107000 };
+  fund.annualData.utilizzi2027 = { residuesReview: 'Ricognizione contabile', fixed: {
+    progression: { mode: 'document', source: 'Prospetto 2027', period: '2027' },
+    allowance: absent, nursery: absent, formerVIII: absent,
+  } };
+  fund.distribuzioneRisorseData.u_diffProgressioniStoriche = 30000;
+  fund.annualData.riparto2027 = { agreement: 'CCI 2027', rows: [
+    { id: 'performance-docs', institute: 'organisational', source: 'variable', proposed: 1400, act: 'Istruttoria' },
+    { id: 'welfare-docs', institute: 'welfare', source: 'variable', proposed: 2400, act: 'Istruttoria' },
+    { id: 'specifiche-docs', institute: 'responsibilities', source: 'variable', proposed: 1200, act: 'Istruttoria' },
+    { id: 'ind', institute: 'individual', source: 'stable', proposed: 70000, agreed: 3000, paid: 1200, paymentAct: 'Liquidazione 1', act: 'Istruttoria' },
+  ] };
+  const entry = { source: 'MANUAL', operation: 'ADDITION', art23Treatment: 'SUBJECT', status: 'VALID', competenceYear: 2027 } as const;
+  const rows: FundLedgerEntry[] = [
+    { ...entry, id: 'stable', component: 'STABLE', amount: 100000 },
+    { ...entry, id: 'var', component: 'VARIABLE', amount: 6000 },
+    { ...entry, id: 'cut', component: 'VARIABLE', operation: 'DEDUCTION', amount: 1000, provenance: { target: 'var' } },
+    { ...entry, id: 'law', component: 'VARIABLE', amount: 2000, art23Treatment: 'EXCLUDED',
+      provenance: { kind: 'e', destination: 'Funzioni tecniche', act: 'Atto L1' } },
+  ];
+  const result = { canonicalFund: deriveCanonicalFundResult(rows), compliance: { art23c2: {
+    status: 'VALID', comparisonReady: true, isCompliant: true, limite: 220000, valoreSoggetto: 145000, delta: 75000, review2027: {
+      limitReady: true, forecast: false, initialLimit: 200000, art33: 20000, rows: [], issues: [],
+    },
+  } } } as unknown as CalculationResult;
+  return { fund, result };
+}
+
+describe('Documenti della pratica guidata 2027', () => {
+  it('mantiene stati distinti e usa gli stessi valori nei fogli e nelle destinazioni', () => {
+    const { fund, result } = setup();
+    const before = structuredClone(fund);
+    const dossier = presentFundDossier2027(fund, result);
+    expect(dossier.DETERMINA.draft).toBe(false);
+    expect(dossier.PROSPETTO.draft).toBe(true);
+    expect(fund).toEqual(before);
+    const workbook = buildDocuments2027Workbook(dossier);
+    expect(workbook.worksheets.map(sheet => sheet.name)).toEqual(['Costituzione', 'Limite', 'Utilizzi']);
+    expect(workbook.getWorksheet('Utilizzi')?.getColumn(2).values).toContain(77000);
+    expect(workbook.getWorksheet('Limite')?.getColumn(2).values).toContain(145000);
+    const beforeText = document2027Text(dossier.PROSPETTO);
+    expect(beforeText).toMatch(/Carenza € 100,00/);
+    expect(dossier.PROSPETTO.notices.find(item => item.effect === 'Carenza € 100,00.')?.target.id).toBe('riparto-performance-docs');
+    const rows = fund.annualData.riparto2027!.rows!;
+    rows[0].proposed = 1500;
+    rows[1].proposed = 2300;
+    const updated = document2027Text(presentFundDossier2027(fund, result).PROSPETTO);
+    expect(updated).not.toContain('Carenza € 100,00');
+    expect(updated).toMatch(/Premi per la performance individuale[^\r]+€ 3\.?000,00[^\r]+€ 1\.?200,00[^\r]+€ 1\.?800,00/);
+    expect(beforeText).toContain('Quota di performance inferiore al 30%');
+  });
+  it('stampa in bozza il parere dirigenziale e il parere pertinente da acquisire', () => {
+    const { fund } = setup();
+    fund.annualData.aperturaFondo2027 = { review: 'Verbale n. 70 del 04/06/2026', area: 'management' };
+    const draft = presentFundDossier2027(fund).DETERMINA;
+    const output = document2027Text(draft);
+    expect(output).toContain('BOZZA');
+    expect(output).toContain('riguarda il personale dirigente');
+    expect(output).toContain('Acquisisci il parere sul Fondo del personale non dirigente.');
+    expect(output).toContain('Costituzione → Personale → Parte stabile certificata 2026');
+  });
+});

@@ -85,7 +85,10 @@ export function Allocation2027Section({ legacyLabels }: { legacyLabels: Record<s
 
   return <section id="prospetto-utilizzo-2027" tabIndex={-1} className="space-y-4 rounded-2xl border bg-white p-5 text-slate-900">
     <h3 className="text-xl font-bold">Prospetto di utilizzo 2027</h3>
-    {jump('riepilogo-disponibilita-2027', 'Torna alle risorse disponibili per la contrattazione')}
+    <div className="flex flex-wrap gap-3">
+      {jump('riepilogo-disponibilita-2027', 'Torna alle risorse disponibili per la contrattazione')}
+      <button type="button" className={link} onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'reports')}>Apri Documenti del Fondo 2027</button>
+    </div>
     <div id="riepilogo-riparto-2027" tabIndex={-1} className={block}>
       <strong data-testid="allocation-status">{proposedStatus}</strong>
       <dl className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">

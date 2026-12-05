@@ -57,6 +57,10 @@ export const FundConfigurationPreviewEntryPage: React.FC<FundConfigurationPrevie
           returnToArt23(entity!.id + ':2027', id);
           void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti');
         }}>{label}</button>)}
+      <button type="button" disabled={!ready} className="block rounded-lg border px-4 py-2 font-semibold disabled:opacity-50" onClick={() => {
+        window.history.pushState(null, '', appPath('/'));
+        void setScopeAndTab(NavigationScope.FONDO, 'reports');
+      }}>Apri Documenti del Fondo 2027</button>
     </section>
   );
 };

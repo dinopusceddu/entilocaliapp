@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { isDocumentedConstitution } from '../logic/distribution/uses2027';
 import { useAppContext } from '../contexts/AppContext';
-import { NavigationScope, type FundLedgerEntry } from '../domain';
-import { projectFadReport } from '../domain/documentProjection';
+import { NavigationScope } from '../domain';
+import { constitutionReport2027, constitutionSource2027 as route } from '../logic/calculation/constitutionReport2027';
 import { presentArt23Verification } from '../domain/art23Verification';
 import { variableTitles, type Constitution2027, type VariableEvidence2027, type VariableKind, type SplitEvidence2027 } from '../domain/constitution2027';
 import { affectsArt23, legacyVariableKinds, resolveReduction2027, resolveSplit2027, savingsId, split2018Fad } from '../logic/calculation/constitution2027';
@@ -31,21 +31,11 @@ export function Constitution2027Sections() {
   const active = annual.costituzione2027 != null;
   const data = annual.costituzione2027 ?? {};
   const overtime = resolveOvertime2027(annual, fund.fondoAccessorioDipendenteData);
-  const report = projectFadReport(state.calculationResult?.canonicalFund);
+  const { report, ledger, reductionAmount, stable, variable, expenses, total, knownSubject, subjectPending } =
+    constitutionReport2027(state.calculationResult);
   const verdict = presentArt23Verification(state.calculationResult);
   const opening = annual.aperturaFondo2027;
   const history = fund.historicalData.quadroStorico2016;
-  const ledger = state.calculationResult?.canonicalFund;
-  const verified = report.rows.filter(row => row.status === 'VALID' && row.amount != null);
-  const positive = verified.filter(row => row.operation === 'ADDITION');
-  const reductionAmount = sum(...verified.filter(row => row.operation === 'DEDUCTION').map(row => row.amount));
-  const stable = sum(...positive.filter(row => row.component === 'STABLE').map(row => row.amount));
-  const variable = sum(...positive.filter(row => row.component === 'VARIABLE').map(row => row.amount));
-  const expenses = sum(stable, variable);
-  const total = ledger?.total == null ? undefined : ledger.total;
-  const knownSubject = sum(...verified.filter(row => row.art23Treatment === 'SUBJECT').map(row => row.signedAmount),
-    ...(ledger?.entries.filter(row => row.id === 'ART60_ART23_FIGURATIVE' && row.status === 'VALID').map(row => row.amount) ?? []));
-  const subjectPending = ledger?.entries.some(row => row.id !== 'OVERTIME_ART23_CURRENT' && affectsArt23(row) && row.status !== 'VALID');
   const provisional = total == null || report.unresolvedItems.some(row => row.economicEffect !== false);
   const constituted = isDocumentedConstitution(annual, ledger);
   const calculation = state.calculationResult?.compliance.art23c2;
@@ -119,20 +109,6 @@ export function Constitution2027Sections() {
         <option value="">Da verificare</option><option value="SUBJECT">Rilevante</option><option value="EXCLUDED">Esclusa</option>
       </select></label>{text('Motivo o titolo normativo di esclusione', row.reason, reason => edit({ reason }))}</>}
     </div>;
-  }
-  function route(id: string, component: FundLedgerEntry['component'], operation: FundLedgerEntry['operation']): string {
-    if (id.startsWith('ART37_CUT:')) return 'decurtazioni-2027';
-    if (id === savingsId || /OVERTIME|riduzioneFondoStraordinario/.test(id)) return 'risorse2027-straordinario';
-    if (id === 'CCNL_022_2018_2027') return 'riparto-2018';
-    if (id === 'CCNL_022_CURRENT') return 'riparto-2021';
-    if (id === 'DL25_CURRENT') return 'istruttoria-dl25-2027';
-    if (id.startsWith('ART37_BASE')) return 'apertura-stabile-2026';
-    if (/^ART37_[A-G]$/.test(id)) return 'stabile-lettera-' + id.slice(-1).toLowerCase();
-    if (id.includes('riduzionePerIncrementoEQ') || id.includes('decurtazionePO_AP_EntiDirigenza')) return 'eq-riduzione';
-    if (id === 'PNRR_APPLIED') return 'fad-campo-vn_dl13_art8c3_incrementoPNRR_max5stabile2016';
-    if (id.startsWith('ART37_VAR:')) return 'risorsa-' + id.split(':')[1];
-    if (id.startsWith('LEGACY_FAD_RESOURCE:') && (component === 'VARIABLE' || operation === 'DEDUCTION')) return 'variabile-' + id.split(':')[1];
-    return component === 'STABLE' ? 'risorse-stabili-2027' : 'variabili-decurtazioni-2027';
   }
   const legacyRows = report.rows.filter(row => row.id.startsWith('LEGACY_FAD_RESOURCE:') && row.component === 'VARIABLE' && !!row.amount && row.id !== savingsId);
   return <>

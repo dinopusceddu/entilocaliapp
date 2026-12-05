@@ -7,6 +7,7 @@ export type DocumentOutputMode = 'DRAFT_PREVIEW' | 'DEFINITIVE_EXPORT';
 export interface DocumentOutputOptions {
   mode?: DocumentOutputMode;
   draftReason?: string;
+  dossier2027?: import('../presenters/fundDocuments2027').FundDossier2027;
 }
 
 /** Lifecycle policies approved for this slice: no administrative field is mandatory.

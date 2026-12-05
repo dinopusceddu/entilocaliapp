@@ -1,5 +1,9 @@
 // pages/ReportsPage.tsx
 import React from 'react';
+import { saveAs } from 'file-saver';
+import { Documents2027Section } from '../components/Documents2027Section';
+import { presentFundDossier2027 } from '../presenters/fundDocuments2027';
+import { buildDocuments2027Pdf, buildDocuments2027Workbook, document2027Filename, document2027Text } from '../services/documents/fundDocuments2027';
 import { useAppContext } from '../contexts/AppContext.tsx';
 import { Card } from '../components/shared/Card.tsx';
 import { Button } from '../components/shared/Button.tsx';
@@ -28,6 +32,33 @@ export const ReportsPage: React.FC = () => {
   const { data: normativeData } = useNormativeData();
   const { calculationResult, fundData, currentUser, isLoading, complianceChecks } = state;
   const isClosed = fundData.metadata?.snapshotStatus === 'CLOSED';
+  const dossier = state.currentYear === 2027 && fundData.annualData.annoRiferimento === 2027
+    ? presentFundDossier2027(fundData, calculationResult, state.currentEntity?.name) : undefined;
+  const download2027: React.ComponentProps<typeof Documents2027Section>['download'] = async (kind, format) => {
+    if (!dossier) return;
+    if (kind === 'SUMMARY_PDF') {
+      if (calculationResult && currentUser) return generateFullSummaryPDF(calculationResult, dossier.DETERMINA.entity, currentUser, { dossier2027: dossier });
+      buildDocuments2027Pdf(Object.values(dossier)).save(document2027Filename(dossier.DETERMINA, 'Riepilogo_Fondo', 'pdf', true));
+      return;
+    }
+    if (kind === 'FAD_XLS') {
+      if (calculationResult) return generateFADXLS(calculationResult, dossier.DETERMINA.entity, undefined, undefined, { dossier2027: dossier });
+      const buffer = await buildDocuments2027Workbook(dossier).xlsx.writeBuffer();
+      saveAs(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+        document2027Filename(dossier.DETERMINA, 'Fondo_Dipendenti', 'xlsx', true));
+      return;
+    }
+    const model = dossier[kind];
+    const label = { DETERMINA: 'Determina', RELAZIONE: 'Relazione_tecnico_finanziaria', PROSPETTO: 'Prospetto_contrattazione' }[kind];
+    if (calculationResult && currentUser) {
+      const factory = new DocumentFactory(calculationResult, model.entity, currentUser, fundData.annualData.documentMetadata, complianceChecks, dossier);
+      if (kind === 'DETERMINA' && format === 'pdf') return factory.generateDeterminaDocumentPDF();
+      if (format === 'txt') return kind === 'DETERMINA' ? factory.generateDetermina()
+        : kind === 'RELAZIONE' ? factory.generateRelazioneTecnica() : factory.generateProspettoContrattazione();
+    }
+    if (format === 'pdf') buildDocuments2027Pdf([model]).save(document2027Filename(model, label, 'pdf'));
+    else saveAs(new Blob([document2027Text(model)], { type: 'text/plain;charset=utf-8' }), document2027Filename(model, label, 'txt'));
+  };
   const documentReadiness = React.useMemo(() => {
     const issues = resolveChecklist({ complianceChecks, canonicalFund: calculationResult?.canonicalFund });
     return Object.fromEntries(DOCUMENT_KINDS.map(documentKind => [documentKind,
@@ -267,7 +298,7 @@ export const ReportsPage: React.FC = () => {
   };
 
 
-  if (isLoading && !calculationResult) {
+  if (isLoading && !calculationResult && !dossier) {
     return <LoadingSpinner text="Attendere il calcolo del fondo..." />;
   }
 
@@ -275,7 +306,8 @@ export const ReportsPage: React.FC = () => {
     <div className="space-y-8">
       <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">Generazione Report e Documentazione</h2>
 
-      {!calculationResult && (
+      {dossier && <Documents2027Section key={state.hydratedSnapshotKey} dossier={dossier} download={download2027} />}
+      {!calculationResult && !dossier && (
         <EmptyState
           title="Nessun report disponibile"
           message="Per generare i report, esegui prima il calcolo del fondo dalla pagina 'Dati Costituzione Fondo'."
@@ -284,7 +316,7 @@ export const ReportsPage: React.FC = () => {
         />
       )}
 
-      {calculationResult && (
+      {calculationResult && !dossier && (
         <div className="grid grid-cols-1 md:grid-cols-1 gap-6">
           <Card title="Riepilogo Generale Calcoli e Risultanze" className="bg-[#fffbea] border-[#fde68a]">
             <p className="text-sm text-[#1b0e0e] mb-4">
@@ -431,7 +463,7 @@ export const ReportsPage: React.FC = () => {
 
       {calculationResult && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
-          <Card title="Modulistica Amministrativa" className="border-[#994d51]/20 bg-[#fdfcfc]">
+          {!dossier && <Card title="Modulistica Amministrativa" className="border-[#994d51]/20 bg-[#fdfcfc]">
             <p className="text-sm text-[#1b0e0e] mb-4">
               Documenti per la costituzione e la contrattazione del Fondo.
               {!isDefinitiveExportReady ? (
@@ -493,7 +525,7 @@ export const ReportsPage: React.FC = () => {
                 </>
               )}
             </div>
-          </Card>
+          </Card>}
           <Card title="Tabella 15 del Conto Annuale (Riconciliazione Tecnica)" className="border-primary/20 bg-primary/5">
             <p className="text-sm text-[#1b0e0e] mb-4">
               Esporta il dataset della Tabella 15 (Conto Annuale) mappato dalle voci del fondo corrente.
@@ -545,7 +577,7 @@ export const ReportsPage: React.FC = () => {
         </div>
       )}
 
-      {calculationResult && (
+      {calculationResult && !dossier && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
           <Card title="Esportazione Dati Fondo (XLS)">
             <p className="text-sm text-[#1b0e0e] mb-4">

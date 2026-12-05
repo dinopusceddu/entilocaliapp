@@ -1,4 +1,5 @@
 import type { DocumentOutputOptions } from '../../domain/documentKindReadiness';
+import { document2027Text } from '../documents/fundDocuments2027';
 import { DocumentViewModel } from '../../presenters/documentPresenter';
 
 /**
@@ -10,6 +11,7 @@ import { DocumentViewModel } from '../../presenters/documentPresenter';
  * - Riconciliazione esatta di Parte Stabile netta/lorda e totale fondo.
  */
 export const buildDeterminaV2 = (vm: DocumentViewModel, options?: DocumentOutputOptions): string => {
+    if (options?.dossier2027) return document2027Text(options.dossier2027.DETERMINA, options.mode === 'DRAFT_PREVIEW');
     if (options?.mode === 'DEFINITIVE_EXPORT' && vm.determina?.exportReadiness !== 'DOCUMENT_FINAL_READY') {
         throw new Error('Generazione Determina definitiva bloccata: fondo in istruttoria o non ancora determinato.');
     }

@@ -1,5 +1,6 @@
 import type { DocumentOutputOptions } from '../../domain/documentKindReadiness';
 import jsPDF from 'jspdf';
+import { buildDocuments2027Pdf, document2027Filename } from './fundDocuments2027';
 import { DocumentViewModel } from '../../presenters/documentPresenter';
 
 const M = 14;      // Margine
@@ -9,6 +10,12 @@ const PW = 182;    // Larghezza utile pagina (210 - 2*14)
  * Genera il PDF formale della Determina a partire dal DocumentViewModel.
  */
 export const generateDeterminaPDF = (vm: DocumentViewModel, options?: DocumentOutputOptions): void => {
+    if (options?.dossier2027) {
+        const model = options.dossier2027.DETERMINA;
+        const draft = options.mode === 'DRAFT_PREVIEW';
+        buildDocuments2027Pdf([model], draft).save(document2027Filename(model, 'Determina', 'pdf', draft));
+        return;
+    }
     if (options?.mode === 'DEFINITIVE_EXPORT' && vm.determina?.exportReadiness !== 'DOCUMENT_FINAL_READY') {
         throw new Error('Generazione Determina PDF definitiva bloccata: fondo in istruttoria o non ancora determinato.');
     }

@@ -539,7 +539,10 @@ export const CabinaDiRegiaPage: React.FC = () => {
           {' '}concordato {allocation.hasAgreement ? formatCurrency(allocation.agreed.allocated / 100) : 'Da acquisire'} ·
           {' '}liquidato {allocation.rows.some(row => row.paid != null) ? formatCurrency(allocation.paid / 100) : 'Da acquisire'}.
         </p>}
-        <button type="button" className="text-sm font-semibold text-red-800 underline" onClick={() => goToTab('distribuzioneRisorse')}>Apri le risorse disponibili</button>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" className="text-sm font-semibold text-red-800 underline" onClick={() => goToTab('distribuzioneRisorse')}>Apri le risorse disponibili</button>
+          <button type="button" className="text-sm font-semibold text-red-800 underline" onClick={() => goToTab('reports')}>Apri Documenti del Fondo 2027</button>
+        </div>
       </section>}
 
       {currentYear === 2027 && <section data-testid="cabina-art23-2027" className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900">

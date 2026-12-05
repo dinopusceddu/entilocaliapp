@@ -1,4 +1,5 @@
 import { appPath, appRelativePath } from './utils/appPaths';
+import { ReturnToDocument2027 } from './components/Documents2027Section';
 import React, { Suspense } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { 
@@ -262,7 +263,10 @@ const AppContent: React.FC = () => {
             <LoadingSpinner text="Caricamento applicazione..." />
           </div>
         ) : (
-          <ActiveComponent />
+          <>
+            <ReturnToDocument2027 />
+            <ActiveComponent />
+          </>
         )}
       </ErrorBoundary>
     </MainLayout>

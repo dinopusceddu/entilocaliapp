@@ -4,6 +4,7 @@ import { CalculationResult, User } from '../../domain';
 import { formatCurrency, formatNumber, formatDate } from '../../utils/formatters.ts';
 
 import { createReportViewModel, ReportViewModel } from '../../presenters';
+import { buildDocuments2027Pdf, document2027Filename } from './fundDocuments2027';
 import type { DocumentOutputOptions } from '../../domain/documentKindReadiness';
 
 // ── COSTANTI LAYOUT ──────────────────────────────────────────────────────────
@@ -243,6 +244,12 @@ export const buildFundSummaryPdf = (
     user: User,
     options?: DocumentOutputOptions
 ) => {
+    if (options?.dossier2027) {
+        const models = Object.values(options.dossier2027);
+        const draft = options.mode === 'DRAFT_PREVIEW';
+        const isDraft = draft || models.some(model => model.draft);
+        return { doc: buildDocuments2027Pdf(models, draft), filename: document2027Filename(models[0], 'Riepilogo_Fondo', 'pdf', isDraft), isDraft };
+    }
     if (isStaleResult(vm) && options?.mode === 'DEFINITIVE_EXPORT') throw new Error('Ricalcolare la bozza prima di esportare il PDF definitivo.');
     const doc = new jsPDF();
     

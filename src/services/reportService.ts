@@ -20,6 +20,11 @@ export interface FinancialReportOptions extends DocumentOutputOptions {
 }
 
 function resolveFinancialOutput(kind: DocumentKind, result: CalculationResult, options?: FinancialReportOptions): DocumentOutputOptions {
+    if (options?.dossier2027) {
+        const ready = Object.values(options.dossier2027).every(document => !document.draft);
+        if (!ready && options.mode === 'DEFINITIVE_EXPORT') throw new Error('Il fascicolo contiene documenti in istruttoria.');
+        return { dossier2027: options.dossier2027, mode: options.mode };
+    }
     const readiness = resolveDocumentKindReadiness({
         documentKind: kind, canonicalFund: result.canonicalFund,
         issues: resolveChecklist({ canonicalFund: result.canonicalFund, complianceChecks: options?.complianceChecks }),
