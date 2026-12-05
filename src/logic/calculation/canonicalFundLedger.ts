@@ -6,6 +6,7 @@ import type {
   FundLedgerEntry,
   FundLedgerEntryStatus,
 } from '../../domain';
+import { reconcileCompartmentOpening } from '../../domain/compartmentOpening2027';
 import { applyConstitution2027 } from './constitution2027';
 import FinancialMath from '../../utils/financialMath';
 import { qualifyCcnl022AnnualAllocation } from '../wizard2026/ccnl2026Increments';
@@ -355,6 +356,7 @@ export function buildCanonicalFundLedger(input: CanonicalFundLedgerBuildInput): 
     provenance: { legacyField: resolved022.legacyKey },
   });
 
+  const opening60 = year === 2027 && annualData.risorseStabili2027 && annualData.aperturaFondo2027?.compartment60;
   const legacyArt60 = fadData.st_art60c2_CCNL2026_decurtazioneIndennitaComparto;
   const art60Path = 'fondoAccessorioDipendenteData.st_art60c2_CCNL2026_decurtazioneIndennitaComparto';
   let art60Amount: number | null = null;
@@ -366,6 +368,11 @@ export function buildCanonicalFundLedger(input: CanonicalFundLedgerBuildInput): 
     if (legacyArt60 !== undefined && legacyArt60 !== null && legacyArt60 !== 0) {
       warnings.push(`Art. 60 legacy (${legacyArt60}) ignorato per il ${year}: decorrenza 01/01/2026.`);
     }
+  } else if (opening60) {
+    art60Amount = reconcileCompartmentOpening(annualData.aperturaFondo2027!).figurative ?? null;
+    art60Status = art60Amount == null ? 'UNDETERMINED' : 'VALID';
+    art60Source = 'MANUAL';
+    if (art60Amount == null) missingPrerequisites.push('Acquisire il prospetto 2026 con la decurtazione art. 60 già recepita nella stabile.');
   } else if (legacyArt60 !== undefined && legacyArt60 !== null) {
     art60Amount = Math.abs(legacyArt60);
     art60Status = statusForAmount(legacyArt60);
@@ -385,7 +392,7 @@ export function buildCanonicalFundLedger(input: CanonicalFundLedgerBuildInput): 
 
   entries.push({
     id: 'ART60_CONSOLIDATION',
-    amount: art60Amount,
+    amount: opening60 ? 0 : art60Amount,
     component: 'STABLE',
     operation: 'DEDUCTION',
     competenceYear: year,
@@ -408,7 +415,7 @@ export function buildCanonicalFundLedger(input: CanonicalFundLedgerBuildInput): 
     status: art60Status,
     economicEffect: false,
     normativeRef: 'Art. 60 c. 5 CCNL Funzioni Locali 23.02.2026',
-    provenance: { effect: 'ART23_LIMIT_ONLY' },
+    provenance: { effect: 'ART23_LIMIT_ONLY', source: opening60 ? opening60.actSource : undefined },
   });
 
   if (input.overtimeArt23Amount !== undefined) {

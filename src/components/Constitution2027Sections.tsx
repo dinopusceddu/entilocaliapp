@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { reconcileCompartmentOpening } from '../domain/compartmentOpening2027';
 import { isDocumentedConstitution } from '../logic/distribution/uses2027';
 import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope } from '../domain';
@@ -36,6 +37,7 @@ export function Constitution2027Sections() {
   const verdict = presentArt23Verification(state.calculationResult);
   const opening = annual.aperturaFondo2027;
   const history = fund.historicalData.quadroStorico2016;
+  const scorporo = opening && reconcileCompartmentOpening(opening);
   const provisional = total == null || report.unresolvedItems.some(row => row.economicEffect !== false);
   const constituted = isDocumentedConstitution(annual, ledger);
   const calculation = state.calculationResult?.compliance.art23c2;
@@ -231,6 +233,7 @@ export function Constitution2027Sections() {
         </div>
         {provisional && verdict.ready && <p>Il confronto del limite è determinabile. Il totale del Fondo resta provvisorio per le voci escluse ancora da documentare.</p>}
         {verdict.isOverLimit && <p>Riesamina le risorse rilevanti e i loro atti nella verifica complessiva. Registra eventuali riduzioni effettive nella scheda di origine.</p>}
+        {scorporo && <p data-testid="constitution-art60-opening">Scorporo 2026 · {scorporo.status} · riduzione da atto {money(scorporo.act)} · ulteriore decurtazione 2027 {money(scorporo.additional)}. {scorporo.evidence?.actSource} {sourceButton('Consulta il raccordo e i riscontri', 'conglobamento-apertura-2027')}</p>}
         {(opening?.conditions || opening?.missingEvidence) && <p>Base 2026 · {opening.conditions} {opening.missingEvidence} {sourceButton('Consulta gli atti 2026', 'apertura-stabile-2026')}</p>}
         {(opening?.fundNotes || history?.adjustedNotes) && <details className={block}>
           <summary className="cursor-pointer font-semibold">Riscontri storici degli atti</summary>

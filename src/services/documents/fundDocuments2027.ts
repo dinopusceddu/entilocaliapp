@@ -77,9 +77,9 @@ export function buildDocuments2027Pdf(models: FundDocument2027[], forceDraft = f
 export function buildDocuments2027Workbook(dossier: FundDossier2027, forceDraft = false) {
   const workbook = new ExcelJS.Workbook();
   const tabs = [
-    { name: 'Costituzione', model: dossier.DETERMINA, sections: ['Estremi', 'Prospetto A', 'Voci di costituzione'] },
+    { name: 'Costituzione', model: dossier.DETERMINA, sections: ['Estremi', 'Prospetto A', 'Raccordo art. 60', 'Voci di costituzione'] },
     { name: 'Limite', model: dossier.RELAZIONE, sections: ['Prospetto B', 'Componenti dell’ente'] },
-    { name: 'Utilizzi', model: dossier.PROSPETTO, sections: ['Prospetto C', 'Oneri', 'Destinazioni', 'Controlli'] },
+    { name: 'Utilizzi', model: dossier.PROSPETTO, sections: ['Prospetto C', 'Oneri', 'Indennità di comparto', 'Destinazioni', 'Controlli'] },
   ];
   for (const { name, model, sections } of tabs) {
     const sheet = workbook.addWorksheet(name, { pageSetup: { orientation: 'landscape', fitToPage: true, fitToHeight: 0, fitToWidth: 1 } });

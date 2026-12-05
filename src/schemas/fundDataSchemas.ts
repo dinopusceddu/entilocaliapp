@@ -333,6 +333,19 @@ export const AnnualDataSchema = z.object({
   aperturaFondo2027: z.object({
     source: z.enum(['internal', 'external']).optional(),
     stableAmount: monetarySchema(), fundTotal: monetarySchema(), limitAmount: monetarySchema(),
+    compartment60: z.object({
+      actAmount: MonetarySchema, included: MonetarySchema, gross: MonetarySchema, deductions: MonetarySchema,
+      archivedAmount: MonetarySchema, originalBase: MonetarySchema,
+      actSource: z.string().optional(), stockSource: z.string().optional(), rosterSource: z.string().optional(), rosterComplete: z.boolean().optional(),
+      population: z.array(z.object({
+        id: z.string().min(1), area: z.enum(['FUNZIONARIO_EQ', 'ISTRUTTORE', 'OPERATORE_ESPERTO', 'OPERATORE']).optional(),
+        units: z.number().int().nonnegative().optional(), percentage: z.number().min(0).max(100).optional(),
+        eligibility: z.enum(['inScope', 'afterDate', 'notEligible']).optional(),
+        term: z.enum(['permanent', 'fixed', 'archived']).optional(),
+        hours: z.enum(['full', 'native', 'converted', 'archivedWhole']).optional(),
+      })).optional(),
+      corrections: z.array(z.object({ from: z.number().nonnegative(), to: z.number().nonnegative(), act: z.string(), reason: z.string() })).optional(),
+    }).optional(),
     determination: z.string().optional(), schedule: z.string().optional(), previousAct: z.string().optional(),
     review: z.string().optional(), area: z.enum(['employees', 'management']).optional(),
     outcome: z.enum(['favorable', 'conditional', 'unfavorable', 'other']).optional(),

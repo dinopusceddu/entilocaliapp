@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
+import { CompartmentOpening2027Section } from './CompartmentOpening2027Section';
 import { Card } from './shared/Card';
 import { MonetaryDraftIssuesContext, MonetaryInput } from './shared/MonetaryInput';
 import { openingRequirements, type FundOpening2027 } from '../domain/fundOpening2027';
@@ -17,12 +18,14 @@ export function FundOpening2027Card({ draft, disabled, onChange, readPrevious, c
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState('');
   const active = useRef(false);
+  const initialBase = useRef(draft.stableAmount);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const moneyErrors = useContext(MonetaryDraftIssuesContext);
   const missing = openingRequirements(draft);
   function edit(patch: Partial<FundOpening2027>) {
-    const onlyOtherSchedules = Object.keys(patch).every(key => ['fundTotal', 'fundNotes', 'limitAmount', 'limitNotes'].includes(key));
-    onChange({ ...draft, ...patch, confirmed: onlyOtherSchedules ? draft.confirmed : false });
+    const next = { ...draft, ...patch };
+    const separateEvidence = Object.keys(patch).every(key => ['fundTotal', 'fundNotes', 'limitAmount', 'limitNotes', 'compartment60'].includes(key));
+    onChange({ ...next, confirmed: separateEvidence && !openingRequirements(next).length ? draft.confirmed : false });
   }
   async function recover() {
     setLoading(true);
@@ -32,8 +35,17 @@ export function FundOpening2027Card({ draft, disabled, onChange, readPrevious, c
       if (!previous) { setNotice('Pratica 2026 assente. Puoi trascrivere gli atti disponibili.'); return; }
       // Recover only missing values. Never overwrite documentary corrections in the current draft.
       const fields = Object.fromEntries(Object.entries(previous).filter(([key, value]) =>
-        value != null && !['source','confirmed'].includes(key) && (draft[key as keyof FundOpening2027] == null || draft[key as keyof FundOpening2027] === '')));
-      edit({ ...fields, source: 'internal' });
+        value != null && !['source','confirmed','compartment60'].includes(key) && (draft[key as keyof FundOpening2027] == null || draft[key as keyof FundOpening2027] === '')));
+      const archived = previous.compartment60;
+      const current = draft.compartment60;
+      const compartment60 = archived ? {
+        ...archived, ...current,
+        archivedAmount: current?.archivedAmount ?? archived.archivedAmount,
+        population: current?.population ?? archived.population,
+        rosterSource: current?.rosterSource || (current?.population ? undefined : archived.rosterSource),
+        originalBase: current?.originalBase ?? draft.stableAmount ?? previous.stableAmount,
+      } : current;
+      edit({ ...fields, source: 'internal', compartment60 });
       setNotice(previous.stableAmount == null
         ? 'Pratica 2026 consultata. La parte stabile non è determinabile dai dati disponibili. Trascrivila dal prospetto e completa i riferimenti.'
         : 'Pratica 2026 consultata. Confronta la parte stabile calcolata con il prospetto e il verbale del revisore.');
@@ -46,7 +58,11 @@ export function FundOpening2027Card({ draft, disabled, onChange, readPrevious, c
   }
   function money(key: 'stableAmount' | 'fundTotal' | 'limitAmount', label: string) {
     return <label>{label}<MonetaryInput acceptLocaleDecimal className={inputStyle} monetaryPath={'annualData.aperturaFondo2027.' + key}
-      value={draft[key] ?? ''} placeholder="Da acquisire" onChange={event => edit({
+      value={draft[key] ?? ''} readOnly={key === 'stableAmount' && (initialBase.current != null || draft.confirmed || draft.compartment60?.originalBase != null)}
+      onBlur={() => {
+        if (key === 'stableAmount' && initialBase.current == null && draft.stableAmount != null && draft.compartment60?.originalBase == null)
+          edit({ compartment60: { ...draft.compartment60, originalBase: draft.stableAmount } });
+      }} placeholder="Da acquisire" onChange={event => edit({
         [key]: event.target.value === '' ? undefined : Number(event.target.value),
       })} /></label>;
   }
@@ -82,6 +98,8 @@ export function FundOpening2027Card({ draft, disabled, onChange, readPrevious, c
           {textField('missingEvidence', 'Atti ancora necessari per la parte stabile')}
         </div>
         {draft.area === 'management' && <p role="alert">Questo verbale riguarda il personale dirigente. Per completare il riscontro, acquisisci il parere sul Fondo del personale non dirigente. Puoi proseguire in bozza.</p>}
+        {draft.stableAmount != null && <p>Per correggere la base già riportata, usa «Rettifica documentata della stabile riportata» nel raccordo 2026–2027.</p>}
+        <CompartmentOpening2027Section draft={draft} onChange={edit} />
         <details><summary>Altri dati dei prospetti 2026</summary><div className="grid gap-3 mt-2 md:grid-cols-2">
           {money('fundTotal', 'Totale del Fondo costituito (€)')}{textField('fundNotes', 'Rilievi su costituzione e parte variabile')}
           {money('limitAmount', 'Trattamento accessorio soggetto a verifica (€)')}{textField('limitNotes', 'Rilievi sul prospetto del limite')}

@@ -169,6 +169,8 @@ export function Uses2027Section() {
           </div>
           {kind === 'allowance' && <>
             <div className="grid gap-2 rounded bg-slate-50 p-3 sm:grid-cols-2" data-testid="uses-allowance-summary">
+              <p className="sm:col-span-2">La quota residua a carico del Fondo usa la colonna 4 della tabella C del CCNL 23 febbraio 2026. L’incremento di luglio si calcola per le spettanze 2027. {' '}
+                <button type="button" className={link} onClick={() => openFund('conglobamento-apertura-2027')}>Consulta lo scorporo già recepito nel 2026</button></p>
               <p>Gennaio–giugno <strong data-testid="allowance-first">{money(cohorts.length ? view.allowance.first : undefined)}</strong></p>
               <p>Luglio–dicembre <strong data-testid="allowance-second">{money(cohorts.length ? view.allowance.second : undefined)}</strong></p>
               <p>Incremento luglio–dicembre <strong data-testid="allowance-increment">{money(cohorts.length ? view.allowance.increment : undefined)}</strong></p>

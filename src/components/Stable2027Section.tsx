@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import type { FundLedgerEntry } from '../domain';
 import { presentArt23Verification } from '../domain/art23Verification';
+import { reconcileCompartmentOpening } from '../domain/compartmentOpening2027';
 import { openingRequirements } from '../domain/fundOpening2027';
 import { overtimeFadKeys } from '../domain/overtime2027';
 import { stable2027Catalog, stable2027FadKeys, type Stable2027Cessation, type Stable2027Evidence, type Stable2027RowEvidence } from '../domain/stable2027';
@@ -87,8 +88,10 @@ export function Stable2027Section({ read2026 }: { read2026: () => Promise<FundDa
         <div className="grid gap-3 md:grid-cols-2">
           {amount('Quota rilevante della base 2026 prima dei computi figurativi (€)', info.baseSubject, root + 'baseSubject', baseSubject => edit({ baseSubject }))}
           {act('Fonte del perimetro della base 2026', info.baseSource, baseSource => edit({ baseSource }))}
-          {amount('Computo figurativo per conglobamento art. 60 (€)', fad[art60Key], fadPath(art60Key), value => writeFad(art60Key, value))}
-          <p>Riporta il computo figurativo dal prospetto 2026. Rileva solo nel controllo del limite. Usa zero se attestato.</p>
+          <p>Computo figurativo per conglobamento art. 60 <strong>{money(opening.compartment60
+            ? reconcileCompartmentOpening(opening).figurative : fad[art60Key])}</strong>.
+            {' '}<button type="button" className={linkStyle} onClick={() => focusArt23Source('conglobamento-apertura-2027')}>Apri il raccordo 2026–2027</button></p>
+          <p>Lo scorporo già recepito concorre figurativamente alle verifiche. La base economica è quella netta riportata dal 2026.</p>
           <label>Unità destinatarie presenti al 31 dicembre 2023
             <input className={field} type="number" step="1" min="0" placeholder="Da acquisire" value={info.census ?? ''}
               onChange={event => {

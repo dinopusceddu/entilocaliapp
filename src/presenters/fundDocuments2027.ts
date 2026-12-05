@@ -2,6 +2,7 @@ import type { CalculationResult, FundData } from '../domain';
 import { allocationInstitutes } from '../domain/allocation2027';
 import { presentArt23Verification } from '../domain/art23Verification';
 import { current2027Labels } from '../domain/current2027';
+import { reconcileCompartmentOpening } from '../domain/compartmentOpening2027';
 import { openingRequirements } from '../domain/fundOpening2027';
 import { constitutionReport2027, constitutionSource2027 } from '../logic/calculation/constitutionReport2027';
 import { resolveAllocation2027 } from '../logic/distribution/allocation2027';
@@ -36,6 +37,7 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
   const annual = fund.annualData;
   const opening = annual.aperturaFondo2027 ?? {};
   const history = fund.historicalData.quadroStorico2016;
+  const scorporo = reconcileCompartmentOpening(opening);
   const metadata = annual.documentMetadata;
   const constitu = constitutionReport2027(result);
   const allocation = resolveAllocation2027(fund, result);
@@ -63,7 +65,11 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
       history.adjustedNotes || 'Riconcilia i prospetti e acquisisci il documento di calcolo.', personnel('quadro-storico-2016', 'Quadro storico 2016')));
   }
 
-  const constitutionNotices = [...openingIssues];
+  const scorporoTarget = personnel('conglobamento-apertura-2027', 'Parte stabile certificata 2026 → Conglobamento Indennità di Comparto');
+  const constitutionNotices = [...openingIssues, ...(opening.source ? [...scorporo.blocking, ...scorporo.open].map(action =>
+    needs('Scorporo indennità di comparto 2026', scorporo.difference
+      ? 'Scostamento calcolo meno atto ' + formatCurrency(scorporo.difference) + '. Base riportata conservata.'
+      : scorporo.status + '.', action, scorporoTarget)) : [])];
   if (!uses.constituted) constitutionNotices.push(needs('Atto di costituzione 2027', 'Il totale resta istruttorio.',
     constitu.stale ? 'Ricalcola il Fondo dopo le modifiche.' : 'Acquisisci il provvedimento di costituzione 2027 e riconcilia l’importo con il prospetto.', constitutionTarget));
   for (const row of constitu.report.rows.filter(row => row.status !== 'VALID'))
@@ -141,6 +147,16 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
     [partitions?.subjectPending ? 'Subtotale rilevante del comparto' : 'Comparto rilevante per il limite', partitions?.knownSubject],
     ['Stato della costituzione', uses.constituted ? 'Fondo costituito' : 'BOZZA · Costituzione da completare'],
   ]);
+  const scorporoSection = metrics('Raccordo art. 60 · Scorporo 2026 e base 2027', [
+    ['Esito del riscontro', scorporo.status], ['Riduzione calcolata sui destinatari al 1° gennaio 2026', scorporo.analytic],
+    ['Fonte del prospetto del personale', scorporo.evidence?.rosterSource], ['Riduzione riportata nell’atto 2026', scorporo.act],
+    ['Fonte dell’atto 2026', scorporo.evidence?.actSource], ['Quota già recepita nella stabile 2026', scorporo.included],
+    ['Scostamento calcolo meno atto', scorporo.difference], ['Parte stabile lorda prima di tutte le decurtazioni', scorporo.gross],
+    ['Altre decurtazioni', scorporo.otherDeductions], ['Stabile prima del solo scorporo', scorporo.beforeScorporo],
+    ['Fonte della quadratura della stabile 2026', scorporo.evidence?.stockSource], ['Stabile netta riportata al 2027', opening.stableAmount],
+    ['Ulteriore decurtazione nel 2027', scorporo.additional], ['Computo figurativo per art. 23 e D.L. 25/2025', scorporo.figurative],
+    ...(scorporo.evidence?.corrections ?? []).map(row => ['Rettifica documentata', joined(formatCurrency(row.from), formatCurrency(row.to), row.act, row.reason)]),
+  ]);
   const entries: DocumentSection2027 = { title: 'Voci di costituzione e relative fonti',
     headers: ['Voce', 'Importo con segno', 'Trattamento', 'Fonte e atto'],
     rows: (partitions?.report.rows ?? []).filter(row => row.amount !== 0 || row.status !== 'VALID').map(row => [
@@ -173,6 +189,12 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
     ['Concordato registrato', allocation.hasAgreement ? cents(agreed.allocated) : undefined],
     ['Liquidato registrato', allocation.rows.some(row => row.paid != null) ? cents(allocation.paid) : undefined],
     ['Ancora da liquidare', allocation.hasAgreement ? cents(allocation.outstanding) : undefined],
+  ]);
+  const allowance = metrics('Indennità di comparto ancora a carico del Fondo', [
+    ['Quota residua · colonna 4 tabella C del CCNL 23 febbraio 2026', uses.allowance.complete ? uses.allowance.ordinaryFirst + uses.allowance.ordinarySecond : undefined],
+    ['Incremento dal 1° luglio 2027 · art. 36-bis CCNL 28 ottobre 2026', uses.allowance.complete ? uses.allowance.increment : undefined],
+    ['Fonte e periodo', joined(annual.utilizzi2027?.fixed?.allowance?.source, annual.utilizzi2027?.fixed?.allowance?.period)],
+    ...(uses.allowance.incrementEstimated ? [['Stato dell’incremento', 'Stima · verifica il riparto e il relativo decreto per il Comune']] : []),
   ]);
   const fixed: DocumentSection2027 = { title: 'Oneri già spettanti e vincoli',
     headers: ['Voce e destinazione', 'Importo', 'Fonte o atto'],
@@ -207,15 +229,15 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
       status: determinationDraft ? 'BOZZA · Istruttoria di costituzione' : 'Costituzione documentata',
       introduction: determinationDraft ? 'Schema istruttorio per la costituzione del Fondo ai sensi dell’art. 37 del CCNL 28 ottobre 2026.'
         : 'Si dà atto della costituzione del Fondo ai sensi dell’art. 37 del CCNL 28 ottobre 2026, come risulta dal provvedimento registrato.',
-      sections: [metadataSection, constitutionSection, limit], notices: [...constitutionNotices, ...limitNotices] },
+      sections: [metadataSection, constitutionSection, scorporoSection, limit], notices: [...constitutionNotices, ...limitNotices] },
     RELAZIONE: { ...common, title: 'Relazione tecnico-finanziaria sul Fondo del comparto', draft: determinationDraft,
       status: determinationDraft ? 'BOZZA · Riscontri tecnico-finanziari da completare' : 'Quadro tecnico-finanziario documentato',
       introduction: 'Relazione sulla costituzione, sul limite complessivo e sulle disponibilità. Il prospetto di utilizzo riporta il proprio stato.',
-      sections: [metadataSection, constitutionSection, entries, limit, components, utilization, destinations, art38],
+      sections: [metadataSection, constitutionSection, scorporoSection, entries, limit, components, utilization, allowance, destinations, art38],
       notices: [...constitutionNotices, ...limitNotices, ...utilizationNotices] },
     PROSPETTO: { ...common, title: 'Prospetto di utilizzo per la contrattazione integrativa', draft: usageDraft,
       status: usageStatus,
       introduction: 'Disponibilità e destinazioni del Fondo del comparto ai sensi dell’art. 38 del CCNL 28 ottobre 2026.',
-      sections: [utilization, fixed, destinations, art38], notices: [...openingIssues, ...utilizationNotices] },
+      sections: [utilization, fixed, allowance, destinations, art38], notices: [...openingIssues, ...utilizationNotices] },
   };
 }

@@ -414,7 +414,10 @@ export const runAllComplianceChecks = (
   // 3. Verifica Limite 48% (D.L. 25/2025) - Risorse Stabili / Tabellari 2023
   const tabellari2023 = historicalData.spesaStipendiTabellari2023 || 0;
   if (tabellari2023 > 0) {
-    const risorseStabiliGlobali = calculationResult.fondi.dipendente.summary.totaleStabile + calculationResult.fondi.eq.summary.totaleStabile;
+    const computoArt60 = annualData.annoRiferimento === 2027 && annualData.risorseStabili2027
+      ? calculationResult.canonicalFund?.entries.find(row => row.id === 'ART60_ART23_FIGURATIVE' && row.status === 'VALID')?.amount : 0;
+    const risorseStabiliGlobali = FinancialMath.sumAll(calculationResult.fondi.dipendente.summary.totaleStabile,
+      calculationResult.fondi.eq.summary.totaleStabile, computoArt60);
     const rapporto = (risorseStabiliGlobali / tabellari2023) * 100;
     
     const isCompliant48 = rapporto <= 48.005; // Tolleranza arrotondamento

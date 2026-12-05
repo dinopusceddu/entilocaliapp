@@ -11,6 +11,9 @@ export const monetaryPolicies: readonly MonetaryPolicy[] = [
   ...['adjustedReported', 'adjustedOther'].map(field => ({
     root: 'fund' as const, path: `historicalData.quadroStorico2016.${field}`, scale: 2, sign: 'NONNEGATIVE_RESOURCE' as const,
   })),
+  ...['actAmount', 'included', 'gross', 'deductions', 'archivedAmount', 'originalBase', 'corrections.*.from', 'corrections.*.to'].map(field => ({
+    root: 'fund' as const, path: 'annualData.aperturaFondo2027.compartment60.' + field, scale: 2, sign: 'NONNEGATIVE_RESOURCE' as const,
+  })),
   ...['stableAmount', 'fundTotal', 'limitAmount'].map(field => ({
     root: 'fund' as const, path: `annualData.aperturaFondo2027.${field}`, scale: 2, sign: 'NONNEGATIVE_RESOURCE' as const,
   })),
