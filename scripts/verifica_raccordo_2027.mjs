@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { chromium, expect } from '@playwright/test';
-import { createServer } from 'vite';
+import { build, createServer, preview as previewBuild } from 'vite';
 import { createClient } from '@supabase/supabase-js';
 import { historicalCaseNames, verifyHistorical2016 } from './casi_quadro_storico_2016.mjs';
 import { seedCurrent2027, verifyCurrent2027 } from './casi_risorse_correnti_2027.mjs';
@@ -32,7 +32,9 @@ const feedbackOnly = process.argv.includes('--office-feedback');
 const bulkOnly = process.argv.includes('--office-notifiche');
 const commsOnly = bulkOnly || adminsOnly || feedbackOnly || pareriOnly || process.argv.includes('--office-comms');
 const infoOnly = process.argv.includes('--office-info');
-const officeOnly = process.argv.includes('--office');
+const releaseBuild = process.argv.includes('--release-build');
+const releasePaused = process.argv.includes('--release-paused');
+const officeOnly = process.argv.includes('--office') || releasePaused;
 const scorporoOnly = process.argv.includes('--scorporo');
 const documentsOnly = process.argv.includes('--documents');
 const allocationOnly = process.argv.includes('--allocation');
@@ -68,11 +70,21 @@ if (remoteWizardOnly) {
 }
 process.env.VITE_SUPABASE_URL = api;
 process.env.VITE_SUPABASE_ANON_KEY = credentials?.anon ?? 'offline';
-const server = await createServer({ server: { host: '127.0.0.1', port: Number(process.env.FONDO04_PORT ?? 0) }, logLevel: 'error' });
-let browser;
+const port = Number(process.env.FONDO04_PORT ?? 0);
+const server = await createServer({ server: { host: '127.0.0.1', port }, logLevel: 'error' });
+let browser, built;
 try {
-  await server.listen();
-  const url = server.resolvedUrls.local[0];
+  let url;
+  if (releaseBuild) {
+    assert(staging && process.env.FONDO17_BUNDLE, 'Indicare una cartella di build e il solo progetto di staging');
+    const config = { mode: 'staging-pages', base: '/', logLevel: 'error', build: {outDir:process.env.FONDO17_BUNDLE,emptyOutDir:false} };
+    if (process.env.FONDO17_REUSE_BUNDLE !== 'true') await build(config);
+    built = await previewBuild({...config,preview:{host:'127.0.0.1',port,strictPort:true}});
+    url = built.resolvedUrls.local[0];
+  } else {
+    await server.listen();
+    url = server.resolvedUrls.local[0];
+  }
   if (commsOnly) {
     browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
     await verifyOfficeCommunications({ browser, url, api, adminsOnly, feedbackOnly, pareriOnly, bulkOnly, admin: credentials && createClient(api, credentials.service, { auth: { persistSession: false } }) });
@@ -251,8 +263,38 @@ try {
   } else if (toolboxOnly) {
     await verifyOfficeToolbox(openSession, openFund);
     await browser.close();
+  } else if (releasePaused) {
+    const page = await openSession();
+    await page.getByTestId('cta-open-fondo-tool').click();
+    const banner = page.getByRole('status').filter({hasText:'Il percorso Fondo 2027 è temporaneamente sospeso'});
+    await expect(banner).toBeVisible();
+    await page.getByTestId('btn-open-fondo-' + entities[0].id + '-2027').click();
+    await expect(banner).toBeVisible();
+    await expect(nav(page,'nav-raccolta-dati')).toHaveCount(0);
+    if (dir) await page.screenshot({path:dir + '/fondo-2027-sospeso.png'});
+    await page.getByTestId('btn-open-fondo-' + entities[0].id + '-2026').click();
+    await expect(page.getByText('Annualità chiusa · sola lettura').first()).toBeVisible();
+    await nav(page,'nav-documenti').click();
+    await expect(page.getByTestId('save-draft-btn')).toBeDisabled();
+    await page.getByRole('navigation',{name:'Sezioni del Fondo corrente'}).filter({visible:true}).getByRole('button',{name:'Richiedi info'}).click();
+    await expect(page.getByRole('heading',{name:'Chiedi informazioni'})).toBeVisible();
+    assert.deepEqual(await readRows(),before);
+    console.log('Sospensione: ingresso 2027 fermato, Consultazione 2026 e Richiedi info raggiungibili, tutte le righe identiche.');
+    if (process.env.FONDO17_ACTIVE_BUNDLE) {
+      const restored = await previewBuild({mode:'staging-pages',base:'/',logLevel:'error',build:{outDir:process.env.FONDO17_ACTIVE_BUNDLE},preview:{host:'127.0.0.1',port:port+20,strictPort:true}});
+      try {
+        url = restored.resolvedUrls.local[0];
+        const fresh = await openSession();
+        await openFund(fresh);
+        await personnel(fresh);
+        await fresh.locator('#prospetto-costituzione-2027 > summary').click();
+        await expect(fresh.getByTestId('constitution-total')).toContainText('107.000,00');
+        assert.deepEqual(await readRows(),before);
+        console.log('Riattivazione: lo stesso account ha riaperto la stessa pratica con €107.000 e stessi snapshot.');
+      } finally { await new Promise(resolve => restored.httpServer.close(resolve)); }
+    }
   } else if (officeOnly) {
-    await verifyOffice2027({ entities, openSession, openFund, personnel, wizard, save, readRows, dir, nav, staging });
+    await verifyOffice2027({ entities, openSession, openFund, personnel, wizard, save, readRows, dir, nav, staging, releaseBuild });
   } else if (scorporoOnly) {
     await verifyScorporo2027({ entities, openSession, openFund, personnel, wizard, save, readRows, dir, nav });
   } else if (documentsOnly) {
@@ -364,5 +406,6 @@ try {
   }
 } finally {
   await browser?.close();
+  if (built) await new Promise(resolve => built.httpServer.close(resolve));
   await server.close();
 }

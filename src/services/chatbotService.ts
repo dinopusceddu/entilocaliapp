@@ -1,5 +1,16 @@
 import { supabase } from './supabase';
-import { ChatResponse } from '../types/chat';
+import { ChatResponse, ChatSource } from '../types/chat';
+
+function normalizeSources(value: unknown): ChatSource[] {
+    if (!Array.isArray(value)) return [];
+    return value.flatMap((source: unknown) => {
+        if (!source || typeof source !== 'object') return [];
+        const { title, source: filename, part, url, excerpt } = source as Record<string, unknown>;
+        const label = typeof title === 'string' && title.trim() ? title.trim() : typeof filename === 'string' ? filename.trim() : '';
+        return label ? [{ title: label, part: typeof part === 'number' ? part : undefined,
+            url: typeof url === 'string' ? url : undefined, excerpt: typeof excerpt === 'string' ? excerpt : undefined }] : [];
+    });
+}
 
 export const sendMessageToChatbot = async (
     message: string,
@@ -21,7 +32,7 @@ export const sendMessageToChatbot = async (
 
         return {
             answer: data?.answer || "Nessuna risposta dal server.",
-            sources: data?.sources || []
+            sources: normalizeSources(data?.sources)
         };
     } catch (error: any) {
         console.error('Error invoking chat function:', error);

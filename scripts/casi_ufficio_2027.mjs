@@ -90,7 +90,7 @@ export async function verifyOfficeInfo({ openSession, openFund, dir }) {
 }
 
 export async function verifyOffice2027(context) {
-  const { dir, nav, entities, openSession, openFund, personnel, readRows } = context;
+  const { dir, nav, entities, openSession, openFund, personnel, readRows, releaseBuild } = context;
   const before = structuredClone(await readRows());
   async function visitOffice(page, download) {
     await page.getByRole('button', { name: 'Riprendi la costituzione del Fondo 2027', exact: true }).click();
@@ -119,6 +119,16 @@ export async function verifyOffice2027(context) {
     await menus.getByRole('button', { name: 'Richiedi info' }).click();
     await expect(page.getByRole('heading', { name: 'Chiedi informazioni' })).toBeVisible();
     await expect(page.getByPlaceholder('Scrivi la tua domanda qui...')).toBeEditable();
+    if (releaseBuild) {
+      await page.getByPlaceholder('Scrivi la tua domanda qui...').fill('Quale documento attesta la costituzione del Fondo? Caso sintetico.');
+      const [response] = await Promise.all([
+        page.waitForResponse(r => r.url().endsWith('/functions/v1/chat-rag') && r.request().method() === 'POST'),
+        page.getByRole('button',{name:'Invia',exact:true}).click(),
+      ]);
+      assert.equal(response.status(),503);
+      await expect(page.getByText(/Assistente non disponibile. Riprova più tardi/)).toBeVisible();
+      if (dir) await page.screenshot({path:join(dir,'assistente-indisponibile.png')});
+    }
     await personnel(page);
     const constitution = section(page, 'prospetto-costituzione-2027');
     await expand(constitution);

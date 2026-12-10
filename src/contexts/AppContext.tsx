@@ -31,6 +31,7 @@ import {
 } from '../application/index.ts';
 import { loadLocalDraft, clearLocalDraft, hasLocalDraft } from '../application/localDraftStorage.ts';
 import { useFundDataAutosave } from '../hooks/useFundDataAutosave';
+import { fondo2027SuspensionMessage, isFondo2027Suspended } from '../application/fondo2027Availability';
 import { serializeSnapshotPayload } from '../application/snapshots/snapshotPersistenceContract';
 import { DraftConcurrencyController, type SaveAttempt, type DraftSession } from '../application/snapshots/DraftConcurrencyController';
 import { absentBaseline, baselineFromRow, persistenceError, saveFailure, StatePersistenceError } from '../application/snapshots/versionedSnapshotContract';
@@ -1082,6 +1083,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const actor = authRef.current;
     const entity = entityOverride || current.currentEntity;
     const year = yearOverride ?? current.currentYear;
+    if (isFondo2027Suspended(year)) return { success: false, error: fondo2027SuspensionMessage };
     const drafts = draftsRef.current;
     let attempt: SaveAttempt | undefined;
     try {
@@ -1210,6 +1212,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ) => {
     const entityToUse = explicitEntity || state.currentEntity;
     if (!user || !entityToUse) {
+      return false;
+    }
+    if (isFondo2027Suspended(targetYear)) {
+      dispatch({ type: 'SET_YEAR_SWITCH_ERROR', payload: fondo2027SuspensionMessage });
       return false;
     }
     if (state.isYearSwitching) {
@@ -1439,6 +1445,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return true;
   };
   const deleteYear = async (entityId: string, year: number) => {
+    if (isFondo2027Suspended(year)) return false;
     if (!await prepareNavigation() || !user) return false;
     const baseline = draftsRef.current.baselineFor(user.id, entityId, year);
     const removed = await yearManagementWorkflow.delete(deps, user, entityId, year,
@@ -1658,6 +1665,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         error: persistenceError(error).message, technicalCause: error });
       if (!user || !current.currentEntity || !(current.normativeData || normativeData))
         return failure(new StatePersistenceError('STATE_VERSION_REQUIRED', 'Contesto di chiusura non pronto.'));
+      if (isFondo2027Suspended(current.currentYear)) return failure(new Error(fondo2027SuspensionMessage));
       if (closureReadiness.status === 'NOT_READY') return failure(new Error(closureReadiness.primaryReason?.message));
       const saved = await flush();
       if (!saved.success || draftsRef.current.hasPendingWork() || monetaryDraftIssues.current.size)

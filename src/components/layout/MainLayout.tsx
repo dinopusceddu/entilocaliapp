@@ -7,6 +7,7 @@ import { useAppContext } from '../../contexts/AppContext.tsx';
 import { AreaFondoContextBar } from '../areaFondo/AreaFondoContextBar';
 import { AreaFondoSidebar } from '../areaFondo/AreaFondoSidebar';
 import { Save } from 'lucide-react';
+import { isFondo2027Suspended } from '../../application/fondo2027Availability';
 
 interface MainLayoutProps {
   modules: AppModule[];
@@ -91,7 +92,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ modules, children, showS
                 <p className="hidden sm:block text-sm text-subtext-light dark:text-subtext-dark mt-1">{pageDescription}</p>
               </div>
               <div className="flex items-center gap-4">
-                {state.navigationScope !== NavigationScope.NORMATIVA && activeTab !== 'wizard2026Preview' && (
+                {state.navigationScope !== NavigationScope.NORMATIVA && activeTab !== 'wizard2026Preview' && !isFondo2027Suspended(state.currentYear) && (
                   <>
                     {saveMessage && (
                       <span className={`text-sm font-medium ${saveMessage.type === 'success' ? 'text-green-600' : 'text-red-600'} animate-fade-in`}>

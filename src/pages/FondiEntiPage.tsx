@@ -1,4 +1,5 @@
 import { ModalSurface } from '../components/shared/Modal';
+import { fondo2027SuspensionMessage, isFondo2027Suspended } from '../application/fondo2027Availability';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope } from '../types';
@@ -291,6 +292,7 @@ export const FondiEntiPage: React.FC = () => {
             <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-0.5">
               Seleziona un ente e un&apos;annualità per entrare nella Cabina di regia del Fondo.
             </p>
+            {isFondo2027Suspended(2027) && <p role="status" className="mt-2 text-sm text-amber-900">{fondo2027SuspensionMessage}</p>}
           </div>
 
           <button

@@ -1,3 +1,4 @@
+import { fondo2027SuspensionMessage, isFondo2027Suspended } from './application/fondo2027Availability';
 import { appPath, appRelativePath } from './utils/appPaths';
 import { ReturnToDocument2027 } from './components/Documents2027Section';
 import React, { Suspense } from 'react';
@@ -197,6 +198,13 @@ const AppContent: React.FC = () => {
       {persistence.retained.length > 0 && <button onClick={() => void discardRetainedDrafts()} className="underline mt-2">Elimina esplicitamente le copie conservate</button>}
     </section>
   );
+
+  if (isFondo2027Suspended(state.currentYear) && (activeTab === 'wizard2026Preview' ||
+    (navigationScope === NavigationScope.FONDO && activeTab !== 'fondiEnti' && activeTab !== 'checklist'))) {
+    return <MainLayout modules={sidebarModules} showSidebar={showSidebar}>
+      <p role="status">{fondo2027SuspensionMessage}</p>
+    </MainLayout>;
+  }
 
   if (activeTab === 'wizard2026Preview') {
     return (<>
