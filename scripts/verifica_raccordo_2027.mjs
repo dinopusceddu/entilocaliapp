@@ -25,7 +25,7 @@ import { verifyAdvancedYears, verifyRemoteWizard } from './casi_chiusura_ufficio
 const remoteWizardOnly = process.argv.includes('--office-remote-wizard');
 const advancedOnly = process.argv.includes('--office-advanced');
 const legacyOnly = process.argv.includes('--office-legacy');
-const toolboxOnly = process.argv.includes('--office-toolbox') || process.argv.includes('--office-normativa') || process.argv.includes('--office-compensi');
+const toolboxOnly = process.argv.includes('--office-toolbox') || process.argv.includes('--office-normativa') || process.argv.includes('--office-compensi') || process.argv.includes('--office-export-part-time');
 const adminsOnly = process.argv.includes('--office-admin');
 const pareriOnly = process.argv.includes('--office-pareri');
 const feedbackOnly = process.argv.includes('--office-feedback');
@@ -249,7 +249,7 @@ try {
     await verifyOfficeLegacy({server, openSession, nav, entity: entities[0], user, readRows});
     await browser.close();
   } else if (toolboxOnly) {
-    await verifyOfficeToolbox(openSession);
+    await verifyOfficeToolbox(openSession, openFund);
     await browser.close();
   } else if (officeOnly) {
     await verifyOffice2027({ entities, openSession, openFund, personnel, wizard, save, readRows, dir, nav, staging });

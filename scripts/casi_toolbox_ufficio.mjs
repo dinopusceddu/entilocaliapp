@@ -5,7 +5,81 @@ import ExcelJS from 'exceljs';
 import { expect } from '@playwright/test';
 import { openPdf } from './casi_documenti_2027.mjs';
 
-export async function verifyOfficeToolbox(openSession) {
+async function verifyPartTimeDownload(page, dir) {
+  await page.getByTestId('app-ready').click();
+  await expect(page.getByText('GUEST',{exact:true})).toBeVisible();
+  await page.getByTestId('app-ready').click();
+  await page.getByTestId('card-straordinari').click();
+  await page.getByLabel('Tipo orario').selectOption('PART_TIME');
+  await page.getByLabel('Percentuale part-time (%)').fill('50');
+  await page.getByLabel('Ore entro il 25% (+15%)').fill('2');
+  await page.getByRole('button',{name:/Calcola Compensi/}).press('Enter');
+
+  const row = page.getByRole('row').filter({hasText:'Ore supplementari entro il 25%'});
+  const price = (2017.97 + 168.16 + 32.06) / 78;
+  const hourly = price.toFixed(2);
+  const total = (Number(hourly) * 2 * 1.15).toFixed(2);
+  await expect(row).toContainText(hourly.replace('.',','));
+  await expect(row).toContainText(total.replace('.',','));
+
+  const trace = [];
+  await page.exposeFunction('recordExportStage', event => trace.push(event));
+  await page.evaluate(() => {
+    for (const type of ['pointerdown', 'pointerup', 'click']) {
+      document.addEventListener(type, event => {
+        const button = event.target.closest('button');
+        void window.recordExportStage({action:type,target:button?.innerText.trim() || event.target.tagName});
+      },true);
+    }
+    const create = URL.createObjectURL.bind(URL);
+    const revoke = URL.revokeObjectURL.bind(URL);
+    const click = HTMLAnchorElement.prototype.click;
+    URL.createObjectURL = blob => {
+      const url = create(blob);
+      if (blob.type.startsWith('text/csv')) void window.recordExportStage({action:'blob',bytes:blob.size,type:blob.type});
+      return url;
+    };
+    URL.revokeObjectURL = url => {
+      if (url.startsWith('blob:')) void window.recordExportStage({action:'revoke'});
+      revoke(url);
+    };
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.href.startsWith('blob:')) void window.recordExportStage({action:'anchor', filename:this.download, connected:this.isConnected});
+      click.call(this);
+    };
+  });
+
+  const exportButton = page.getByRole('button',{name:/Esporta CSV/});
+  await exportButton.scrollIntoViewIfNeeded();
+  const [download] = await Promise.all([
+    page.waitForEvent('download',{timeout:15000}),
+    process.argv.includes('--export-keyboard')
+      ? exportButton.press('Enter')
+      : exportButton.click(),
+  ]).catch(error => {
+    console.error('Download CSV: '+JSON.stringify(trace));
+    throw error;
+  });
+  assert.equal(await download.failure(),null);
+  const csv = await readFile(await download.path(),'utf8');
+  assert.match(download.suggestedFilename(), /^compensi_[\d-]+\.csv$/);
+  const rows = csv.trim().split(/\r?\n/);
+  assert.equal(rows.length,3);
+  assert.deepEqual(rows[1].split(';'), [
+    '"Ore supplementari entro il 25%"','"Art. 62 c.2a CCNL 2018"','2.0',hourly,'15%',total,
+  ]);
+  assert.equal(rows[2].split(';').at(-1),'"'+total+'"');
+  assert(trace.some(event => event.action === 'blob' && event.bytes > 0));
+  assert(trace.some(event => event.action === 'anchor'));
+  if (dir) {
+    await download.saveAs(join(dir,'compensi-part-time-50.csv'));
+    await page.screenshot({path:join(dir,'compensi-part-time-50.png')});
+  }
+  console.log('CSV part-time scaricato e aperto: C3, 50%, 2 ore, base oraria €'+hourly+', maggiorazione 15%, totale €'+total);
+  console.log('Traccia download: '+JSON.stringify(trace));
+}
+
+export async function verifyOfficeToolbox(openSession, openFund) {
   const page = await openSession();
   const dir = process.env.FONDO04_SCREENSHOTS;
   if (dir) await mkdir(dir, {recursive:true});
@@ -20,6 +94,12 @@ export async function verifyOfficeToolbox(openSession) {
   }
   async function home() {
     await page.getByRole('button',{name:'Torna al Toolbox'}).click();
+  }
+  if (process.argv.includes('--office-export-part-time')) {
+    await openFund(page);
+    await home();
+    await verifyPartTimeDownload(page, dir);
+    return;
   }
   const compensiOnly = process.argv.includes('--office-compensi');
   if (compensiOnly) {
