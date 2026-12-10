@@ -7,12 +7,14 @@ import { LoadingSpinner } from '../components/shared/LoadingSpinner';
 import { FundData, CalculationResult } from '../domain';
 import { formatCurrency } from '../utils/formatters';
 import { sendMessageToChatbot } from '../services/chatbotService';
+import type { ChatSource } from '../types/chat';
 
 interface Message {
   id: string;
   sender: 'user' | 'bot';
   text: string | React.ReactNode;
   timestamp: Date;
+  sources?: ChatSource[];
 }
 
 const formatCurrencyForContext = (value?: number, defaultValue = "non specificato"): string => {
@@ -84,12 +86,7 @@ export const ChecklistPage: React.FC = () => {
       // 1. Genera il test di contesto leggero
       const context = generateContextFromState(state.fundData, state.calculationResult);
 
-      // 2. Unisci il contesto alla domanda in formato speciale per la Edge Function
-      // L'Edge function si aspetta solo 'query', quindi mettiamo tutto lì dentro per ora
-      const finalPrompt = `DOMANDA DELL'UTENTE: ${userMessage.text}\n\n${context}`;
-
-      // 3. Invia alla Edge Function via servizio centralizzato
-      const response = await sendMessageToChatbot(finalPrompt);
+      const response = await sendMessageToChatbot(userInput.trim(), context);
 
       if (response.error) {
         throw new Error(response.error);
@@ -99,6 +96,7 @@ export const ChecklistPage: React.FC = () => {
         id: (Date.now() + 1).toString(),
         sender: 'bot',
         text: response.answer,
+        sources: response.sources,
         timestamp: new Date(),
       };
       setMessages(prev => [...prev, botMessage]);
@@ -132,6 +130,15 @@ export const ChecklistPage: React.FC = () => {
                 : 'bg-white text-[#1b0e0e] border border-[#f3e7e8]'
                 }`}>
                 <p className="text-sm whitespace-pre-wrap">{msg.text}</p>
+                {!!msg.sources?.length && <section aria-label="Fonti della risposta" className="mt-3 space-y-2 text-sm">
+                  <p className="font-semibold">Fonti consultate</p>
+                  {msg.sources.map((source, index) => <details key={index}>
+                    <summary className="cursor-pointer">{source.title}{source.part ? ` · parte ${source.part}` : ''}</summary>
+                    {source.excerpt && <p className="whitespace-pre-wrap">{source.excerpt}</p>}
+                    {source.url && /^https?:\/\//i.test(source.url) && <a className="underline" href={source.url}
+                      target="_blank" rel="noopener noreferrer">Apri il documento</a>}
+                  </details>)}
+                </section>}
                 <p className={`text-xs mt-1 ${msg.sender === 'user' ? 'text-gray-200' : 'text-[#5f5252]'} text-opacity-80`}>
                   {msg.timestamp.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}
                 </p>

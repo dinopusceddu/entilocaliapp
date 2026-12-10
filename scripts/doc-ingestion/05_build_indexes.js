@@ -15,7 +15,7 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.join(__dirname, '../../');
-const OUT_DIR = path.join(ROOT_DIR, 'src/data/normativa');
+const OUT_DIR = process.env.NORMATIVA_DATA_DIR || path.join(ROOT_DIR, 'src/data/normativa');
 
 function loadJSON(filename) {
     const p = path.join(OUT_DIR, filename);

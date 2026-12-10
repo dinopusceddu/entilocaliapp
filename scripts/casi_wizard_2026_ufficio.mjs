@@ -42,6 +42,21 @@ export async function verifyOfficeLegacy({ server, openSession, nav, entity, use
   console.log('Wizard storico: bozza browser riaperta al passo 8 e lettera PDF scaricata/aperta');
   await page.keyboard.press('Escape');
   await expect(letter).toHaveCount(0);
+  await page.context().grantPermissions(['clipboard-read','clipboard-write']);
+  await page.getByRole('button',{name:'Lettera Solo Dati Mancanti'}).click();
+  await letter.getByRole('button',{name:'Copia testo lettera'}).click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  const [missingFile] = await Promise.all([page.waitForEvent('download'),letter.getByRole('button',{name:'Scarica Lettera PDF'}).click()]);
+  const missingPdf = await openPdf(await missingFile.path());
+  for (const content of [copied,missingPdf]) {
+    assert.match(content,/2026/);
+    assert(content.includes(entity.name));
+    assert.match(content,/informazioni mancanti|richiesta dati e informazioni/i);
+  }
+  if (process.env.FONDO04_SCREENSHOTS) await missingFile.saveAs(join(process.env.FONDO04_SCREENSHOTS,'richiesta-soli-dati-mancanti-2026.pdf'));
+  await page.keyboard.press('Escape');
+  await expect(letter).toHaveCount(0);
+  console.log('Richiesta dei soli dati mancanti: copiati il testo, aperto il PDF, verificato lo stesso ente ed esercizio.');
   const transfer = page.getByTestId('transfer-action-step8').getByRole('button',{name:/Trasferisci i dati alla costituzione/});
   await expect(transfer).toBeVisible();
   await transfer.click();

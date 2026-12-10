@@ -21,11 +21,16 @@ import { officeNames, seedOffice2027, verifyOffice2027, verifyOfficeInfo } from 
 import { verifyOfficeCommunications } from './casi_comunicazioni_ufficio.mjs';
 import { verifyOfficeToolbox } from './casi_toolbox_ufficio.mjs';
 import { verifyOfficeLegacy } from './casi_wizard_2026_ufficio.mjs';
+import { verifyAdvancedYears, verifyRemoteWizard } from './casi_chiusura_ufficio.mjs';
+const remoteWizardOnly = process.argv.includes('--office-remote-wizard');
+const advancedOnly = process.argv.includes('--office-advanced');
 const legacyOnly = process.argv.includes('--office-legacy');
-const toolboxOnly = process.argv.includes('--office-toolbox');
+const toolboxOnly = process.argv.includes('--office-toolbox') || process.argv.includes('--office-normativa') || process.argv.includes('--office-compensi');
 const adminsOnly = process.argv.includes('--office-admin');
+const pareriOnly = process.argv.includes('--office-pareri');
 const feedbackOnly = process.argv.includes('--office-feedback');
-const commsOnly = adminsOnly || feedbackOnly || process.argv.includes('--office-comms');
+const bulkOnly = process.argv.includes('--office-notifiche');
+const commsOnly = bulkOnly || adminsOnly || feedbackOnly || pareriOnly || process.argv.includes('--office-comms');
 const infoOnly = process.argv.includes('--office-info');
 const officeOnly = process.argv.includes('--office');
 const scorporoOnly = process.argv.includes('--scorporo');
@@ -54,6 +59,13 @@ const credentials = staging ? (() => {
   assert(anon && service, 'Chiavi staging indisponibili');
   return { anon, service };
 })() : undefined;
+const scenarioTag = randomUUID();
+const scenarioEmail = 'fondo04-' + scenarioTag + '@example.com';
+if (remoteWizardOnly) {
+  assert(staging, 'La bozza remota richiede il progetto di collaudo');
+  process.env.VITE_ENABLE_WIZARD2026_REMOTE_DRAFTS = 'true';
+  process.env.VITE_WIZARD2026_REMOTE_DRAFTS_ALLOWED_EMAILS = scenarioEmail;
+}
 process.env.VITE_SUPABASE_URL = api;
 process.env.VITE_SUPABASE_ANON_KEY = credentials?.anon ?? 'offline';
 const server = await createServer({ server: { host: '127.0.0.1', port: Number(process.env.FONDO04_PORT ?? 0) }, logLevel: 'error' });
@@ -63,12 +75,12 @@ try {
   const url = server.resolvedUrls.local[0];
   if (commsOnly) {
     browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
-    await verifyOfficeCommunications({ browser, url, api, adminsOnly, feedbackOnly, admin: credentials && createClient(api, credentials.service, { auth: { persistSession: false } }) });
+    await verifyOfficeCommunications({ browser, url, api, adminsOnly, feedbackOnly, pareriOnly, bulkOnly, admin: credentials && createClient(api, credentials.service, { auth: { persistSession: false } }) });
     await browser.close();
   } else {
   const { createEmptyFundData } = await server.ssrLoadModule('/src/domain/emptyFund.ts');
   const user = { id: '00000000-0000-4000-8000-000000000001', email: 'ufficio@example.invalid', aud: 'authenticated', user_metadata: {}, app_metadata: {} };
-  const entityNames = officeOnly ? officeNames : scorporoOnly ? scorporoNames : documentsOnly ? documentNames : allocationOnly ? allocationNames : usesOnly ? usesNames : constitutionOnly ? constitutionNames : dl25Only ? dl25Names : stableOnly ? stableNames : overtimeOnly ? overtimeNames : art23Only ? verificationNames : historicalOnly ? historicalCaseNames.map(name => 'Ente prova ' + name)
+  const entityNames = officeOnly || advancedOnly ? officeNames : scorporoOnly ? scorporoNames : documentsOnly ? documentNames : allocationOnly ? allocationNames : usesOnly ? usesNames : constitutionOnly ? constitutionNames : dl25Only ? dl25Names : stableOnly ? stableNames : overtimeOnly ? overtimeNames : art23Only ? verificationNames : historicalOnly ? historicalCaseNames.map(name => 'Ente prova ' + name)
     : currentOnly ? ['Caso sintetico con convenzione', 'Ente prova Cremona']
     : art33Only ? ['Comune sintetico Art. 33', 'Ente prova Valchiavenna'] : ['Ente prova San Colombano', 'Ente prova separato'];
   const entities = entityNames.map((name, i) =>
@@ -76,8 +88,8 @@ try {
   const password = staging ? randomUUID() : 'collaudo-locale';
   const admin = credentials && createClient(api, credentials.service, { auth: { persistSession: false } });
   if (admin) {
-    const tag = randomUUID();
-    user.email = `fondo04-${tag}@example.com`;
+    const tag = scenarioTag;
+    user.email = scenarioEmail;
     const created = await admin.auth.admin.createUser({ email: user.email, password, email_confirm: true });
     assert(!created.error, created.error?.code);
     user.id = created.data.user.id;
@@ -102,12 +114,12 @@ try {
     if (art33Only && year === 2027) seedArt332027(fund, entities.indexOf(entity));
     if (art23Only && year === 2027) seedVerification2027(fund, entities.indexOf(entity));
     if (overtimeOnly && year === 2027) seedOvertime2027(fund, entities.indexOf(entity));
-    if (legacyOnly && year === 2026) {
+    if ((legacyOnly || advancedOnly) && year === 2026) {
       fund.fondoAccessorioDipendenteData.st_art79c1_art67c1_unicoImporto2017 = 100000;
       Object.assign(fund.annualData, { tipologiaEnte: 'Comune', hasDirigenza: false, art33ManualDecision: 'DO_NOT_APPLY' });
       Object.assign(fund.historicalData, { fondoSalarioAccessorioPersonaleNonDirEQ2016: 220000, fondoPersonaleNonDirEQ2018_Art23: 100000 });
     }
-    if (officeOnly) seedOffice2027(fund, entities.indexOf(entity), year);
+    if (officeOnly || advancedOnly) seedOffice2027(fund, entities.indexOf(entity), year);
     if (scorporoOnly) seedScorporo2027(fund, entities.indexOf(entity), year);
     if (documentsOnly) seedDocuments2027(fund, entities.indexOf(entity), year);
     if (allocationOnly) seedAllocation2027(fund, entities.indexOf(entity), year);
@@ -128,7 +140,7 @@ try {
       update public.user_app_state set fund_data=jsonb_set(fund_data,'{metadata,snapshotStatus}','"CLOSED"')
       where current_year=2026 and user_id='${user.id}'
       and entity_id in (${entities.map(entity => "'" + entity.id + "'").join(',')}); commit;`;
-    if (!legacyOnly && !infoOnly) execFileSync(cli, ['db', 'query', '--linked', '--project-ref', project, closeFixture],
+    if (!legacyOnly && !infoOnly && !remoteWizardOnly) execFileSync(cli, ['db', 'query', '--linked', '--project-ref', project, closeFixture],
       { stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000 });
   }
   async function readRows() {
@@ -140,7 +152,7 @@ try {
   const before = await readRows();
   const historical = JSON.stringify(before.get(historicalKey));
   const other = JSON.stringify(before.get(entities[1].id + ':2027'));
-  assert.equal(before.get(historicalKey).fund_data.metadata.snapshotStatus, legacyOnly || infoOnly ? 'OPEN' : 'CLOSED');
+  assert.equal(before.get(historicalKey).fund_data.metadata.snapshotStatus, legacyOnly || infoOnly || remoteWizardOnly ? 'OPEN' : 'CLOSED');
   const expires = Math.floor(Date.now() / 1000) + 3600;
   const token = ['eyJhbGciOiJIUzI1NiJ9', Buffer.from(JSON.stringify({ exp: expires, sub: user.id })).toString('base64url'), 'offline'].join('.');
   const session = { user, access_token: token, refresh_token: 'offline', token_type: 'bearer', expires_at: expires, expires_in: 3600 };
@@ -183,7 +195,7 @@ try {
       }
       await route.fulfill({ json });
     });
-    await page.goto(url);
+    await page.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
     await page.locator('input[type=email]').fill(user.email);
     await page.locator('input[type=password]').fill(password);
     await page.locator('button[type=submit]').click();
@@ -224,8 +236,14 @@ try {
     await page.getByText('Fondo 2027', { exact: true }).first().waitFor();
   }
 
-  if (infoOnly) {
-    await verifyOfficeInfo({openSession, openFund});
+  if (advancedOnly) {
+    await verifyAdvancedYears({openSession, entity:entities[0], nav, readRows, dir});
+    await browser.close();
+  } else if (remoteWizardOnly) {
+    await verifyRemoteWizard({openSession, entity:entities[0], nav, user, admin, server, dir});
+    await browser.close();
+  } else if (infoOnly) {
+    await verifyOfficeInfo({openSession, openFund, dir});
     await browser.close();
   } else if (legacyOnly) {
     await verifyOfficeLegacy({server, openSession, nav, entity: entities[0], user, readRows});

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AppFeedback, FeedbackStatus, FeedbackType } from '../types';
 import { canAccessAdminArea } from '../application/policies/authorizationPolicy';
-import { getAllFeedback, updateFeedbackStatus, deleteFeedback } from '../services/feedbackService';
+import { getAllFeedback, updateFeedbackStatus, deleteFeedbackAsAdmin } from '../services/feedbackService';
 import { Card } from '../components/shared/Card';
 import { useAppContext } from '../contexts/AppContext';
 import {
@@ -72,7 +72,7 @@ export const FeedbackAdminPage: React.FC = () => {
     const handleDelete = async (id: string) => {
         setIsDeleting(id);
         try {
-            await deleteFeedback(id);
+            await deleteFeedbackAsAdmin(id);
             setFeedbacks(feedbacks.filter(f => f.id !== id));
             setConfirmingDelete(null);
         } catch (err) {

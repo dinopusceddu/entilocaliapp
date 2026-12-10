@@ -16,17 +16,18 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createClient } from '@supabase/supabase-js';
-import { execSync } from 'child_process';
+import { execFileSync } from 'node:child_process';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.join(__dirname, '../../');
-const REPORTS_DIR = path.join(ROOT_DIR, 'scripts/doc-ingestion/reports');
-const JSON_PATH = path.join(ROOT_DIR, 'src/data/normativa/aran.pareri.json');
+const DATA_DIR = process.env.NORMATIVA_DATA_DIR || path.join(ROOT_DIR, 'src/data/normativa');
+const REPORTS_DIR = process.env.NORMATIVA_REPORTS_DIR || path.join(ROOT_DIR, 'scripts/doc-ingestion/reports');
+const JSON_PATH = path.join(DATA_DIR, 'aran.pareri.json');
 
 function loadEnv() {
     const envPath = path.join(ROOT_DIR, '.env');
-    if (!fs.existsSync(envPath)) { console.error('.env non trovato'); process.exit(1); }
+    if (!fs.existsSync(envPath)) return {};
     const env = {};
     fs.readFileSync(envPath, 'utf8').split('\n').forEach(line => {
         const m = line.match(/^([^#=]+)=(.*)$/);
@@ -35,8 +36,9 @@ function loadEnv() {
     return env;
 }
 
-const env = loadEnv();
-const supabase = createClient(env['VITE_SUPABASE_URL'] || '', env['VITE_SUPABASE_ANON_KEY'] || '');
+const env = { ...loadEnv(), ...process.env };
+const headers = env.NORMATIVA_ACCESS_TOKEN ? { Authorization: 'Bearer ' + env.NORMATIVA_ACCESS_TOKEN } : {};
+const supabase = createClient(env.VITE_SUPABASE_URL || '', env.VITE_SUPABASE_ANON_KEY || '', { global: { headers } });
 
 /**
  * Converte un record Supabase (snake_case) nel formato JSON pubblico (camelCase),
@@ -66,11 +68,13 @@ async function publish() {
     console.log('📤 Publish pareri ARAN approvati → JSON statico');
 
     // 1. Leggi record published + is_current=true da Supabase
-    const { data: recordsSupabase, error } = await supabase
+    const query = supabase
         .from('pareri_aran_staging')
         .select('*')
         .eq('stato', 'published')
         .eq('is_current', true);
+    if (env.NORMATIVA_ONLY_ARAN_ID) query.eq('aran_id', env.NORMATIVA_ONLY_ARAN_ID);
+    const { data: recordsSupabase, error } = await query;
 
     if (error) { console.error('Errore lettura Supabase:', error.message); process.exit(1); }
     console.log(`   Trovati ${recordsSupabase.length} record published+is_current su Supabase`);
@@ -122,14 +126,10 @@ async function publish() {
 
     // 6. Rigenera search index
     console.log('   🔄 Rigenerazione normativa.searchIndex.json...');
-    try {
-        execSync(`node "${path.join(__dirname, '05_build_indexes.js')}"`, {
-            cwd: ROOT_DIR,
-            stdio: 'inherit',
-        });
-    } catch (e) {
-        console.warn('   ⚠️  Errore durante la rigenerazione indice:', e.message);
-    }
+    execFileSync(process.execPath, [path.join(__dirname, '05_build_indexes.js')], {
+        cwd: ROOT_DIR,
+        stdio: 'inherit',
+    });
 
     // 7. Salva report
     if (!fs.existsSync(REPORTS_DIR)) fs.mkdirSync(REPORTS_DIR, { recursive: true });

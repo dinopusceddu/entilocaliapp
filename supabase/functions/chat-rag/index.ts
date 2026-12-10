@@ -2,6 +2,10 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { GoogleGenerativeAI } from 'npm:@google/generative-ai'
 
+const json = (body: object, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+})
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -16,11 +20,17 @@ Deno.serve(async (req) => {
   try {
     // 1. Estrapola la domanda dell'utente e i dati di contesto dal body della richiesta
     const { query, contextData } = await req.json()
-    if (!query) throw new Error("Manca il parametro 'query' (la domanda).")
+    if (typeof query !== 'string' || !query.trim()) return json({ error: 'Domanda mancante.' }, 400)
 
     // 2. Inizializza il client Supabase (utilizzando le chiavi automaticamente fornite all'Edge Function)
     const supabaseUrl = Deno.env.get('SUPABASE_URL') || ''
-    const supabaseServiceKey = Deno.env.get('SUPABASE_ANON_KEY') || '' // O service_role se hai RLS stretta in lettura
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') || ''
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
+    if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceKey) return json({ error: 'Assistente non disponibile.' }, 503)
+    const token = req.headers.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1]
+    if (!token) return json({ error: 'Accesso necessario.' }, 401)
+    const { data: { user }, error: authError } = await createClient(supabaseUrl, supabaseAnonKey).auth.getUser(token)
+    if (authError || !user) return json({ error: 'Accesso necessario.' }, 401)
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
     // Recupera i nostri Secrets personali
@@ -28,12 +38,7 @@ Deno.serve(async (req) => {
     const geminiKey = Deno.env.get('GEMINI_API_KEY') // Nuova chiave Google Diretta
 
     if (!openaiKey || !geminiKey) {
-      throw new Error("Mancano le API Key di OpenAI o Gemini nei Secrets dell'Edge Function.")
-    }
-
-    console.log(`Domanda ricevuta: "${query}"`)
-    if (contextData) {
-      console.log(`Ricevuto contesto utente aggiuntivo di lunghezza: ${contextData.length}`)
+      return json({ error: 'Assistente non disponibile. Riprova più tardi.' }, 503)
     }
 
     // 3. Trasformazione della domanda in "numeri" (Embedding) tramite OpenAI
@@ -67,7 +72,7 @@ Deno.serve(async (req) => {
       ? chunks.map((chunk: any) => chunk.content).join('\n\n--- \n\n')
       : "Nessun paragrafo rilevante trovato nel manuale."
 
-    console.log("Contesto trovato:", contextText.substring(0, 100) + "...")
+    if (!chunks?.length && !contextData) return json({ answer: 'Non ho trovato questa informazione nelle fonti disponibili.', sources: [] })
 
     // 6. Chiamata diretta a GEMINI (Google SDK)
     const genAI = new GoogleGenerativeAI(geminiKey);
@@ -93,16 +98,15 @@ ${query}`;
     const result = await model.generateContent(prompt);
     const aiMessage = result.response.text();
 
-    return new Response(JSON.stringify({ answer: aiMessage, sources: chunks ? chunks.map((c: any) => c.metadata) : [] }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 200,
-    })
+    return json({ answer: aiMessage, sources: (chunks ?? []).flatMap((chunk: { content: string; metadata?: {
+      title?: string; source?: string; url?: string; part?: number
+    } }) => {
+      const metadata = chunk.metadata;
+      const title = metadata?.title || metadata?.source;
+      return title ? [{ title, url: metadata?.url, part: metadata?.part, excerpt: chunk.content }] : [];
+    }) })
 
-  } catch (err: any) {
-    console.error(err)
-    return new Response(JSON.stringify({ error: err.message }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 400,
-    })
+  } catch {
+    return json({ error: 'Assistente non disponibile. Riprova più tardi.' }, 503)
   }
 })

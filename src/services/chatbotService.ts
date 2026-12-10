@@ -16,7 +16,7 @@ export const sendMessageToChatbot = async (
 
         if (error) {
             console.error('Supabase Edge Function Error:', error);
-            throw new Error(`Errore dal servizio di chat: ${error.message}`);
+            return { answer: '', error: 'Assistente non disponibile. Riprova più tardi.' };
         }
 
         return {

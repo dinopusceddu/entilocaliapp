@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import { expect } from '@playwright/test';
+import { createClient } from '@supabase/supabase-js';
+import { verifyOfficePareri } from './casi_pareri_ufficio.mjs';
 
-export async function verifyOfficeCommunications({ browser, url, admin, api, adminsOnly = false, feedbackOnly = false }) {
+export async function verifyOfficeCommunications({ browser, url, admin, api, adminsOnly = false, feedbackOnly = false, pareriOnly = false, bulkOnly = false }) {
   assert(admin, 'Usare il progetto Supabase di staging');
   const tag = randomUUID().slice(0, 12);
   async function create(role, suffix) {
@@ -15,14 +19,15 @@ export async function verifyOfficeCommunications({ browser, url, admin, api, adm
     assert(!profile.error, profile.error?.message);
     return { id, email, password };
   }
-  async function login(account) {
+  async function login(account, configurePage) {
     const context = await browser.newContext();
     const page = await context.newPage();
     await context.route('**/*', route => {
       const origin = new URL(route.request().url()).origin;
       return origin === api || origin === new URL(url).origin ? route.continue() : route.abort();
     });
-    await page.goto(url);
+    await configurePage?.(page);
+    await page.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
     await page.locator('input[type=email]').fill(account.email);
     await page.locator('input[type=password]').fill(account.password);
     await page.locator('button[type=submit]').click();
@@ -53,7 +58,29 @@ export async function verifyOfficeCommunications({ browser, url, admin, api, adm
     await expect(demoted.getByText(ownA.name,{exact:true})).toHaveCount(0);
     console.log('Gestione utenti staging: promozione, revoca ruolo e nuovo accesso verificati su account sintetico', tag);
   }
-  if (adminsOnly) return verifyRoles();
+  if (adminsOnly) {
+    await verifyRoles();
+    await sender.getByRole('button',{name:/Nuovo Utente/}).click();
+    const UIAccount = {email:'ufficio16-' + tag + '-creato@example.com',password:randomUUID()};
+    await sender.getByPlaceholder('email@esempio.it').fill(UIAccount.email);
+    await sender.getByPlaceholder('password123').fill(UIAccount.password);
+    await sender.getByRole('button',{name:'Crea Utente',exact:true}).click();
+    const created = sender.getByRole('row').filter({hasText:UIAccount.email});
+    await expect(created).toBeVisible({timeout:15000});
+    await login(UIAccount);
+    const newPassword = randomUUID();
+    await created.getByTitle('Cambia Password').click();
+    await sender.getByPlaceholder('Nuova password sicura').fill(newPassword);
+    await sender.getByRole('button',{name:'Aggiorna Password',exact:true}).click();
+    await expect(sender.getByText(/Password aggiornata per/)).toBeVisible({timeout:15000});
+    await login({...UIAccount,password:newPassword});
+    const ordinary = createClient(api,process.env.VITE_SUPABASE_ANON_KEY,{auth:{persistSession:false}});
+    const prior = await ordinary.auth.signInWithPassword(UIAccount);
+    assert.equal(prior.error?.code,'invalid_credentials');
+    console.log('Gestione utenti staging: creazione e nuova password da interfaccia a buon fine; credenziale precedente respinta.');
+    return;
+  }
+  if (pareriOnly) return verifyOfficePareri({page:sender,login,admin,api,administrator,reader:recipient,tag});
   if (feedbackOnly) {
     const prerequisite = await admin.from('app_feedback').select('id').limit(0);
     assert(!prerequisite.error, 'Prerequisito app_feedback staging: ' + prerequisite.error?.code + ' ' + prerequisite.error?.message);
@@ -78,17 +105,44 @@ export async function verifyOfficeCommunications({ browser, url, admin, api, adm
     await sender.getByText(title,{exact:true}).click();
     await sender.locator('select').filter({visible:true}).last().selectOption({label:'In Lavorazione'});
     await sender.getByPlaceholder('Inserisci note tecniche o commenti sulla risoluzione...').fill('Presa in carico per il solo collaudo');
-    await sender.getByRole('button',{name:/Salva/}).click();
+    await sender.getByRole('button',{name:'Salva Modifiche',exact:true}).click();
     await expect(async () => {
       const {data,error} = await admin.from('app_feedback').select('admin_notes').eq('title',title).single();
       assert(!error,error?.message);
       assert.equal(data.admin_notes,'Presa in carico per il solo collaudo');
     }).toPass({timeout:12000});
     const restored = await feedbackPage(recipient);
-    await expect(restored.getByText(title,{exact:true})).toBeVisible();
+    const ownRow = restored.getByRole('heading',{name:title,exact:true}).locator('..');
+    await expect(ownRow).toContainText('IN_PROGRESS');
     const other = await feedbackPage(third);
     await expect(other.getByText(title,{exact:true})).toHaveCount(0);
+    const freshAdmin = await login(administrator);
+    await freshAdmin.getByTestId('card-comunicazioni').click();
+    await freshAdmin.getByTestId('nav-feedbackAdmin').filter({visible:true}).first().click();
+    await freshAdmin.getByText(title,{exact:true}).click();
+    await expect(freshAdmin.getByPlaceholder('Inserisci note tecniche o commenti sulla risoluzione...')).toHaveValue('Presa in carico per il solo collaudo');
+    const dir = process.env.FONDO04_SCREENSHOTS;
+    if (dir) {
+      await mkdir(dir,{recursive:true});
+      await freshAdmin.screenshot({path:join(dir,'feedback-presa-in-carico.png')});
+      await restored.screenshot({path:join(dir,'feedback-stato-segnalante.png')});
+    }
+    const ordinary = createClient(api, process.env.VITE_SUPABASE_ANON_KEY, {auth:{persistSession:false}});
+    const { error: signInError } = await ordinary.auth.signInWithPassword({email:recipient.email,password:recipient.password});
+    assert(!signInError,signInError?.message);
+    const privateColumn = await ordinary.from('app_feedback').select('admin_notes').eq('title',title);
+    assert.equal(privateColumn.error?.code,'42501');
+    const adminOnly = await ordinary.rpc('list_app_feedback_admin');
+    assert.equal(adminOnly.error?.code,'42501');
     console.log('Feedback staging: invio, presa in carico, nota, visibilità soltanto al segnalante e al ruolo amministratore', tag);
+    return;
+  }
+  async function markMenu(page) {
+    await page.getByTestId('app-ready').click();
+    await page.getByTestId('app-ready').locator('..').getByRole('button', { name: /^Notifiche(?:\s+\d+)?$/ }).click();
+  }
+  if (bulkOnly) {
+    await verifyBulk();
     return;
   }
   await sender.route(/\/rest\/v1\/(messages|notifications)(?:\?|$)/, route => {
@@ -123,7 +177,9 @@ export async function verifyOfficeCommunications({ browser, url, admin, api, adm
       await expect(titleField).toHaveValue(title,{timeout:1000});
       await expect(bodyField).toHaveValue('Solo destinatario sintetico',{timeout:1000});
     }).toPass({timeout:8000});
-    await expect(sender.getByText(recipient.email,{exact:true})).toBeVisible();
+    await chooseRecipient(sender);
+    await expect(titleField).toHaveValue(title);
+    await expect(bodyField).toHaveValue('Solo destinatario sintetico');
   };
   await enterMessage('Es: Aggiornamento CCNL', subject, 'Scrivi qui il corpo del messaggio...');
   async function send(table) {
@@ -160,10 +216,6 @@ export async function verifyOfficeCommunications({ browser, url, admin, api, adm
   await target.getByTestId('card-comunicazioni').click();
   await expect(target.getByText(subject,{exact:true})).toBeVisible();
   await target.getByText(subject,{exact:true}).locator('../../..').getByRole('button',{name:'Segna come letto'}).click();
-  const markMenu = async page => {
-    await page.getByTestId('app-ready').click();
-    await page.getByTestId('app-ready').locator('..').getByRole('button', { name: /^Notifiche(?:\s+\d+)?$/ }).click();
-  };
   await markMenu(target);
   const card = target.getByRole('heading',{name:notice}).locator('..');
   await expect(card).toBeVisible();
@@ -185,6 +237,26 @@ export async function verifyOfficeCommunications({ browser, url, admin, api, adm
     const result = await admin.from(table).select('user_id').eq(key,id);
     assert.deepEqual(result.data,[{user_id:recipient.id}]);
   }
+  await verifyBulk();
   console.log('Comunicazioni staging: invii individuali, altro utente escluso, letture persistenti e conservazione contatore dopo errore simulato', tag);
 
+  async function verifyBulk() {
+    const bulkTitles = ['Notifica cumulativa A ' + tag, 'Notifica cumulativa B ' + tag];
+    const bulk = await admin.from('notifications').insert(bulkTitles.map(title => ({
+      user_id:recipient.id, title, message:'Prova sintetica della lettura cumulativa', author_id:administrator.id,
+    }))).select('id');
+    assert(!bulk.error,bulk.error?.message);
+    const bulkPage = await login(recipient);
+    await markMenu(bulkPage);
+    for (const title of bulkTitles) await expect(bulkPage.getByRole('heading',{name:title})).toBeVisible();
+    await bulkPage.getByRole('button',{name:'Segna tutte come lette'}).click();
+    await expect(bulkPage.getByText('Non hai nuove notifiche.',{exact:true})).toBeVisible();
+    const bulkReads = await admin.from('notification_reads').select('notification_id').eq('user_id',recipient.id)
+      .in('notification_id',bulk.data.map(row => row.id));
+    assert.equal(bulkReads.data?.length,2);
+    const afterBulk = await login(recipient);
+    await markMenu(afterBulk);
+    for (const title of bulkTitles) await expect(afterBulk.getByRole('heading',{name:title})).toHaveCount(0);
+    console.log('Notifiche staging: lettura cumulativa di due notifiche, archivio e nuovo accesso verificati', tag);
+  }
 }

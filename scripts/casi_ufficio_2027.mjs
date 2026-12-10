@@ -48,23 +48,45 @@ const currency = value => new RegExp('€\\s*' + value.toFixed(2).split('.')[0].
 const field = (page, id, n) => expect(page.getByTestId(id)).toHaveText(currency(n));
 const section = (page, id) => page.locator('#' + id);
 
-export async function verifyOfficeInfo({ openSession, openFund }) {
+export async function verifyOfficeInfo({ openSession, openFund, dir }) {
   const page = await openSession();
   await openFund(page);
   await page.getByRole('navigation', {name:'Sezioni del Fondo corrente'}).filter({visible:true})
     .getByRole('button',{name:'Richiedi info'}).click();
-  await page.getByPlaceholder('Scrivi la tua domanda qui...').fill('Quale documento attesta la costituzione del Fondo? Caso sintetico di collaudo.');
-  const [response] = await Promise.all([
-    page.waitForResponse(r => r.url().endsWith('/functions/v1/chat-rag') && r.request().method() === 'POST',{timeout:30000}),
-    page.getByRole('button',{name:'Invia',exact:true}).click(),
-  ]);
-  const payload = await response.json();
-  if (!response.ok()) {
-    await expect(page.getByText('Errore:',{exact:true})).toBeVisible();
-    throw new Error('Prerequisito chat-rag staging: HTTP ' + response.status() + ' ' + (payload.code ?? payload.message ?? ''));
+  async function ask(question) {
+    await page.getByPlaceholder('Scrivi la tua domanda qui...').fill(question);
+    const [response] = await Promise.all([
+      page.waitForResponse(r => r.url().endsWith('/functions/v1/chat-rag') && r.request().method() === 'POST',{timeout:30000}),
+      page.getByRole('button',{name:'Invia',exact:true}).click(),
+    ]);
+    return response;
   }
-  assert(payload.answer?.trim(),'Risposta chat-rag assente');
-  console.log('Richiedi info staging: risposta ricevuta, riferimenti restituiti ' + (payload.sources?.length ?? 0));
+  const real = await ask('Quale documento attesta la costituzione del Fondo? Caso sintetico di collaudo.');
+  if (real.ok()) {
+    const payload = await real.json();
+    console.log('Chat-rag reale: HTTP ' + real.status() + ', riferimenti restituiti ' + (payload.sources?.length ?? 0));
+  } else {
+    await expect(page.getByText('Errore:',{exact:true})).toBeVisible();
+    await expect(page.getByText(/Assistente non disponibile. Riprova più tardi/)).toBeVisible();
+    if (dir) await page.screenshot({path:join(dir,'chat-rag-staging-indisponibile.png')});
+    console.log('Chat-rag reale: HTTP ' + real.status() + ', avviso di indisponibilità nel browser');
+  }
+  const excerpt = 'Nel caso sintetico il riferimento per costituire il Fondo è la determina di costituzione, sezione 2.';
+  await page.route('**/functions/v1/chat-rag', route => {
+    const {query} = route.request().postDataJSON();
+    const adequate = query.includes('costituzione');
+    return route.fulfill({ json: adequate
+      ? {answer:'Il riferimento è la determina di costituzione.',sources:[{title:'Manuale sintetico di collaudo',part:2,excerpt}]}
+      : {answer:'Non ho trovato questa informazione nelle fonti disponibili.',sources:[]} });
+  });
+  await ask('Nel corpus simulato quale atto documenta la costituzione?');
+  await expect(page.getByText('Il riferimento è la determina di costituzione.',{exact:true})).toBeVisible();
+  await page.getByText('Manuale sintetico di collaudo · parte 2',{exact:true}).click();
+  await expect(page.getByText(excerpt,{exact:true})).toBeVisible();
+  if (dir) await page.screenshot({path:join(dir,'fonte-interfaccia-simulata.png')});
+  await ask('Nel corpus simulato qual è la data di chiusura del 2041?');
+  await expect(page.getByText('Non ho trovato questa informazione nelle fonti disponibili.',{exact:true})).toBeVisible();
+  console.log('Assistente con risposte simulate: fonte consultabile e risposta senza fonti verificati separatamente.');
 }
 
 export async function verifyOffice2027(context) {

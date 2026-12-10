@@ -5,8 +5,15 @@ export interface Message {
     createdAt: Date;
 }
 
+export interface ChatSource {
+    title: string;
+    url?: string;
+    part?: number;
+    excerpt?: string;
+}
+
 export interface ChatResponse {
     answer: string;
-    sources?: { title: string; metadata: any }[];
+    sources?: ChatSource[];
     error?: string;
 }
