@@ -24,8 +24,7 @@ export function CompartmentOpening2027Section({ draft, onChange }: { draft: Fund
   const editRow = (id: string, patch: Partial<Art60OpeningCohort>) =>
     editPopulation(view.rows.map(row => row.id === id ? { ...row, ...patch } : row));
   const evidenceText = (key: 'actSource' | 'stockSource' | 'rosterSource', label: string) =>
-    <label>{label}<input className={input} aria-label={label} value={review[key] ?? ''} placeholder="Da acquisire"
-      onChange={event => edit({ [key]: event.target.value })} /></label>;
+    <DocumentReference2027 label={label} value={review[key]} onChange={value => edit({ [key]: value })} />;
   const amount = (key: 'actAmount' | 'included' | 'gross' | 'deductions', label: string) =>
     <label>{label}<MonetaryInput className={input} aria-label={label} value={review[key] ?? ''} acceptLocaleDecimal monetaryPath={path + key}
       placeholder="Da acquisire" onChange={event => edit({ [key]: event.target.value === '' ? undefined : Number(event.target.value) })} /></label>;
@@ -126,7 +125,7 @@ export function CompartmentOpening2027Section({ draft, onChange }: { draft: Fund
       <div className="grid gap-3 p-2 sm:grid-cols-2">
         <label>Nuova stabile netta (€)<MonetaryInput className={input} aria-label="Nuova stabile netta (€)" acceptLocaleDecimal monetaryPath={path + 'originalBase'}
           value={correctionAmount ?? ''} onChange={e => setCorrectionAmount(e.target.value === '' ? undefined : Number(e.target.value))} /></label>
-        <label>Atto della rettifica<input className={input} value={correctionAct} onChange={e => setCorrectionAct(e.target.value)} /></label>
+        <DocumentReference2027 label="Atto della rettifica" value={correctionAct} onChange={setCorrectionAct} />
         <label>Motivo della rettifica<input className={input} value={correctionReason} onChange={e => setCorrectionReason(e.target.value)} /></label>
         <button type="button" className={link} disabled={correctionAmount == null || correctionAmount === draft.stableAmount || !correctionAct.trim() || !correctionReason.trim()} onClick={correction}>Registra la rettifica</button>
       </div>
@@ -134,3 +133,4 @@ export function CompartmentOpening2027Section({ draft, onChange }: { draft: Fund
     </details>}
   </details>;
 }
+import { DocumentReference2027 } from './DocumentReference2027';

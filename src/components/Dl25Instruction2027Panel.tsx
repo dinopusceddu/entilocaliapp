@@ -1,3 +1,4 @@
+import { DocumentReference2027 } from './DocumentReference2027';
 import { useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope, type FundData } from '../domain';
@@ -54,7 +55,7 @@ export function Dl25Instruction2027Panel({ read2026, legacyQualified }: {
     } });
 
   const text = (label: string, value: string | undefined, edit: (value: string) => void) =>
-    <label>{label}<input className={input} placeholder="Da acquisire" value={value ?? ''} onChange={event => edit(event.target.value)} /></label>;
+    <DocumentReference2027 label={label} value={value} onChange={edit} />;
   const amount = (label: string, value: number | undefined, control: string, edit: (value?: number) => void) =>
     <label>{label}<MonetaryInput className={input} acceptLocaleDecimal monetaryPath={control} placeholder="Da acquisire" value={value ?? ''}
       onChange={event => edit(event.target.value === '' ? undefined : Number(event.target.value))} /></label>;

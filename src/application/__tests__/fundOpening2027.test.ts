@@ -37,7 +37,7 @@ describe('Apertura documentale del Fondo 2027', () => {
   });
 
   it('conserva il riscontro senza estremi e mantiene aperte le condizioni del revisore', () => {
-    const saved = AnnualDataSchema.parse({ annoRiferimento: 2027, aperturaFondo2027: {
+    const saved = AnnualDataSchema.parse({ ...createEmptyFundData(2027).annualData, aperturaFondo2027: {
       stableAmount: 0, actsVerified: true, area: 'employees', outcome: 'favorable',
     } });
     expect(saved.aperturaFondo2027?.actsVerified).toBe(true);
