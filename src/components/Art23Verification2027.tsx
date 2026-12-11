@@ -1,3 +1,4 @@
+import { fund2027Surface } from './fund2027Appearance';
 import { useEffect, useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope } from '../domain';
@@ -36,7 +37,7 @@ export function Art23Verification2027({ snapshotKey }: { snapshotKey: string }) 
     }
   }
   const changedRow = review?.rows.find(row => row.id === origin?.component);
-  return <details id="verifica-art23-2027" className="scroll-mt-36 rounded-2xl border bg-white p-5 text-slate-900">
+  return <details id="verifica-art23-2027" className={fund2027Surface}>
     <summary className="cursor-pointer text-lg font-semibold">Verifica complessiva del limite al trattamento accessorio</summary>
     <div className="mt-4 space-y-4">
       <div role="status" data-testid="art23-2027-verdict" className={`rounded-lg border p-4 ${view.isOverLimit ? 'border-red-300 bg-red-50' : view.ready ? 'border-emerald-300 bg-emerald-50' : 'border-amber-300 bg-amber-50'}`}>

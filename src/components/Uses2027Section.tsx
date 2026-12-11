@@ -1,3 +1,4 @@
+import { fund2027Surface, fund2027Panel } from './fund2027Appearance';
 import { useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope, type FundData } from '../domain';
@@ -105,14 +106,14 @@ export function Uses2027Section() {
       <button type="button" className={link} onClick={() => editFixed(kind, { cohorts: cohorts.filter(item => item.id !== row.id) })}>Rimuovi gruppo</button>
     </fieldset>;
   }
-  return <section id="disponibilita-contrattazione-2027" className="space-y-4 rounded-2xl border bg-white p-5 text-slate-900">
+  return <section id="disponibilita-contrattazione-2027" className={"space-y-4 " + fund2027Surface}>
     <h3 className="text-xl font-bold">Risorse disponibili per la contrattazione 2027</h3>
     <div className="flex flex-wrap gap-3">
       {local('prospetto-utilizzo-2027', 'Apri il prospetto di utilizzo 2027')}
       <button type="button" className={link} onClick={() => openFund('prospetto-costituzione-2027')}>Torna al prospetto di costituzione</button>
       <button type="button" className={link} onClick={() => openFund('verifica-art23-2027')}>Apri la verifica complessiva del limite</button>
     </div>
-    <div id="riepilogo-disponibilita-2027" tabIndex={-1} className="grid gap-2 rounded bg-slate-50 p-3 sm:grid-cols-2" aria-live="polite">
+    <div id="riepilogo-disponibilita-2027" tabIndex={-1} className={"grid gap-2 sm:grid-cols-2 " + fund2027Panel} aria-live="polite">
       <strong className="sm:col-span-2" data-testid="uses-status">{view.issues.length ? 'Disponibilità in simulazione · riscontri da completare' : 'Disponibilità documentata'}</strong>
       <p>Fondo dopo le decurtazioni <strong data-testid="uses-fund-total">{money(view.total)}</strong> · {view.constituted ? 'Fondo costituito' : 'Costituzione in bozza'}</p>
       <p>Composizione netta · stabile {money(view.stable)} · variabile {money(view.variable)}</p>
@@ -122,7 +123,7 @@ export function Uses2027Section() {
       <p>Totale disponibile per gli utilizzi <strong data-testid="uses-available">{money(view.available)}</strong></p>
       <p>Disponibilità con destinazione vincolata <strong data-testid="uses-restricted">{money(view.restricted)}</strong></p>
       <p>Residuo da ripartire <strong data-testid="uses-free">{money(view.free)}</strong></p>
-      <p className="sm:col-span-2">Residuo da ripartire per provenienza · stabile {money(view.stableFree)} · variabile {money(view.variableFree)} · residui pregressi {money(view.residueFree)}.</p>
+      <p className="sm:col-span-2">Composizione del residuo da ripartire · stabile {money(view.stableFree)} · variabile {money(view.variableFree)} · residui pregressi {money(view.residueFree)}.</p>
       {!!view.stableGap && <p className="font-semibold text-red-800 sm:col-span-2" data-testid="uses-stable-gap">Oneri fissi scoperti sulla stabile {money(view.stableGap)}. Verifica gli oneri e la composizione del Fondo.</p>}
     </div>
     {view.issues.length > 0 && <ul className="list-disc space-y-1 pl-5 text-sm text-amber-900">
@@ -168,7 +169,7 @@ export function Uses2027Section() {
             </label>}
           </div>
           {kind === 'allowance' && <>
-            <div className="grid gap-2 rounded bg-slate-50 p-3 sm:grid-cols-2" data-testid="uses-allowance-summary">
+            <div className={"grid gap-2 sm:grid-cols-2 " + fund2027Panel} data-testid="uses-allowance-summary">
               <p className="sm:col-span-2">La quota residua a carico del Fondo usa la colonna 4 della tabella C del CCNL 23 febbraio 2026. L’incremento di luglio si calcola per le spettanze 2027. {' '}
                 <button type="button" className={link} onClick={() => openFund('conglobamento-apertura-2027')}>Consulta lo scorporo già recepito nel 2026</button></p>
               <p>Gennaio–giugno <strong data-testid="allowance-first">{money(cohorts.length ? view.allowance.first : undefined)}</strong></p>

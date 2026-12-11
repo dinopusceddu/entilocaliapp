@@ -1,3 +1,4 @@
+import { fund2027Surface, fund2027Panel } from './fund2027Appearance';
 import { DocumentReference2027 } from './DocumentReference2027';
 import { useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
@@ -68,7 +69,7 @@ export function Stable2027Section({ read2026 }: { read2026: () => Promise<FundDa
   const act = (label: string, value: string | undefined, change: (value: string) => void) =>
     <label>{label}<input className={field} value={value ?? ''} placeholder="Da acquisire" onChange={event => change(event.target.value)} /></label>;
 
-  return <details id="risorse-stabili-2027" className="scroll-mt-36 rounded-2xl border bg-white p-5 text-slate-900">
+  return <details id="risorse-stabili-2027" className={fund2027Surface}>
     <summary className="cursor-pointer text-lg font-semibold">Risorse stabili 2027</summary>
     <div className="mt-4 space-y-4">
       <section className="space-y-2 rounded border p-3">
@@ -112,7 +113,7 @@ export function Stable2027Section({ read2026 }: { read2026: () => Promise<FundDa
           {info.assimilated && act('Riscontro dell’assimilazione ad ASP', info.assimilationSource, assimilationSource => edit({ assimilationSource,
             rows: { ...info.rows, a: { ...info.rows?.a, confirmed: false } } }))}
         </div>
-        <div id="totale-stabile-2027" tabIndex={-1} className="scroll-mt-36 space-y-2 rounded bg-slate-50 p-3" aria-live="polite">
+        <div id="totale-stabile-2027" tabIndex={-1} className={"scroll-mt-36 " + fund2027Panel} aria-live="polite">
           <p>Nuove quote stabili documentate <strong data-testid="stable-2027-additions">{money(newTotal)}</strong>
             {' · '}quota rilevante <strong data-testid="stable-2027-new-subject">{money(newSubject)}</strong></p>
           <p>{definitive ? 'Totale stabile risultante' : 'Totale stabile provvisorio con le quote disponibili'}{' '}

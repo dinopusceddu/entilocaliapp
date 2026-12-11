@@ -74,7 +74,7 @@ export function FundOpening2027Card({ draft, disabled, onChange, readPrevious, c
   const confirmed = draft.confirmed && !missing.length;
   return <Card title={<span className="flex flex-wrap gap-x-4 gap-y-1">
     <span>Parte stabile certificata 2026</span>
-    <span className="text-sm text-slate-700" data-testid="opening-2027-summary">
+    <span className="text-sm text-[#5f5252]" data-testid="opening-2027-summary" aria-live="polite">
       {draft.stableAmount == null ? 'Importo da inserire' : formatCurrency(draft.stableAmount) + (confirmed ? ' · Confermata' : ' · In bozza')}
     </span>
   </span>}>
@@ -124,8 +124,6 @@ export function FundOpening2027Card({ draft, disabled, onChange, readPrevious, c
           {money('fundTotal', 'Totale del Fondo costituito (€)')}{textField('fundNotes', 'Rilievi su costituzione e parte variabile')}
           {money('limitAmount', 'Trattamento accessorio soggetto a verifica (€)')}{textField('limitNotes', 'Rilievi sul prospetto del limite')}
         </div></details>
-        <p aria-live="polite"><strong>{draft.confirmed && !missing.length ? 'Parte stabile confermata' : 'Apertura in bozza'}</strong>
-          {' · '}{draft.stableAmount == null ? 'Importo da acquisire' : formatCurrency(draft.stableAmount)}</p>
         {missing.length > 0 && <div>Da acquisire o verificare<ul className="list-disc pl-5">{missing.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
         <button type="button" className="rounded bg-red-700 text-white px-3 py-2 disabled:opacity-50" disabled={!!missing.length || !!moneyErrors.length || draft.confirmed}
           onClick={() => onChange({ ...draft, confirmed: true })}>Conferma la parte stabile</button>

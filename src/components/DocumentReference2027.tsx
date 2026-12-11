@@ -16,10 +16,10 @@ export function DocumentReference2027({ label, value, onChange, children }: {
     const formatted = parts.flatMap((part, i) => part ? [fields[i] + ': ' + part] : []);
     onChange(formatted.length ? text + separator + formatted.join('\n') : text);
   }
-  return <details className="rounded border border-slate-200 p-3">
+  return <details className="group rounded border border-[#f3e7e8] p-3">
     <summary className="cursor-pointer font-semibold">
       Aggiungi riferimento documentale (facoltativo) · {label}
-      {value?.trim() && <span className="ml-1 block whitespace-pre-line break-words text-sm font-normal text-slate-700">
+      {value?.trim() && <span className="ml-1 block whitespace-pre-line break-words text-sm font-normal text-[#5f5252] group-open:hidden">
         {[reference.trim(), ...values.flatMap((part, i) => part ? [fields[i] + ' ' + part] : [])].filter(Boolean).join(' · ')}
       </span>}
     </summary>

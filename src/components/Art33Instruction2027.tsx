@@ -1,3 +1,4 @@
+import { fund2027Surface } from './fund2027Appearance';
 import { DocumentReference2027 } from './DocumentReference2027';
 import { useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
@@ -60,7 +61,7 @@ export function Art33Instruction2027({ normative }: { normative: NormativeData }
     value != null && hasDetail && Math.abs(value - analytic) > 0.000001 ? fte.format(value - analytic) : undefined;
   const diff2018 = difference(annual.manualDipendentiEquivalenti2018, analytic2018.totalFte, !!annual.personale2018PerArt23?.length && !analytic2018.issues.length);
   const diffCurrent = difference(manualCurrent, analyticCurrent.totalFte, !!annual.personaleAnnoRifPerArt23?.length && !analyticCurrent.issues.length);
-  return <details id="istruttoria-art33-2027" className="scroll-mt-36 rounded-2xl border bg-white p-5 text-slate-900">
+  return <details id="istruttoria-art33-2027" className={fund2027Surface}>
     <summary className="cursor-pointer text-lg font-semibold">Adeguamento del limite per variazione del personale</summary>
     <fieldset disabled={closed || saving} className="mt-4 space-y-4">
       <legend className="sr-only">Istruttoria art. 33 per il 2027</legend>

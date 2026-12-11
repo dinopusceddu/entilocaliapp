@@ -13,6 +13,7 @@ import { formatCurrency } from '../utils/formatters';
 import { focusArt23Source, trackArt23Correction } from './art23Navigation';
 import { MonetaryInput } from './shared/MonetaryInput';
 import { DocumentReference2027 } from './DocumentReference2027';
+import { fund2027Panel, fund2027Surface } from './fund2027Appearance';
 
 const input = 'mt-1 block w-full rounded border p-2 text-sm text-slate-900 bg-white';
 const link = 'font-semibold text-sm text-red-800 underline';
@@ -43,11 +44,10 @@ export function Constitution2027Sections() {
   const constituted = isDocumentedConstitution(annual, ledger);
   const adopted = isAdoptedConstitution(annual);
   const difference = !provisional && total != null && data.enactedTotal != null ? sum(total, -data.enactedTotal) : undefined;
-  const comparison = data.enactedTotal == null ? 'Il totale netto dell’atto è da acquisire.'
-    : difference == null ? 'Completa il calcolo per confrontarlo con il totale dell’atto.'
-    : difference === 0 ? 'Il Fondo calcolato coincide con il totale indicato nella determina.'
-    : difference > 0 ? 'Il Fondo calcolato supera di ' + money(difference) + ' il totale indicato nella determina.'
-    : 'Il Fondo calcolato è inferiore di ' + money(-difference) + ' al totale indicato nella determina.';
+  const comparison = data.enactedTotal == null ? 'Inserisci il totale della determina per calcolare lo scarto.'
+    : difference == null ? 'Completa le voci in istruttoria per confrontare il Fondo con la determina.'
+    : difference === 0 ? 'Importi coincidenti'
+    : difference > 0 ? 'Fondo superiore alla determina' : 'Fondo inferiore alla determina';
   const calculation = state.calculationResult?.compliance.art23c2;
   const verifyingReduction = ledger?.entries.every(row => row.status === 'VALID' || !affectsArt23(row) || row.id.startsWith('ART37_CUT:'));
   const relevantMargin = calculation && (verdict.ready || calculation.review2027?.limitReady && verifyingReduction)
@@ -126,7 +126,7 @@ export function Constitution2027Sections() {
   }
   const legacyRows = report.rows.filter(row => row.id.startsWith('LEGACY_FAD_RESOURCE:') && row.component === 'VARIABLE' && !!row.amount && row.id !== savingsId);
   return <>
-    <details id="variabili-decurtazioni-2027" className="scroll-mt-36 rounded-2xl border bg-white p-5 text-slate-900">
+    <details id="variabili-decurtazioni-2027" className={fund2027Surface}>
       <summary className="cursor-pointer text-lg font-semibold">Risorse variabili e decurtazioni</summary>
       <div className="mt-4 space-y-3">
         {!active ? <div className="space-y-2">
@@ -226,40 +226,62 @@ export function Constitution2027Sections() {
         </fieldset>}
       </div>
     </details>
-    <details id="prospetto-costituzione-2027" className="scroll-mt-36 rounded-2xl border bg-white p-5 text-slate-900">
+    <details id="prospetto-costituzione-2027" className={fund2027Surface}>
       <summary className="cursor-pointer text-lg font-semibold">Prospetto di costituzione 2027</summary>
       <div className="mt-4 space-y-3">
-        {sourceButton('Apri risorse variabili e decurtazioni', 'variabili-decurtazioni-2027')}
-        {' '}<button type="button" className={btn} onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'distribuzioneRisorse')}>Calcola le risorse disponibili per la contrattazione</button>
-        {!active && <p>Avvia l’istruttoria delle risorse variabili per ricostruire il prospetto.</p>}
+        {!active && <>{sourceButton('Apri risorse variabili e decurtazioni', 'variabili-decurtazioni-2027')}
+          <p>Avvia l’istruttoria delle risorse variabili per ricostruire il prospetto.</p></>}
         {!active && opening?.stableAmount != null && <p>Base 2026 riportata per la simulazione · <strong>{money(opening.stableAmount)}</strong>. Completa le risorse e le decurtazioni per il totale 2027.</p>}
-        {active && <><div className="grid gap-2 rounded bg-slate-50 p-3 sm:grid-cols-2" aria-live="polite">
-          <h3 className="font-bold sm:col-span-2" data-testid="constitution-status">{constituted ? 'Fondo costituito' : provisional ? 'Costituzione in bozza · totale provvisorio' : 'Prospetto completo · atto di costituzione da acquisire o verificare'}</h3>
-          <p>Parte stabile prima delle riduzioni <strong>{money(stable)}</strong></p>
-          <p>Risorse variabili prima delle riduzioni <strong data-testid="constitution-variable">{money(variable)}</strong></p>
-          <p>Totale prima delle decurtazioni <strong data-testid="constitution-gross">{money(expenses)}</strong></p>
-          <p>Decurtazioni applicate <strong data-testid="constitution-cut">{money(reductionAmount)}</strong></p>
-          <p>Fondo dopo le decurtazioni <strong data-testid="constitution-total">{money(total ?? verifiedEconomicTotal)}</strong>{provisional ? ' · subtotale verificato' : ''}</p>
-          {provisional && draftTotal != null && <p>Simulazione con gli importi disponibili <strong>{money(draftTotal)}</strong></p>}
-          <p>Fondo dipendenti soggetto al limite <strong data-testid="constitution-subject">{money(knownSubject)}</strong>{subjectPending ? ' · subtotale verificato' : ''}</p>
-          <p data-testid="constitution-limit">Verifica complessiva · {verdict.outcome}{verdict.ready ? ' · ' + (verdict.isOverLimit ? 'Eccedenza ' : 'Margine ') + verdict.formattedGap : ''}.</p>
-          <p>{sourceButton('Apri la verifica complessiva', 'verifica-art23-2027')}</p>
-        </div>
-        <section className={block} aria-label="Confronto con la determina" data-testid="constitution-comparison">
-          <h3 className="font-semibold">Confronto con la determina</h3>
-          <p aria-live="polite"><strong>{comparison}</strong></p>
-          <dl className="grid gap-2 sm:grid-cols-3">
-            <div><dt>Fondo dopo le decurtazioni</dt><dd>{money(provisional ? undefined : total)}</dd></div>
-            <div><dt>Totale dell’atto</dt><dd>{money(data.enactedTotal)}</dd></div>
-            <div><dt>Differenza</dt><dd>{money(difference == null ? undefined : Math.abs(difference))}</dd></div>
+        {active && <>
+        <section className={fund2027Panel} aria-label="Confronto con la determina" data-testid="constitution-comparison">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-lg font-semibold">Confronto con la determina</h3>
+            <p className="text-sm text-[#5f5252]" data-testid="constitution-status">
+              {constituted ? 'Fondo costituito' : provisional ? 'Costituzione in bozza' : adopted ? 'Atto adottato · da riconciliare' : 'Atto in preparazione o da acquisire'}
+            </p>
+          </div>
+          <dl className="grid gap-3 md:grid-cols-3" aria-live="polite">
+            <div className="rounded border border-[#f3e7e8] bg-white p-3">
+              <dt className="text-sm">{provisional ? 'Subtotale verificato del Fondo' : 'Fondo calcolato dopo le decurtazioni'}</dt>
+              <dd className="text-xl font-semibold tabular-nums" data-testid="constitution-total">{money(total ?? verifiedEconomicTotal)}</dd>
+            </div>
+            <div className="rounded border border-[#f3e7e8] bg-white p-3">
+              <dt className="text-sm">Totale netto della determina</dt>
+              <dd className="text-xl font-semibold tabular-nums">{money(data.enactedTotal)}</dd>
+            </div>
+            <div className="rounded border border-[#f3e7e8] bg-white p-3">
+              <dt className="text-sm">Scostamento</dt>
+              <dd className="text-xl font-semibold tabular-nums">{difference == null ? 'Da calcolare' : money(Math.abs(difference))}</dd>
+              <dd className="text-sm text-[#5f5252]">{comparison}</dd>
+            </div>
           </dl>
+          {provisional && draftTotal != null && draftTotal !== (total ?? verifiedEconomicTotal) &&
+            <p>Simulazione con gli importi disponibili <strong>{money(draftTotal)}</strong></p>}
           <div className="flex flex-wrap gap-4">
             {sourceButton('Rivedi le risorse variabili', 'variabili-decurtazioni-2027')}
             {sourceButton('Controlla i dati dell’atto', 'atto-costituzione-2027')}
           </div>
         </section>
-        {provisional && verdict.ready && <p>Il confronto del limite è determinabile. Il totale del Fondo resta provvisorio per le voci escluse ancora da documentare.</p>}
-        {verdict.isOverLimit && <p>Riesamina le risorse rilevanti e i loro atti nella verifica complessiva. Registra eventuali riduzioni effettive nella scheda di origine.</p>}
+        <details className={block}>
+          <summary className="cursor-pointer font-semibold">Come si forma il totale del Fondo</summary>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <div><dt>Parte stabile prima delle riduzioni</dt><dd className="font-semibold">{money(stable)}</dd></div>
+            <div><dt>Risorse variabili prima delle riduzioni</dt><dd className="font-semibold" data-testid="constitution-variable">{money(variable)}</dd></div>
+            <div><dt>Totale prima delle decurtazioni</dt><dd className="font-semibold" data-testid="constitution-gross">{money(expenses)}</dd></div>
+            <div><dt>Decurtazioni applicate</dt><dd className="font-semibold" data-testid="constitution-cut">{money(reductionAmount)}</dd></div>
+          </dl>
+        </details>
+        <section className={fund2027Panel} aria-label="Limite e contrattazione">
+          <h3 className="font-semibold">Limite e contrattazione</h3>
+          <p>Fondo dipendenti soggetto al limite <strong data-testid="constitution-subject">{money(knownSubject)}</strong>{subjectPending ? ' · subtotale verificato' : ''}</p>
+          <p data-testid="constitution-limit">{verdict.outcome}{verdict.ready ? ' · ' + (verdict.isOverLimit ? 'Eccedenza ' : 'Margine sul limite ') + verdict.formattedGap : ''}.</p>
+          {provisional && verdict.ready && <p>Il limite è verificabile con le quote rilevanti. Completare le voci escluse per il totale del Fondo.</p>}
+          {verdict.isOverLimit && <p>Riesamina le quote rilevanti nella verifica complessiva e registra le eventuali riduzioni nella scheda di origine.</p>}
+          <div className="flex flex-wrap items-center gap-4">
+            {sourceButton('Apri la verifica complessiva', 'verifica-art23-2027')}
+            <button type="button" className={link} onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'distribuzioneRisorse')}>Calcola le risorse disponibili per la contrattazione</button>
+          </div>
+        </section>
         {scorporo && <p data-testid="constitution-art60-opening">Scorporo 2026 · {scorporo.status} · riduzione da atto {money(scorporo.act)} · ulteriore decurtazione 2027 {money(scorporo.additional)}. {scorporo.evidence?.actSource} {sourceButton('Consulta il raccordo e i riscontri', 'conglobamento-apertura-2027')}</p>}
         {(opening?.conditions || opening?.missingEvidence) && <p>Base 2026 · {opening.conditions} {opening.missingEvidence} {sourceButton('Consulta gli atti 2026', 'apertura-stabile-2026')}</p>}
         {(opening?.fundNotes || history?.adjustedNotes) && <details className={block}>
@@ -277,7 +299,7 @@ export function Constitution2027Sections() {
                 <td className="p-2"><strong>{row.description}</strong><div>{row.normativeRef}</div>
                   <div>{ref?.act || ref?.source} {row.reason}</div></td>
                 <td className="p-2">{row.competenceYear}{row.id === savingsId && row.originYear != null ? ' da ' + row.originYear : ''}</td>
-                <td className="p-2">{money(row.signedAmount)}{row.status !== 'VALID' && row.amount != null ? ' · in bozza ' + money(row.amount) : ''}</td>
+                <td className="p-2">{money(row.signedAmount)}{row.status !== 'VALID' && row.amount != null ? ' · in bozza' : ''}</td>
                 <td className="p-2">{row.art23Treatment === 'SUBJECT' ? 'Rilevante' : row.art23Treatment === 'EXCLUDED' ? 'Esclusa' : 'Da qualificare'}</td>
                 <td className="p-2">{route(row.id, row.component, row.operation) === 'eq-riduzione'
                   ? <button type="button" className={link} onClick={() => {
@@ -288,9 +310,10 @@ export function Constitution2027Sections() {
             })}</tbody>
           </table>
         </div>
-        <section id="atto-costituzione-2027" tabIndex={-1} className="scroll-mt-36">
+        <details id="atto-costituzione-2027" className={'scroll-mt-36 ' + block}>
+        <summary className="cursor-pointer font-semibold">Modifica i dati della determina</summary>
         <fieldset className="grid gap-2 sm:grid-cols-2" disabled={!editable}>
-          <legend className="font-semibold">Atto di costituzione 2027</legend>
+          <legend className="sr-only">Atto di costituzione 2027</legend>
           <label>Stato dell’atto<select className={input} value={adopted ? 'adopted' : 'draft'}
             onChange={event => update({ adoption: event.target.value === 'adopted' ? 'adopted' : 'draft' })}>
             <option value="draft">Da acquisire o in preparazione</option><option value="adopted">Adottato</option>
@@ -300,7 +323,7 @@ export function Constitution2027Sections() {
           {amount('Totale netto indicato nell’atto', data.enactedTotal, path + 'enactedTotal', enactedTotal => update({ enactedTotal }))}
           <button type="button" className={btn} onClick={save}>Salva prospetto di costituzione</button>
         </fieldset>
-        </section>
+        </details>
         {notice && <p role="status">{notice}</p>}</>}
       </div>
     </details>

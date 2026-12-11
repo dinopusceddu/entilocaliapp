@@ -1,3 +1,4 @@
+import { fund2027Surface } from './fund2027Appearance';
 import { DocumentReference2027 } from './DocumentReference2027';
 import { MonetaryInput } from './shared/MonetaryInput';
 import { historical2016Components, readHistorical2016, type Historical2016Evidence, type Historical2016Treatment } from '../domain/historical2016';
@@ -37,7 +38,7 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
   const note = (label: string, value: string | undefined, onChange: (value: string) => void) =>
     <label>{label}<textarea className={fieldClass} value={value ?? ''} placeholder="Da acquisire"
       onChange={event => onChange(event.target.value)} /></label>;
-  return <details id="quadro-storico-2016" className="scroll-mt-36 rounded-2xl border bg-white p-5 text-slate-900">
+  return <details id="quadro-storico-2016" className={fund2027Surface}>
     <summary className="cursor-pointer text-lg font-semibold">Quadro storico 2016</summary>
     <fieldset disabled={disabled} className="mt-4 space-y-4">
       <legend className="sr-only">Dati storici del trattamento accessorio</legend>

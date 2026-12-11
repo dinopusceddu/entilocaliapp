@@ -1,3 +1,4 @@
+import { fund2027Surface, fund2027Panel } from './fund2027Appearance';
 import { useMemo } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope, type NormativeData } from '../domain';
@@ -38,7 +39,7 @@ export function Current2027EvidenceFields({ id }: { id: Current2027Component }) 
   const currencyInput = (label: string, value: number | undefined, path: string, change: (value?: number) => void) =>
     <label>{label}<MonetaryInput acceptLocaleDecimal className={input} value={value ?? ''} monetaryPath={path}
       placeholder="Da acquisire" onChange={event => change(event.target.value === '' ? undefined : Number(event.target.value))} /></label>;
-  return <section id={'risorse2027-' + id} className="scroll-mt-36 rounded border bg-white p-3 text-slate-900" tabIndex={-1}>
+  return <section id={'risorse2027-' + id} className={fund2027Surface} tabIndex={-1}>
     <details open={id === 'straordinario'}>
       <summary className="cursor-pointer font-semibold">{id === 'straordinario' ? 'Stanziamento per straordinario 2027' : 'Atto e trattamento 2027 · ' + current2027Labels[id]}</summary>
       <fieldset disabled={state.fundData.metadata?.snapshotStatus !== 'OPEN'} className="mt-3 space-y-3">
@@ -118,7 +119,7 @@ export function Current2027Section({ normative }: { normative: NormativeData }) 
     section?.focus();
     section?.scrollIntoView({ block: 'start' });
   }
-  return <details id="quadro-risorse-2027" open className="scroll-mt-36 rounded-2xl border bg-white p-5 text-slate-900">
+  return <details id="quadro-risorse-2027" open className={fund2027Surface}>
     <summary className="cursor-pointer text-lg font-semibold">Quadro delle risorse 2027 ai fini del limite</summary>
     <div className="mt-3 space-y-3">
       <label className="block max-w-sm">Dirigenza in servizio nel 2027
@@ -154,8 +155,11 @@ export function Current2027Section({ normative }: { normative: NormativeData }) 
         </table>
       </div>
       <p>La quota ordinaria dello straordinario è esposta sulla propria riga. Il motore la scorpora dal Fondo dipendenti prima di sommare le componenti.</p>
-      <p>Quote rilevanti disponibili, incluse le proposte <strong data-testid="current-2027-known">{subtotal(known)}</strong></p>
-      <p>Subtotale delle quote rilevanti documentate <strong data-testid="current-2027-documented">{subtotal(documented)}</strong></p>
+      <div className={fund2027Panel}>
+        <p>Quote rilevanti documentate <strong data-testid="current-2027-documented">{subtotal(documented)}</strong></p>
+        {known.some(row => !row.documented) &&
+          <p>Quote rilevanti incluse le proposte <strong data-testid="current-2027-known">{subtotal(known)}</strong></p>}
+      </div>
     </div>
   </details>;
 }
