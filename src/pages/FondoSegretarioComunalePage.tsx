@@ -13,6 +13,7 @@ import { formatNumber } from '../utils/formatters.ts';
 
 import { formatCurrency } from '../utils/formatters.ts';
 import FinancialMath from '../utils/financialMath';
+import { mapLegacyTipologiaEnteToArt33EntityType } from '../logic/shared/art33ApplicationPolicy';
 
 const positionDescription = "A seguito del conglobamento di cui al comma 5, con decorrenza dal 31.12.2009, i valori complessivi annui lordi, per tredici mensilità, della retribuzione di posizione dei segretari comunali e provinciali, di cui all’art. 3 del CCNL del 16 maggio 2001 per il biennio economico 2000-2001, sono così determinati.";
 
@@ -77,7 +78,12 @@ export const FondoSegretarioComunalePage: React.FC = () => {
   const share = data.fin_percentualeCoperturaPostoSegretario;
   const positionShare = position != null && share != null && share > 0 && share < 100
     ? FinancialMath.multiplyExact(position, share / 100) : undefined;
-  const compact = (value: number) => value.toLocaleString('it-IT', { maximumFractionDigits: 2 });
+  const compact = (value: number) => {
+    const [integer, decimal] = value.toLocaleString('it-IT', { maximumFractionDigits: 2, useGrouping: false }).split(',');
+    return integer.replace(/\B(?=(\d{3})+$)/g, '.') + (decimal ? ',' + decimal : '');
+  };
+  const entityType = state.fundData.annualData.entityClassification?.entityType ??
+    mapLegacyTipologiaEnteToArt33EntityType(state.fundData.annualData.tipologiaEnte);
   const itemsRilevantiPerLimite: (keyof FondoSegretarioComunaleData)[] = [
     'st_art3c6_CCNL2011_retribuzionePosizione',
     'st_art60c1_CCNL2024_retribuzionePosizioneClassi',
@@ -142,7 +148,7 @@ export const FondoSegretarioComunalePage: React.FC = () => {
           description={state.currentYear === 2027 ? 'Retribuzione di posizione prima del riparto' : positionDescription}
           riferimentoNormativo={norme.ccnl_seg_01032011_art3c6 as string}
           inputInfo={convenzione ? position != null && share != null && positionShare != null
-            ? `€${compact(position)} complessivi · ${compact(share)}% · €${compact(positionShare)} a carico ${state.fundData.annualData.tipologiaEnte === TipologiaEnte.COMUNE ? 'del Comune' : 'dell’ente'}`
+            ? `€${compact(position)} complessivi · ${compact(share)}% · €${compact(positionShare)} a carico ${entityType === 'COMUNE' ? 'del Comune' : 'dell’ente'}`
             : 'Inserisci la posizione complessiva e la percentuale a carico dell’ente per vedere la quota.' : undefined}
           value={position} onChange={handleChange} disabled={isClosed} />
         {state.currentYear === 2027 && <details className="my-2 text-sm text-slate-700">
