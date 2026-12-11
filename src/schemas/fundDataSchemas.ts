@@ -291,8 +291,9 @@ export const AnnualDataSchema = z.object({
     })).optional(),
   }).optional(),
   costituzione2027: z.object({
-    resources: z.array(VariableEvidence2027Schema.extend({ id: z.string().min(1), amount: MonetarySchema })).optional(),
-    existing: z.record(z.string(), VariableEvidence2027Schema).optional(),
+    resources: z.array(VariableEvidence2027Schema.extend({ id: z.string().min(1), amount: MonetarySchema,
+      amountStatus: z.enum(['estimated', 'allocated']).optional() })).optional(),
+    existing: z.record(z.string(), VariableEvidence2027Schema.extend({ amountStatus: z.enum(['estimated', 'allocated']).optional() })).optional(),
     split2018: Split2027Schema.optional(),
     split2021: Split2027Schema.optional(),
     reductions: z.array(z.object({
@@ -300,6 +301,7 @@ export const AnnualDataSchema = z.object({
       title: z.string().optional(), act: z.string().optional(), reason: z.string().optional(), confirmed: z.boolean().optional(),
     })).optional(),
     perimeterAct: z.string().optional(), constitutiveAct: z.string().optional(), enactedTotal: MonetarySchema,
+    adoption: z.enum(['draft', 'adopted']).optional(),
   }).optional(),
   risorseStabili2027: z.object({
     baseSubject: MonetarySchema, baseSource: z.string().optional(), census: z.number().optional(), censusSource: z.string().optional(),
@@ -350,7 +352,7 @@ export const AnnualDataSchema = z.object({
     review: z.string().optional(), area: z.enum(['employees', 'management']).optional(),
     outcome: z.enum(['favorable', 'conditional', 'unfavorable', 'other']).optional(),
     conditions: z.string().optional(), missingEvidence: z.string().optional(),
-    fundNotes: z.string().optional(), limitNotes: z.string().optional(), confirmed: z.boolean().optional(),
+    fundNotes: z.string().optional(), limitNotes: z.string().optional(), confirmed: z.boolean().optional(), actsVerified: z.boolean().optional(),
   }).optional(),
   ccnlRecovery: z.object({
     instructions: z.array(CcnlRecoveryInstructionSchema).optional(),

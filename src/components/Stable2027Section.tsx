@@ -1,3 +1,4 @@
+import { DocumentReference2027 } from './DocumentReference2027';
 import { useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import type { FundLedgerEntry } from '../domain';
@@ -87,7 +88,7 @@ export function Stable2027Section({ read2026 }: { read2026: () => Promise<FundDa
         <legend className="sr-only">Istruttoria risorse stabili 2027</legend>
         <div className="grid gap-3 md:grid-cols-2">
           {amount('Quota rilevante della base 2026 prima dei computi figurativi (€)', info.baseSubject, root + 'baseSubject', baseSubject => edit({ baseSubject }))}
-          {act('Fonte del perimetro della base 2026', info.baseSource, baseSource => edit({ baseSource }))}
+          <DocumentReference2027 label="Fonte del perimetro della base 2026" value={info.baseSource} onChange={baseSource => edit({ baseSource })} />
           <p>Computo figurativo per conglobamento art. 60 <strong>{money(opening.compartment60
             ? reconcileCompartmentOpening(opening).figurative : fad[art60Key])}</strong>.
             {' '}<button type="button" className={linkStyle} onClick={() => focusArt23Source('conglobamento-apertura-2027')}>Apri il raccordo 2026–2027</button></p>
@@ -163,7 +164,7 @@ export function Stable2027Section({ read2026 }: { read2026: () => Promise<FundDa
                       editRow(letter, {});
                     } else editRow(letter, { amount: value });
                   })}
-                {letter !== 'a' && letter !== 'c' && act('Atto, fonte e presupposto', e.source, source => editRow(letter, { source }))}
+                {letter !== 'a' && letter !== 'c' && <DocumentReference2027 label="Atto, fonte e presupposto" value={e.source} onChange={source => editRow(letter, { source })} />}
                 {letter === 'g' && <button type="button" className={linkStyle}
                   onClick={() => focusArt23Source('istruttoria-art33-2027')}>Consulta l’adeguamento del limite art. 33</button>}
                 {!e.absent && letter === 'f' && <div className="space-y-2">

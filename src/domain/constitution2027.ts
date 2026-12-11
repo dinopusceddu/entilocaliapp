@@ -23,6 +23,7 @@ export interface VariableEvidence2027 {
   treatment?: 'SUBJECT' | 'EXCLUDED';
   reason?: string;
   confirmed?: boolean;
+  amountStatus?: 'estimated' | 'allocated';
 }
 export interface VariableResource2027 extends VariableEvidence2027 {
   id: string;
@@ -55,5 +56,6 @@ export interface Constitution2027 {
   reductions?: FundReduction2027[];
   perimeterAct?: string;
   constitutiveAct?: string;
+  adoption?: 'draft' | 'adopted';
   enactedTotal?: number;
 }

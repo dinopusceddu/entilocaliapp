@@ -1,3 +1,4 @@
+import { DocumentReference2027 } from './DocumentReference2027';
 import { MonetaryInput } from './shared/MonetaryInput';
 import { historical2016Components, readHistorical2016, type Historical2016Evidence, type Historical2016Treatment } from '../domain/historical2016';
 import type { HistoricalData } from '../domain';
@@ -49,7 +50,7 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
           <option value="">Da acquisire</option><option value="entity">Trattamento accessorio complessivo dell’ente</option>
           <option value="partial">Perimetro parziale</option>
         </select></label>
-        {note('Fonte del totale 2016', evidence.source, source => edit({ source }))}
+        <DocumentReference2027 label="Fonte del totale 2016" value={evidence.source} onChange={source => edit({ source })} />
         {note('Perimetro documentato 2016', evidence.perimeter, perimeter => edit({ perimeter }))}
       </div>
       <h3 className="font-semibold">Componenti 2016</h3>
@@ -71,7 +72,7 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
               <option value="">Da acquisire</option>
               {Object.entries(treatments).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select></label>
-            {note('Fonte · ' + label, row.source, source => change({ source }))}
+            <DocumentReference2027 label={"Fonte · " + label} value={row.source} onChange={source => change({ source })} />
             {note('Motivazione · ' + label, row.reason, reason => change({ reason }))}
           </div>
         </details>;

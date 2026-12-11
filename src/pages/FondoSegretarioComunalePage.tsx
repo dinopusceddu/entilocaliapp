@@ -12,6 +12,9 @@ import { useNormativeData } from '../hooks/useNormativeData.ts';
 import { formatNumber } from '../utils/formatters.ts';
 
 import { formatCurrency } from '../utils/formatters.ts';
+import FinancialMath from '../utils/financialMath';
+
+const positionDescription = "A seguito del conglobamento di cui al comma 5, con decorrenza dal 31.12.2009, i valori complessivi annui lordi, per tredici mensilità, della retribuzione di posizione dei segretari comunali e provinciali, di cui all’art. 3 del CCNL del 16 maggio 2001 per il biennio economico 2000-2001, sono così determinati.";
 
 const SectionTotal: React.FC<{ label: string; total?: number, isPercentage?: boolean }> = ({ label, total, isPercentage = false }) => {
   const formatValue = () => {
@@ -69,6 +72,12 @@ export const FondoSegretarioComunalePage: React.FC = () => {
 
   const totaleRisorse = sommaRisorseStabili + sommaRisorseVariabili;
   const percentualeCopertura = data.fin_percentualeCoperturaPostoSegretario === undefined ? 100 : data.fin_percentualeCoperturaPostoSegretario;
+  const convenzione = state.currentYear === 2027 && state.fundData.annualData.quadroRisorse2027?.secretaryMode === 'shared';
+  const position = data.st_art3c6_CCNL2011_retribuzionePosizione;
+  const share = data.fin_percentualeCoperturaPostoSegretario;
+  const positionShare = position != null && share != null && share > 0 && share < 100
+    ? FinancialMath.multiplyExact(position, share / 100) : undefined;
+  const compact = (value: number) => value.toLocaleString('it-IT', { maximumFractionDigits: 2 });
   const itemsRilevantiPerLimite: (keyof FondoSegretarioComunaleData)[] = [
     'st_art3c6_CCNL2011_retribuzionePosizione',
     'st_art60c1_CCNL2024_retribuzionePosizioneClassi',
@@ -129,7 +138,17 @@ export const FondoSegretarioComunalePage: React.FC = () => {
       )}
 
       <Card title="RISORSE STABILI" className="mb-6" isCollapsible={true} defaultCollapsed={false}>
-        <FundingItem<FondoSegretarioComunaleData> id="st_art3c6_CCNL2011_retribuzionePosizione" description="A seguito del conglobamento di cui al comma 5, con decorrenza dal 31.12.2009, i valori complessivi annui lordi, per tredici mensilità, della retribuzione di posizione dei segretari comunali e provinciali, di cui all'art. 3 del CCNL del 16 maggio 2001 per il biennio economico 2000-2001, sono così determinati." riferimentoNormativo={norme.ccnl_seg_01032011_art3c6 as string} value={data.st_art3c6_CCNL2011_retribuzionePosizione} onChange={handleChange} disabled={isClosed} />
+        <FundingItem<FondoSegretarioComunaleData> id="st_art3c6_CCNL2011_retribuzionePosizione"
+          description={state.currentYear === 2027 ? 'Retribuzione di posizione prima del riparto' : positionDescription}
+          riferimentoNormativo={norme.ccnl_seg_01032011_art3c6 as string}
+          inputInfo={convenzione ? position != null && share != null && positionShare != null
+            ? `€${compact(position)} complessivi · ${compact(share)}% · €${compact(positionShare)} a carico ${state.fundData.annualData.tipologiaEnte === TipologiaEnte.COMUNE ? 'del Comune' : 'dell’ente'}`
+            : 'Inserisci la posizione complessiva e la percentuale a carico dell’ente per vedere la quota.' : undefined}
+          value={position} onChange={handleChange} disabled={isClosed} />
+        {state.currentYear === 2027 && <details className="my-2 text-sm text-slate-700">
+          <summary className="cursor-pointer">Descrizione contrattuale della posizione · art. 3, comma 6, CCNL 2011</summary>
+          <p>{positionDescription}</p>
+        </details>}
         <FundingItem<FondoSegretarioComunaleData> id="st_art58c1_CCNL2024_differenzialeAumento" description="Con decorrenza dal 1° gennaio 2021, i valori complessivi annui lordi, per tredici mensilità, della retribuzione di posizione dei segretari comunali e provinciali, di cui all’art. 107, comma 1 del CCNL del 17.12.2020 sono rideterminati come indicato nella seguente tabella (riportare il solo differenziale di aumento rispetto il CCNL precedente che non rileva ai fini del limite)" riferimentoNormativo={norme.ccnl_seg_16072024_art58c1 as string} value={data.st_art58c1_CCNL2024_differenzialeAumento} onChange={handleChange} disabled={isClosed} />
         <FundingItem<FondoSegretarioComunaleData> id="st_art60c1_CCNL2024_retribuzionePosizioneClassi" description="La retribuzione di posizione è erogata, in base alle classi demografiche degli enti, entro i seguenti valori minimi e massimi complessivi annui lordi per tredici mensilità." riferimentoNormativo={norme.ccnl_seg_16072024_art60c1 as string} value={data.st_art60c1_CCNL2024_retribuzionePosizioneClassi} onChange={handleChange} disabled={isClosed} />
         <FundingItem<FondoSegretarioComunaleData> id="st_art60c3_CCNL2024_maggiorazioneComplessita" description="Nei comuni capoluogo, nelle province e nelle città metropolitane la soglia massima della retribuzione di posizione di cui al comma 1 può essere autonomamente rideterminata, per tener conto dell’esercizio delle funzioni in presenza di strutture complesse, in misura non superiore al 15%, ove sussista la relativa capacità di bilancio e nel rispetto dell’art. 23, comma 2 del D. Lgs. n. 75/2017." riferimentoNormativo={norme.ccnl_seg_16072024_art60c3 as string} value={data.st_art60c3_CCNL2024_maggiorazioneComplessita} onChange={handleChange} disabled={isClosed} />

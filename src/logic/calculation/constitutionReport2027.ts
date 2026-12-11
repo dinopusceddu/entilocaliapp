@@ -11,6 +11,8 @@ export function constitutionReport2027(result?: CalculationResult | null) {
   const positive = verified.filter(row => row.operation === 'ADDITION');
   const sum = FinancialMath.sumAll;
   const complete = ledger?.total != null;
+  const draftRows = report.rows.filter(row => row.status !== 'INVALID' && row.amount != null && !row.id.includes(':check:'));
+  const draftTotal = draftRows.length ? sum(...draftRows.map(row => row.operation === 'DEDUCTION' ? -row.amount! : row.amount!)) : undefined;
   const subtotal = (rows: typeof verified, completeGroup = complete) =>
     completeGroup || rows.some(row => row.amount !== 0) ? sum(...rows.map(row => row.amount)) : undefined;
   const stable = subtotal(positive.filter(row => row.component === 'STABLE'), ledger?.stableTotal != null);
@@ -18,7 +20,7 @@ export function constitutionReport2027(result?: CalculationResult | null) {
   const reductionAmount = subtotal(verified.filter(row => row.operation === 'DEDUCTION'));
   const knownSubject = sum(...verified.filter(row => row.art23Treatment === 'SUBJECT').map(row => row.signedAmount),
     ...(ledger?.entries.filter(row => row.id === 'ART60_ART23_FIGURATIVE' && row.status === 'VALID').map(row => row.amount) ?? []));
-  return { ledger, report, stable, variable, reductionAmount, expenses: subtotal(positive), knownSubject,
+  return { ledger, report, stable, variable, reductionAmount, expenses: subtotal(positive), knownSubject, draftTotal,
     verifiedEconomicTotal: verified.some(row => row.amount !== 0) ? report.verifiedTotal ?? undefined : undefined,
     total: ledger?.total ?? undefined,
     stale: presentArt23Verification(result).status === 'STALE',

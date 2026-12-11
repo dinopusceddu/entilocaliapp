@@ -4,6 +4,8 @@ import { Card } from './shared/Card';
 import { MonetaryDraftIssuesContext, MonetaryInput } from './shared/MonetaryInput';
 import { openingRequirements, type FundOpening2027 } from '../domain/fundOpening2027';
 import { formatCurrency } from '../utils/formatters';
+import { focusArt23Source } from './art23Navigation';
+import { DocumentReference2027 } from './DocumentReference2027';
 
 interface Props {
   children?: React.ReactNode;
@@ -24,7 +26,8 @@ export function FundOpening2027Card({ draft, disabled, onChange, readPrevious, c
   const missing = openingRequirements(draft);
   function edit(patch: Partial<FundOpening2027>) {
     const next = { ...draft, ...patch };
-    const separateEvidence = Object.keys(patch).every(key => ['fundTotal', 'fundNotes', 'limitAmount', 'limitNotes', 'compartment60'].includes(key));
+    const separateEvidence = Object.keys(patch).every(key => ['fundTotal', 'fundNotes', 'limitAmount', 'limitNotes', 'compartment60',
+      'determination', 'schedule', 'previousAct', 'review'].includes(key));
     onChange({ ...next, confirmed: separateEvidence && !openingRequirements(next).length ? draft.confirmed : false });
   }
   async function recover() {
@@ -66,7 +69,21 @@ export function FundOpening2027Card({ draft, disabled, onChange, readPrevious, c
         [key]: event.target.value === '' ? undefined : Number(event.target.value),
       })} /></label>;
   }
-  return <Card title="Parte stabile certificata 2026">
+  const reference = (key: 'determination' | 'schedule' | 'previousAct' | 'review', label: string) =>
+    <DocumentReference2027 label={label} value={draft[key]} onChange={value => edit({ [key]: value })} />;
+  const confirmed = draft.confirmed && !missing.length;
+  return <Card title={<span className="flex flex-wrap gap-x-4 gap-y-1">
+    <span>Parte stabile certificata 2026</span>
+    <span className="text-sm text-slate-700" data-testid="opening-2027-summary">
+      {draft.stableAmount == null ? 'Importo da inserire' : formatCurrency(draft.stableAmount) + (confirmed ? ' · Confermata' : ' · In bozza')}
+    </span>
+  </span>}>
+    <div className="mb-4 space-y-1">
+      <button type="button" className="font-semibold text-red-800 underline"
+        onClick={() => focusArt23Source('quadro-storico-2016')}>Continua al quadro storico 2016</button>
+      {(draft.conditions || draft.outcome === 'conditional') && <p className="text-sm text-amber-900">
+        Condizioni del revisore · {draft.conditions?.trim() || 'Riscontro da acquisire'}</p>}
+    </div>
     <fieldset disabled={disabled || loading} className="space-y-4 text-sm">
       <legend className="sr-only">Apertura del Fondo 2027</legend>
       {children}
@@ -83,10 +100,6 @@ export function FundOpening2027Card({ draft, disabled, onChange, readPrevious, c
       {draft.source && <>
         <div className="grid gap-3 md:grid-cols-2">
           {money('stableAmount', 'Parte stabile proposta (€)')}
-          {textField('determination', 'Determina o atto di costituzione vigente · numero e data')}
-          {textField('schedule', 'Prospetto · allegato, pagina e riga')}
-          {textField('previousAct', 'Eventuale atto precedente sostituito')}
-          {textField('review', 'Verbale del revisore · numero e data')}
           <label>Area contrattuale del verbale<select className={inputStyle} value={draft.area ?? ''} onChange={e => edit({ area: e.target.value as FundOpening2027['area'] || undefined })}>
             <option value="">Da acquisire</option><option value="employees">Personale non dirigente</option><option value="management">Personale dirigente</option>
           </select></label>
@@ -97,6 +110,13 @@ export function FundOpening2027Card({ draft, disabled, onChange, readPrevious, c
           {textField('conditions', 'Condizioni del revisore e riscontri ottenuti')}
           {textField('missingEvidence', 'Atti ancora necessari per la parte stabile')}
         </div>
+        <label className="flex items-start gap-2"><input type="checkbox" checked={draft.actsVerified === true}
+          onChange={event => edit({ actsVerified: event.target.checked })} />
+          Ho verificato la stabile sugli atti 2026 e sul verbale del revisore</label>
+        {reference('determination', 'Determina o atto di costituzione vigente')}
+        {reference('schedule', 'Prospetto della stabile · pagina e riga')}
+        {reference('review', 'Verbale del revisore')}
+        {reference('previousAct', 'Eventuale atto precedente sostituito')}
         {draft.area === 'management' && <p role="alert">Questo verbale riguarda il personale dirigente. Per completare il riscontro, acquisisci il parere sul Fondo del personale non dirigente. Puoi proseguire in bozza.</p>}
         {draft.stableAmount != null && <p>Per correggere la base già riportata, usa «Rettifica documentata della stabile riportata» nel raccordo 2026–2027.</p>}
         <CompartmentOpening2027Section draft={draft} onChange={edit} />
@@ -109,6 +129,7 @@ export function FundOpening2027Card({ draft, disabled, onChange, readPrevious, c
         {missing.length > 0 && <div>Da acquisire o verificare<ul className="list-disc pl-5">{missing.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
         <button type="button" className="rounded bg-red-700 text-white px-3 py-2 disabled:opacity-50" disabled={!!missing.length || !!moneyErrors.length || draft.confirmed}
           onClick={() => onChange({ ...draft, confirmed: true })}>Conferma la parte stabile</button>
+        {missing.length > 0 && <p>Per proseguire con i dati disponibili, usa Salva Bozza e Continua al quadro storico 2016.</p>}
       </>}
     </fieldset>
   </Card>;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { reconcileCompartmentOpening } from '../domain/compartmentOpening2027';
-import { isDocumentedConstitution } from '../logic/distribution/uses2027';
+import { isAdoptedConstitution, isDocumentedConstitution } from '../logic/distribution/uses2027';
 import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope } from '../domain';
 import { constitutionReport2027, constitutionSource2027 as route } from '../logic/calculation/constitutionReport2027';
@@ -12,6 +12,7 @@ import FinancialMath from '../utils/financialMath';
 import { formatCurrency } from '../utils/formatters';
 import { focusArt23Source, trackArt23Correction } from './art23Navigation';
 import { MonetaryInput } from './shared/MonetaryInput';
+import { DocumentReference2027 } from './DocumentReference2027';
 
 const input = 'mt-1 block w-full rounded border p-2 text-sm text-slate-900 bg-white';
 const link = 'font-semibold text-sm text-red-800 underline';
@@ -32,7 +33,7 @@ export function Constitution2027Sections() {
   const active = annual.costituzione2027 != null;
   const data = annual.costituzione2027 ?? {};
   const overtime = resolveOvertime2027(annual, fund.fondoAccessorioDipendenteData);
-  const { report, ledger, reductionAmount, stable, variable, expenses, total, verifiedEconomicTotal, knownSubject, subjectPending } =
+  const { report, ledger, reductionAmount, stable, variable, expenses, total, verifiedEconomicTotal, knownSubject, subjectPending, draftTotal } =
     constitutionReport2027(state.calculationResult);
   const verdict = presentArt23Verification(state.calculationResult);
   const opening = annual.aperturaFondo2027;
@@ -40,6 +41,13 @@ export function Constitution2027Sections() {
   const scorporo = opening && reconcileCompartmentOpening(opening);
   const provisional = total == null || report.unresolvedItems.some(row => row.economicEffect !== false);
   const constituted = isDocumentedConstitution(annual, ledger);
+  const adopted = isAdoptedConstitution(annual);
+  const difference = !provisional && total != null && data.enactedTotal != null ? sum(total, -data.enactedTotal) : undefined;
+  const comparison = data.enactedTotal == null ? 'Il totale netto dell’atto è da acquisire.'
+    : difference == null ? 'Completa il calcolo per confrontarlo con il totale dell’atto.'
+    : difference === 0 ? 'Il Fondo calcolato coincide con il totale indicato nella determina.'
+    : difference > 0 ? 'Il Fondo calcolato supera di ' + money(difference) + ' il totale indicato nella determina.'
+    : 'Il Fondo calcolato è inferiore di ' + money(-difference) + ' al totale indicato nella determina.';
   const calculation = state.calculationResult?.compliance.art23c2;
   const verifyingReduction = ledger?.entries.every(row => row.status === 'VALID' || !affectsArt23(row) || row.id.startsWith('ART37_CUT:'));
   const relevantMargin = calculation && (verdict.ready || calculation.review2027?.limitReady && verifyingReduction)
@@ -90,10 +98,10 @@ export function Constitution2027Sections() {
           value => prior ? edit({ eqBase: value }) : edit({}, { ccnlRecovery: { ...annual.ccnlRecovery, risorseEQ2024: value } }))}
         {text('Fonti dei prospetti di riparto e monte salari', current.evidence.source, source => edit({ source }))}
         {amount('Stanziamento effettivo 2027', current.amount, path + name + '.amount', value => edit({ amount: value }))}
-        {text('Atto di stanziamento o riscontro di zero', current.evidence.act, act => edit({ act }))}
+        <DocumentReference2027 label="Atto di stanziamento o riscontro di zero" value={current.evidence.act} onChange={act => edit({ act })} />
       </div>
       <p data-testid={'split-values-' + year}>Massimo {money(current.maximum)} · Fondo {money(current.fund)} · EQ {money(current.eq)}{current.qualified ? ' · Confermato' : ' · Bozza'}.</p>
-      {current.issue && <p className="text-sm text-amber-900">{current.issue}</p>}
+      {current.issue && <p className="text-sm text-amber-900">{current.issue} Puoi salvare e proseguire in bozza.</p>}
       <button type="button" className={btn} disabled={!!current.issue || current.qualified} onClick={() => edit({ confirmed: true })}>Conferma riparto {year}</button>
     </details>;
   }
@@ -103,7 +111,11 @@ export function Constitution2027Sections() {
         <option value="">Da verificare</option>{statutoryKinds.map(kind => <option key={kind} value={kind}>{variableTitles[kind]}</option>)}
       </select></label>}
       {text('Titolo giuridico o descrizione del presupposto', row.title, title => edit({ title }))}
-      {text('Atto 2027 e riferimento contabile', row.act, act => edit({ act }))}
+      <DocumentReference2027 label="Atto 2027 e riferimento contabile" value={row.act} onChange={act => edit({ act })} />
+      <label>Stato dell’importo<select className={input} value={row.amountStatus ?? (row.confirmed && row.act?.trim() ? 'allocated' : '')}
+        onChange={event => edit({ amountStatus: (event.target.value || undefined) as VariableEvidence2027['amountStatus'] })}>
+        <option value="">Da verificare</option><option value="estimated">Stimato</option><option value="allocated">Effettivamente stanziato</option>
+      </select></label>
       {text('Destinatari e vincolo di destinazione', row.destination, destination => edit({ destination }))}
       {text('Periodo finanziato', row.duration, duration => edit({ duration }))}
       {row.kind !== 'a' && <><label>Trattamento ai fini del limite<select className={input} value={row.treatment ?? ''} onChange={event =>
@@ -124,7 +136,7 @@ export function Constitution2027Sections() {
         </div> : <fieldset disabled={!editable} className="space-y-3">
           <legend className="sr-only">Istruttoria variabili e riduzioni</legend>
           {sourceButton('Apri il prospetto di costituzione 2027', 'prospetto-costituzione-2027')}
-          {text('Atto o prospetto di ricognizione del perimetro 2027 e delle voci assenti', data.perimeterAct, perimeterAct => update({ perimeterAct }))}
+          <DocumentReference2027 label="Ricognizione del perimetro 2027 e delle voci assenti" value={data.perimeterAct} onChange={perimeterAct => update({ perimeterAct })} />
           {split(2018)}
           {split(2021)}
           <section className={block}>
@@ -192,7 +204,7 @@ export function Constitution2027Sections() {
                     <option value="">Da individuare</option>{targets.map(item => <option key={item.id} value={item.id}>{item.description} · {item.component === 'STABLE' ? 'Stabile' : 'Variabile'}</option>)}
                   </select></label>
                   {text('Titolo della riduzione', row.title, title => edit({ title }))}
-                  {text('Atto della riduzione', row.act, act => edit({ act }))}
+                  <DocumentReference2027 label="Atto della riduzione" value={row.act} onChange={act => edit({ act })} />
                   {text('Motivazione della riduzione', row.reason, reason => edit({ reason }))}
                   {amount('Importo della riduzione', row.amount, path + 'reductions.' + index + '.amount', value => edit({ amount: value }))}
                   {amount('Quota già assorbita nella base o nella voce', row.absorbed, path + 'reductions.' + index + '.absorbed', absorbed => edit({ absorbed }))}
@@ -220,6 +232,7 @@ export function Constitution2027Sections() {
         {sourceButton('Apri risorse variabili e decurtazioni', 'variabili-decurtazioni-2027')}
         {' '}<button type="button" className={btn} onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'distribuzioneRisorse')}>Calcola le risorse disponibili per la contrattazione</button>
         {!active && <p>Avvia l’istruttoria delle risorse variabili per ricostruire il prospetto.</p>}
+        {!active && opening?.stableAmount != null && <p>Base 2026 riportata per la simulazione · <strong>{money(opening.stableAmount)}</strong>. Completa le risorse e le decurtazioni per il totale 2027.</p>}
         {active && <><div className="grid gap-2 rounded bg-slate-50 p-3 sm:grid-cols-2" aria-live="polite">
           <h3 className="font-bold sm:col-span-2" data-testid="constitution-status">{constituted ? 'Fondo costituito' : provisional ? 'Costituzione in bozza · totale provvisorio' : 'Prospetto completo · atto di costituzione da acquisire o verificare'}</h3>
           <p>Parte stabile prima delle riduzioni <strong>{money(stable)}</strong></p>
@@ -227,10 +240,24 @@ export function Constitution2027Sections() {
           <p>Totale prima delle decurtazioni <strong data-testid="constitution-gross">{money(expenses)}</strong></p>
           <p>Decurtazioni applicate <strong data-testid="constitution-cut">{money(reductionAmount)}</strong></p>
           <p>Fondo dopo le decurtazioni <strong data-testid="constitution-total">{money(total ?? verifiedEconomicTotal)}</strong>{provisional ? ' · subtotale verificato' : ''}</p>
+          {provisional && draftTotal != null && <p>Simulazione con gli importi disponibili <strong>{money(draftTotal)}</strong></p>}
           <p>Fondo dipendenti soggetto al limite <strong data-testid="constitution-subject">{money(knownSubject)}</strong>{subjectPending ? ' · subtotale verificato' : ''}</p>
           <p data-testid="constitution-limit">Verifica complessiva · {verdict.outcome}{verdict.ready ? ' · ' + (verdict.isOverLimit ? 'Eccedenza ' : 'Margine ') + verdict.formattedGap : ''}.</p>
           <p>{sourceButton('Apri la verifica complessiva', 'verifica-art23-2027')}</p>
         </div>
+        <section className={block} aria-label="Confronto con la determina" data-testid="constitution-comparison">
+          <h3 className="font-semibold">Confronto con la determina</h3>
+          <p aria-live="polite"><strong>{comparison}</strong></p>
+          <dl className="grid gap-2 sm:grid-cols-3">
+            <div><dt>Fondo dopo le decurtazioni</dt><dd>{money(provisional ? undefined : total)}</dd></div>
+            <div><dt>Totale dell’atto</dt><dd>{money(data.enactedTotal)}</dd></div>
+            <div><dt>Differenza</dt><dd>{money(difference == null ? undefined : Math.abs(difference))}</dd></div>
+          </dl>
+          <div className="flex flex-wrap gap-4">
+            {sourceButton('Rivedi le risorse variabili', 'variabili-decurtazioni-2027')}
+            {sourceButton('Controlla i dati dell’atto', 'atto-costituzione-2027')}
+          </div>
+        </section>
         {provisional && verdict.ready && <p>Il confronto del limite è determinabile. Il totale del Fondo resta provvisorio per le voci escluse ancora da documentare.</p>}
         {verdict.isOverLimit && <p>Riesamina le risorse rilevanti e i loro atti nella verifica complessiva. Registra eventuali riduzioni effettive nella scheda di origine.</p>}
         {scorporo && <p data-testid="constitution-art60-opening">Scorporo 2026 · {scorporo.status} · riduzione da atto {money(scorporo.act)} · ulteriore decurtazione 2027 {money(scorporo.additional)}. {scorporo.evidence?.actSource} {sourceButton('Consulta il raccordo e i riscontri', 'conglobamento-apertura-2027')}</p>}
@@ -261,9 +288,14 @@ export function Constitution2027Sections() {
             })}</tbody>
           </table>
         </div>
-        <fieldset className="grid gap-2 sm:grid-cols-2" disabled={!editable}>
+        <fieldset id="atto-costituzione-2027" tabIndex={-1} className="scroll-mt-36 grid gap-2 sm:grid-cols-2" disabled={!editable}>
           <legend className="font-semibold">Atto di costituzione 2027</legend>
-          {text('Estremi dell’atto di costituzione', data.constitutiveAct, constitutiveAct => update({ constitutiveAct }))}
+          <label>Stato dell’atto<select className={input} value={adopted ? 'adopted' : 'draft'}
+            onChange={event => update({ adoption: event.target.value === 'adopted' ? 'adopted' : 'draft' })}>
+            <option value="draft">Da acquisire o in preparazione</option><option value="adopted">Adottato</option>
+          </select></label>
+          <DocumentReference2027 label="Estremi dell’atto di costituzione" value={data.constitutiveAct}
+            onChange={constitutiveAct => update({ constitutiveAct, adoption: adopted ? 'adopted' : 'draft' })} />
           {amount('Totale netto indicato nell’atto', data.enactedTotal, path + 'enactedTotal', enactedTotal => update({ enactedTotal }))}
           <button type="button" className={btn} onClick={save}>Salva prospetto di costituzione</button>
         </fieldset>

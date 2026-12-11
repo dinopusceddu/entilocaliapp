@@ -72,7 +72,7 @@ export function projectCurrent2027(data: Pick<NormalizedInput, 'annualData' | 'f
       if (id === 'dipendente' && ledger?.entries.some(entry => entry.id !== 'OVERTIME_ART23_CURRENT' && entry.status !== 'VALID' && (!annualData.costituzione2027 || affectsArt23(entry))))
         issues.push('Completare le istruttorie delle voci del Fondo dipendenti');
       if (id !== 'dipendente' && reconciliation) issues.push('Riconciliare la differenza tra importo corrente e quote classificate');
-      if (!evidence?.source?.trim() || !evidence.reason?.trim()) issues.push('Acquisire l’atto e motivare il trattamento delle quote');
+      if (!evidence?.reason?.trim()) issues.push('Motivare il trattamento delle quote. Puoi proseguire in bozza.');
     }
     if (!notApplicable && evidence?.confirmed !== true) issues.push('Confermare le quote e gli eventuali zeri sugli atti');
     const documented = !notApplicable && !issues.length;

@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 
 interface CardProps {
-  title?: string;
+  title?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
   titleClassName?: string;

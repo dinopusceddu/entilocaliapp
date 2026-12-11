@@ -10,6 +10,7 @@ import { formatCurrency } from '../utils/formatters';
 import { MonetaryInput } from './shared/MonetaryInput';
 import { focusArt23Source, returnToArt23 } from './art23Navigation';
 import { Overtime2027Operations } from './Overtime2027Operations';
+import { DocumentReference2027 } from './DocumentReference2027';
 
 const input = 'mt-1 block w-full rounded border p-2 text-sm text-slate-900 bg-white';
 const button = 'text-red-800 underline font-semibold text-sm';
@@ -66,7 +67,7 @@ export function Current2027EvidenceFields({ id }: { id: Current2027Component }) 
             fondoLavoroStraordinario => dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { fondoLavoroStraordinario } }))}
         </div>}
         <div className="grid gap-3 md:grid-cols-2">
-          <label>Atto e riferimento · {current2027Labels[id]}<textarea className={input} value={evidence.source ?? ''} placeholder="Da acquisire" onChange={event => edit({ source: event.target.value })} /></label>
+          <DocumentReference2027 label={'Atto e riferimento · ' + current2027Labels[id]} value={evidence.source} onChange={source => edit({ source })} />
           <label>Motivi, quote già comprese e dati da acquisire · {current2027Labels[id]}<textarea className={input} value={evidence.reason ?? ''} placeholder="Da acquisire" onChange={event => edit({ reason: event.target.value })} /></label>
         </div>
         <label className="flex items-start gap-2"><input type="checkbox" checked={evidence.confirmed === true}

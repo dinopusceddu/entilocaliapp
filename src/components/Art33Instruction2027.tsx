@@ -1,3 +1,4 @@
+import { DocumentReference2027 } from './DocumentReference2027';
 import { useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import type { AnnualData, NormativeData } from '../domain';
@@ -78,8 +79,8 @@ export function Art33Instruction2027({ normative }: { normative: NormativeData }
         <div className="grid gap-3 md:grid-cols-2">
           {amount('Fondo 2018 pertinente (€)', 'fondoPersonaleNonDirEQ2018_Art23')}
           {amount('Posizioni organizzative 2018 (€)', 'fondoEQ2018_Art23')}
-          {note('Fonte Fondo 2018', evidence.fundSource, fundSource => edit({ fundSource }))}
-          {note('Fonte posizioni organizzative 2018', evidence.poSource, poSource => edit({ poSource }))}
+          <DocumentReference2027 label="Fonte Fondo 2018" value={evidence.fundSource} onChange={fundSource => edit({ fundSource })} />
+          <DocumentReference2027 label="Fonte posizioni organizzative 2018" value={evidence.poSource} onChange={poSource => edit({ poSource })} />
           {note('Perimetro delle risorse e del personale', evidence.perimeter, perimeter => edit({ perimeter }))}
         </div>
         <h3 className="font-semibold">Personale di riferimento</h3>
@@ -94,8 +95,8 @@ export function Art33Instruction2027({ normative }: { normative: NormativeData }
             <p>Personale al 31 dicembre 2018 · {annual.personale2018PerArt23?.length && !analytic2018.issues.length && annual.personale2018PerArt23.every(row => row.partTimePercentage != null) ? fte.format(analytic2018.totalFte) : 'Da acquisire o verificare'}</p>
             <p>Personale equivalente 2027 · {annual.personaleAnnoRifPerArt23?.length && !analyticCurrent.issues.length && annual.personaleAnnoRifPerArt23.every(row => row.partTimePercentage != null && row.cedoliniEmessi != null) ? fte.format(analyticCurrent.totalFte) : 'Da acquisire o verificare'}</p>
           </>}
-          {note('Fonte personale 2018', evidence.staff2018Source, staff2018Source => edit({ staff2018Source }))}
-          {note('Fonte personale 2027', evidence.staff2027Source, staff2027Source => edit({ staff2027Source }))}
+          <DocumentReference2027 label="Fonte personale 2018" value={evidence.staff2018Source} onChange={staff2018Source => edit({ staff2018Source })} />
+          <DocumentReference2027 label="Fonte personale 2027" value={evidence.staff2027Source} onChange={staff2027Source => edit({ staff2027Source })} />
           {note('Periodo e criterio del prospetto 2027', evidence.staff2027Period, staff2027Period => edit({ staff2027Period }))}
           <label>Natura dei dati 2027<select className={field} value={evidence.staff2027Kind ?? ''} onChange={event =>
             edit({ staff2027Kind: (event.target.value || undefined) as NonNullable<AnnualData['art33Evidence']>['staff2027Kind'] })}>

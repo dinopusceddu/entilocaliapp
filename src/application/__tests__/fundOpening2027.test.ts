@@ -35,6 +35,16 @@ describe('Apertura documentale del Fondo 2027', () => {
     expect(openingRequirements(saved.aperturaFondo2027!)).toContain('Verbale dell’organo di revisione');
     expect(openingRequirements(saved.aperturaFondo2027!)).not.toContain('Importo della parte stabile 2026');
   });
+
+  it('conserva il riscontro senza estremi e mantiene aperte le condizioni del revisore', () => {
+    const saved = AnnualDataSchema.parse({ annoRiferimento: 2027, aperturaFondo2027: {
+      stableAmount: 0, actsVerified: true, area: 'employees', outcome: 'favorable',
+    } });
+    expect(saved.aperturaFondo2027?.actsVerified).toBe(true);
+    expect(openingRequirements(saved.aperturaFondo2027!)).toEqual([]);
+    expect(openingRequirements({ ...saved.aperturaFondo2027, outcome: 'conditional' }))
+      .toContain('Conferma delle condizioni poste dal revisore');
+  });
   it('rifiuta una pratica riferita a un esercizio diverso', () => {
     expect(() => proposeFrom2026(createEmptyFundData(2025), normative)).toThrow('Esercizio');
   });

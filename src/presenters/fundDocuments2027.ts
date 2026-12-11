@@ -125,7 +125,9 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
 
   const metadataSection = metrics('Estremi degli atti e dei riscontri', [
     ['Determinazione 2027', joined(metadata?.numeroDetermina, metadata?.dataDetermina)],
-    ['Atto di costituzione 2027 registrato', annual.costituzione2027?.constitutiveAct],
+    ['Riferimento all’atto di costituzione 2027', annual.costituzione2027?.constitutiveAct],
+    ['Stato di adozione', annual.costituzione2027?.adoption === 'adopted' ? 'Adottato'
+      : annual.costituzione2027?.adoption === 'draft' ? 'Da acquisire o in preparazione' : uses.constituted ? 'Adozione documentata' : undefined],
     ['Delibera Giunta 2027', joined(metadata?.numDeliberaGc, metadata?.dataDeliberaGc)],
     ['Verbale revisori 2027', joined(metadata?.numVerbaleRevisori, metadata?.dataVerbaleRevisori)],
     ['Esito del parere 2027', metadata?.opinionOutcome === 'FAVORABLE' ? 'Favorevole documentato'
@@ -143,6 +145,9 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
     ['Totale prima delle decurtazioni', partitions?.expenses],
     ['Decurtazioni documentate', partitions?.reductionAmount],
     [uses.constituted ? 'Fondo costituito dopo le decurtazioni' : 'Fondo dopo le decurtazioni · subtotale verificato', partitions?.total ?? partitions?.verifiedEconomicTotal],
+    ...(partitions?.total == null && (partitions?.draftTotal ?? opening.stableAmount) != null
+      ? [['Simulazione con gli importi disponibili', partitions?.draftTotal ?? opening.stableAmount] as [string, number | undefined]] : []),
+    ['Totale netto indicato nell’atto', annual.costituzione2027?.enactedTotal],
     ['Parte stabile netta', partitions?.ledger?.stableTotal ?? undefined], ['Parte variabile netta', partitions?.ledger?.variableTotal ?? undefined],
     [partitions?.subjectPending ? 'Subtotale rilevante del comparto' : 'Comparto rilevante per il limite', partitions?.knownSubject],
     ['Stato della costituzione', uses.constituted ? 'Fondo costituito' : 'BOZZA · Costituzione da completare'],

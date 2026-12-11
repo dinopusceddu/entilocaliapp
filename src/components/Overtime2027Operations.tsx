@@ -1,3 +1,4 @@
+import { DocumentReference2027 } from './DocumentReference2027';
 import { useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import type { AnnualData } from '../domain';
@@ -95,7 +96,7 @@ export function Overtime2027Operations() {
         <div className="grid gap-3 md:grid-cols-2">
           {amount('Importo della riduzione stabile (€)', fad[overtimeFadKeys.stable], keyPath(overtimeFadKeys.stable),
             value => { writeFad(overtimeFadKeys.stable, value); editStable({}); })}
-          {act('Atto della riduzione stabile', stable.act, value => editStable({ act: value }))}
+          <DocumentReference2027 label="Atto della riduzione stabile" value={stable.act} onChange={value => editStable({ act: value })} />
           {choice('La quota è già nella parte stabile consolidata?', stable.consolidated, value => editStable({ consolidated: value }))}
           {choice('Lo stanziamento di partenza è già al netto della riduzione?', stable.ordinaryNet, value => editStable({ ordinaryNet: value }))}
         </div>
@@ -112,7 +113,7 @@ export function Overtime2027Operations() {
         <div className="grid gap-3 md:grid-cols-2">
           {amount('Incremento ordinario (€)', annual.incrementoFondoStraordinario, 'annualData.incrementoFondoStraordinario',
             value => editAnnual({ incrementoFondoStraordinario: value, straordinario2027: { ...info, increment: { ...increment, confirmed: false } } }))}
-          {act('Atto di finanziamento e copertura', increment.act, value => editIncrement({ act: value }))}
+          <DocumentReference2027 label="Atto di finanziamento e copertura" value={increment.act} onChange={value => editIncrement({ act: value })} />
           {choice('Lo stanziamento di partenza comprende già l’incremento?', increment.ordinaryIncludes, value => editIncrement({ ordinaryIncludes: value }))}
           {(annual.hasDirigenza === false || !!result.deduction) &&
             amount('Quota finanziata con riduzione del Fondo (€)', result.deduction, keyPath(overtimeFadKeys.deduction),
@@ -136,7 +137,7 @@ export function Overtime2027Operations() {
             value => { writeFad(overtimeFadKeys.savings, value); editSavings({}); })}
           <label>Esercizio di provenienza<input type="number" className={field} value={savings.origin ?? ''}
             placeholder="Da acquisire" onChange={event => editSavings({ origin: event.target.value === '' ? undefined : Number(event.target.value) })} /></label>
-          {act('Atto di accertamento a consuntivo', savings.act, value => editSavings({ act: value }))}
+          <DocumentReference2027 label="Atto di accertamento a consuntivo" value={savings.act} onChange={value => editSavings({ act: value })} />
           {amount('Quota già utilizzata (€)', savings.used, 'annualData.straordinario2027.savings.used', value => editSavings({ used: value }))}
         </div>
         {confirmation('Conferma economie a consuntivo', result.savingsIssue, savings.confirmed,

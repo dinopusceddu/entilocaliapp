@@ -21,9 +21,15 @@ export function fixedAmountPatch(data: DistribuzioneRisorseData, kind: FixedUse,
   }
 }
 
+export function isAdoptedConstitution(annual: AnnualData) {
+  const constitution = annual.costituzione2027;
+  return constitution?.adoption === 'adopted' ||
+    (constitution?.adoption == null && !!constitution?.constitutiveAct?.trim() && constitution.enactedTotal != null);
+}
+
 export function isDocumentedConstitution(annual: AnnualData, canonical?: CanonicalFundResult | null) {
   return canonical?.total != null && !canonical.entries.some(row => row.economicEffect !== false && row.status !== 'VALID')
-    && !!annual.costituzione2027?.constitutiveAct?.trim() && annual.costituzione2027.enactedTotal === canonical.total;
+    && isAdoptedConstitution(annual) && annual.costituzione2027?.enactedTotal === canonical.total;
 }
 
 function cohortFactor(row: FixedCohort) {

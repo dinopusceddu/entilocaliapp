@@ -66,12 +66,14 @@ function evidenceTreatment(row?: VariableEvidence2027): FundLedgerEntry['art23Tr
 function economicRow(id: string, amount: number | null, evidence: VariableEvidence2027 | undefined, previous?: FundLedgerEntry): FundLedgerEntry {
   const kind = evidence?.kind;
   const treatment = evidenceTreatment(evidence);
-  const issue = !kind || amount == null || !evidence?.act?.trim() || !evidence.title?.trim()
-    ? 'Acquisisci il titolo giuridico, l’atto 2027 e l’importo della voce.'
+  const issue = !kind || amount == null || !evidence?.title?.trim()
+    ? 'Indica il titolo giuridico e l’importo. Puoi salvare i dati disponibili in bozza.'
+    : evidence.amountStatus === 'estimated' || (!evidence.amountStatus && !evidence.act?.trim())
+      ? 'Indica se l’importo è effettivamente stanziato. L’importo provvisorio resta nella simulazione.'
     : (kind !== 'a' && (!evidence.destination?.trim() || !evidence.duration?.trim()))
       ? 'Indica i destinatari, il vincolo e il periodo finanziato.'
       : treatment === 'UNDETERMINED' ? 'Qualifica il trattamento ai fini del limite e indica il titolo dell’eventuale esclusione.'
-        : !evidence.confirmed ? 'Conferma la voce dopo il riscontro degli atti.' : '';
+      : !evidence.confirmed ? 'Conferma la voce dopo il riscontro dello stanziamento. Puoi proseguire in bozza.' : '';
   const normativeRef = kind === 'messi' ? 'Art. 67, c. 3, lett. f) CCNL 21.05.2018 e art. 54 CCNL 14.09.2000'
     : kind === 'gioco' ? 'Art. 67, c. 3, lett. g) CCNL 21.05.2018'
       : kind === 'regione' ? 'Art. 37, c. 6 CCNL 28.10.2026 e art. 67, c. 2, lett. f) CCNL 21.05.2018'
