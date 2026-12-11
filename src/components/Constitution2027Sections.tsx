@@ -40,12 +40,14 @@ export function Constitution2027Sections() {
   const opening = annual.aperturaFondo2027;
   const history = fund.historicalData.quadroStorico2016;
   const scorporo = opening && reconcileCompartmentOpening(opening);
-  const provisional = total == null || report.unresolvedItems.some(row => row.economicEffect !== false);
+  const pendingEconomicItems = report.unresolvedItems.filter(row => row.economicEffect !== false);
+  const provisional = total == null || pendingEconomicItems.length > 0;
   const constituted = isDocumentedConstitution(annual, ledger);
   const adopted = isAdoptedConstitution(annual);
-  const difference = !provisional && total != null && data.enactedTotal != null ? sum(total, -data.enactedTotal) : undefined;
+  const comparisonFund = provisional ? draftTotal : total;
+  const difference = comparisonFund != null && data.enactedTotal != null ? sum(comparisonFund, -data.enactedTotal) : undefined;
   const comparison = data.enactedTotal == null ? 'Inserisci il totale della determina per calcolare lo scarto.'
-    : difference == null ? 'Completa le voci in istruttoria per confrontare il Fondo con la determina.'
+    : difference == null ? 'Inserisci gli importi del Fondo per calcolare lo scarto in bozza.'
     : difference === 0 ? 'Importi coincidenti'
     : difference > 0 ? 'Fondo superiore alla determina' : 'Fondo inferiore alla determina';
   const calculation = state.calculationResult?.compliance.art23c2;
@@ -242,21 +244,31 @@ export function Constitution2027Sections() {
           </div>
           <dl className="grid gap-3 md:grid-cols-3" aria-live="polite">
             <div className="rounded border border-[#f3e7e8] bg-white p-3">
-              <dt className="text-sm">{provisional ? 'Subtotale verificato del Fondo' : 'Fondo calcolato dopo le decurtazioni'}</dt>
-              <dd className="text-xl font-semibold tabular-nums" data-testid="constitution-total">{money(total ?? verifiedEconomicTotal)}</dd>
+              <dt className="text-sm">{provisional ? 'Fondo in simulazione' : 'Fondo calcolato dopo le decurtazioni'}</dt>
+              <dd className="text-xl font-semibold tabular-nums" data-testid="constitution-total">{money(comparisonFund)}</dd>
+              {provisional && comparisonFund != null && <dd className="text-sm text-[#5f5252]">Con gli importi disponibili</dd>}
             </div>
             <div className="rounded border border-[#f3e7e8] bg-white p-3">
               <dt className="text-sm">Totale netto della determina</dt>
               <dd className="text-xl font-semibold tabular-nums">{money(data.enactedTotal)}</dd>
             </div>
             <div className="rounded border border-[#f3e7e8] bg-white p-3">
-              <dt className="text-sm">Scostamento</dt>
+              <dt className="text-sm">{provisional ? 'Scostamento provvisorio' : 'Scostamento'}</dt>
               <dd className="text-xl font-semibold tabular-nums">{difference == null ? 'Da calcolare' : money(Math.abs(difference))}</dd>
               <dd className="text-sm text-[#5f5252]">{comparison}</dd>
             </div>
           </dl>
-          {provisional && draftTotal != null && draftTotal !== (total ?? verifiedEconomicTotal) &&
-            <p>Simulazione con gli importi disponibili <strong>{money(draftTotal)}</strong></p>}
+          {provisional && verifiedEconomicTotal != null && verifiedEconomicTotal !== comparisonFund &&
+            <p className="text-sm text-[#5f5252]">Subtotale delle sole voci verificate <strong>{money(verifiedEconomicTotal)}</strong></p>}
+          {pendingEconomicItems.length > 0 && <details className="rounded border border-[#f3e7e8] bg-white p-3" open={pendingEconomicItems.length <= 3}>
+            <summary className="cursor-pointer font-semibold">Voci da verificare per il confronto definitivo ({pendingEconomicItems.length})</summary>
+            <ul className="mt-2 list-disc space-y-2 pl-5 text-sm">
+              {pendingEconomicItems.map(row => <li key={row.id}>
+                {sourceButton(row.description, route(row.id, row.component, row.operation))}
+                {row.reason && <p>{row.reason}</p>}
+              </li>)}
+            </ul>
+          </details>}
           <div className="flex flex-wrap gap-4">
             {sourceButton('Rivedi le risorse variabili', 'variabili-decurtazioni-2027')}
             {sourceButton('Controlla i dati dell’atto', 'atto-costituzione-2027')}
@@ -299,7 +311,7 @@ export function Constitution2027Sections() {
                 <td className="p-2"><strong>{row.description}</strong><div>{row.normativeRef}</div>
                   <div>{ref?.act || ref?.source} {row.reason}</div></td>
                 <td className="p-2">{row.competenceYear}{row.id === savingsId && row.originYear != null ? ' da ' + row.originYear : ''}</td>
-                <td className="p-2">{money(row.signedAmount)}{row.status !== 'VALID' && row.amount != null ? ' · in bozza' : ''}</td>
+                <td className="p-2">{money(row.signedAmount ?? row.amount)}{row.status !== 'VALID' && row.amount != null ? ' · in bozza' : ''}</td>
                 <td className="p-2">{row.art23Treatment === 'SUBJECT' ? 'Rilevante' : row.art23Treatment === 'EXCLUDED' ? 'Esclusa' : 'Da qualificare'}</td>
                 <td className="p-2">{route(row.id, row.component, row.operation) === 'eq-riduzione'
                   ? <button type="button" className={link} onClick={() => {
