@@ -288,7 +288,8 @@ export function Constitution2027Sections() {
             })}</tbody>
           </table>
         </div>
-        <fieldset id="atto-costituzione-2027" tabIndex={-1} className="scroll-mt-36 grid gap-2 sm:grid-cols-2" disabled={!editable}>
+        <section id="atto-costituzione-2027" tabIndex={-1} className="scroll-mt-36">
+        <fieldset className="grid gap-2 sm:grid-cols-2" disabled={!editable}>
           <legend className="font-semibold">Atto di costituzione 2027</legend>
           <label>Stato dell’atto<select className={input} value={adopted ? 'adopted' : 'draft'}
             onChange={event => update({ adoption: event.target.value === 'adopted' ? 'adopted' : 'draft' })}>
@@ -299,6 +300,7 @@ export function Constitution2027Sections() {
           {amount('Totale netto indicato nell’atto', data.enactedTotal, path + 'enactedTotal', enactedTotal => update({ enactedTotal }))}
           <button type="button" className={btn} onClick={save}>Salva prospetto di costituzione</button>
         </fieldset>
+        </section>
         {notice && <p role="status">{notice}</p>}</>}
       </div>
     </details>
