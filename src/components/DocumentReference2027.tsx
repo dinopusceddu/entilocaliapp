@@ -17,8 +17,12 @@ export function DocumentReference2027({ label, value, onChange, children }: {
     onChange(formatted.length ? text + separator + formatted.join('\n') : text);
   }
   return <details className="rounded border border-slate-200 p-3">
-    <summary className="cursor-pointer font-semibold">Aggiungi riferimento documentale (facoltativo) · {label}</summary>
-    {value?.trim() && <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{value}</p>}
+    <summary className="cursor-pointer font-semibold">
+      Aggiungi riferimento documentale (facoltativo) · {label}
+      {value?.trim() && <span className="ml-1 block whitespace-pre-line break-words text-sm font-normal text-slate-700">
+        {[reference.trim(), ...values.flatMap((part, i) => part ? [fields[i] + ' ' + part] : [])].filter(Boolean).join(' · ')}
+      </span>}
+    </summary>
     <div className="mt-3 space-y-3">
       <label>{label}<input className={input} value={reference} onChange={event => update(event.target.value, values)} /></label>
       <div className="grid gap-3 sm:grid-cols-2">
