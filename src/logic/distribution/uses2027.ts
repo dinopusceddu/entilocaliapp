@@ -22,9 +22,12 @@ export function fixedAmountPatch(data: DistribuzioneRisorseData, kind: FixedUse,
 }
 
 export function isAdoptedConstitution(annual: AnnualData) {
-  const constitution = annual.costituzione2027;
-  return constitution?.adoption === 'adopted' ||
-    (constitution?.adoption == null && !!constitution?.constitutiveAct?.trim() && constitution.enactedTotal != null);
+  return annual.costituzione2027?.adoption === 'adopted';
+}
+
+export function constitutionAdoptionLabel(annual: AnnualData): string {
+  if (isAdoptedConstitution(annual)) return 'Adottato';
+  return annual.costituzione2027?.adoption === 'draft' ? 'In preparazione' : 'Da verificare';
 }
 
 export function isDocumentedConstitution(annual: AnnualData, canonical?: CanonicalFundResult | null) {

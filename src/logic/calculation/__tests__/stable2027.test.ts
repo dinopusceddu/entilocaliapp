@@ -95,4 +95,20 @@ describe('art. 37, stabile 2027', () => {
     info.rows!.f!.exclusionSource = 'Titolo specifico di esclusione attestato';
     expect(resolve('f')).toMatchObject({ newAmount: 800, excluded: true });
   });
+
+  it('distinguishes a municipality awaiting allocation from a documented non-recipient', () => {
+    const { fund, info } = fixture();
+    const resolve = () => resolveStable2027(fund.annualData, fund.fondoAccessorioDipendenteData);
+    expect(resolve().ripartoStatus).toBe('recipient');
+    info.ripartoStatus = 'pending';
+    expect(resolve().rows.filter(row => ['b', 'c'].includes(row.letter)).every(row => row.newAmount == null)).toBe(true);
+    info.ripartoStatus = 'nonRecipient';
+    info.rows!.c = { included: 0, confirmed: true };
+    expect(resolve().ripartoStatus).toBe('pending');
+    info.ripartoSource = 'Elenco degli enti destinatari · riscontro sintetico';
+    const resolved = resolve();
+    expect(resolved.rows.find(row => row.letter === 'b')).toMatchObject({ inapplicable: true });
+    expect(resolved.rows.find(row => row.letter === 'c')).toMatchObject({ newAmount: 823.75 });
+    expect(resolved.ripartoSource).toBe(info.ripartoSource);
+  });
 });

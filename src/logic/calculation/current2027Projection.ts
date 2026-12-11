@@ -3,6 +3,7 @@ import { current2027Labels, type Current2027Component, type Current2027Row } fro
 import { affectsArt23, eqWith2027Splits } from './constitution2027';
 import FinancialMath from '../../utils/financialMath';
 import { resolveOvertime2027 } from './overtime2027';
+import { calculateSegretarioSubFund } from './fundCalculations';
 
 type CurrentFacts = {
   comp: NonNullable<NonNullable<CalculationResult['compliance']['art23Compliance']>['art23Componenti']>;
@@ -35,6 +36,8 @@ export function projectCurrent2027(data: Pick<NormalizedInput, 'annualData' | 'f
     segretario: hasResource(secretary, /^(st|va)_/),
     straordinario: overtime.start != null || overtime.excluded != null,
   };
+  const sharedSecretary = review?.secretaryMode === 'shared' && secretaryReady && secretaryPercent != null && entered.segretario
+    ? calculateSegretarioSubFund(secretary) : undefined;
   const values = {
     dipendente: { total: ledger?.verifiedTotal, subject: comp?.comparto, excluded: ledger?.verifiedArt23Excluded },
     eq: { total: funds?.eq.summary.totaleFondo, subject: comp?.eq,
@@ -80,6 +83,8 @@ export function projectCurrent2027(data: Pick<NormalizedInput, 'annualData' | 'f
       : documented ? total === 0 && subject === 0 && excluded === 0 ? 'Zero attestato' : 'Documentato'
       : hasInput ? 'Proposto in bozza' : 'Da acquisire';
     return { id, evidence, status, notApplicable, documented, issues, total, subject, excluded, hasInput,
+      sharedSecretary: id === 'segretario' && sharedSecretary && secretaryPercent != null
+        ? { gross: sharedSecretary.lordo, percent: secretaryPercent, share: sharedSecretary.totale } : undefined,
       reconciliation: id === 'dipendente' || notApplicable ? undefined : reconciliation };
   });
 }

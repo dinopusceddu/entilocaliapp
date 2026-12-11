@@ -19,7 +19,14 @@ export function resolveStable2027(annual: AnnualData, fad: FondoAccessorioDipend
   const entity = annual.entityClassification?.entityType ?? mapLegacyTipologiaEnteToArt33EntityType(annual.tipologiaEnte);
   const censusReady = info.census != null && Number.isSafeInteger(info.census) && info.census >= 0 && !!info.censusSource?.trim();
   const asp = entity === 'ASP' || info.assimilated === true;
-  const cAnnual = censusReady && entity && entity !== 'COMUNE' ? sum(info.census! * 164.75) : undefined;
+  const legacyRiparto = info.rows?.b;
+  const outsideMunicipalScope = entity && entity !== 'COMUNE' && entity !== 'ALTRO';
+  const ripartoStatus = outsideMunicipalScope ? 'nonRecipient' : entity !== 'COMUNE' ? 'pending'
+    : info.ripartoStatus ? info.ripartoSource?.trim() ? info.ripartoStatus : 'pending'
+    : legacyRiparto?.confirmed && legacyRiparto.amount != null && legacyRiparto.source?.trim() ? 'recipient' : 'pending';
+  const ripartoSource = outsideMunicipalScope ? 'Tipologia di ente · art. 1, comma 674, L. 199/2025'
+    : info.ripartoStatus ? info.ripartoSource : ripartoStatus === 'recipient' ? legacyRiparto?.source : undefined;
+  const cAnnual = censusReady && ripartoStatus === 'nonRecipient' ? sum(info.census! * 164.75) : undefined;
   const cessations = info.cessations ?? [];
   const keys = new Map<string, number>();
   const cessationRows = cessations.map(row => {
@@ -39,7 +46,7 @@ export function resolveStable2027(annual: AnnualData, fad: FondoAccessorioDipend
         newAmount: review.amount, excluded: true };
     }
     const scope = entity && getDl25ApplicabilityStatus(entity);
-    const inapplicable = (letter === 'b' && !!entity && entity !== 'COMUNE') || (letter === 'c' && entity === 'COMUNE')
+    const inapplicable = (letter === 'b' && ripartoStatus === 'nonRecipient') || (letter === 'c' && ripartoStatus === 'recipient')
       || (letter === 'd' && scope === 'NOT_APPLICABLE');
     const optional = ['d', 'e', 'f', 'g'].includes(letter);
     const absent = optional && evidence?.absent === true;
@@ -55,6 +62,8 @@ export function resolveStable2027(annual: AnnualData, fad: FondoAccessorioDipend
       letter === 'a' && info.assimilated === true && entity !== 'ASP' && !info.assimilationSource?.trim()
         ? 'Indica il riscontro dell’assimilazione ad ASP secondo il CCNQ.' : '';
     const issue = inapplicable ? '' : classificationIssue
+      || ((letter === 'b' || letter === 'c') && ripartoStatus === 'pending'
+        ? 'Verifica se l’ente è destinatario del provvedimento di riparto ex art. 43 e registra il riscontro.' : '')
       || (!absent && letter === 'b' && (gross == null || !source?.trim())
         ? 'Manca il provvedimento di riparto del Comune. Inserisci l’importo assegnato al netto di oneri riflessi e IRAP.' : '')
       || (!absent && letter === 'e' && !cessationReady
@@ -78,5 +87,5 @@ export function resolveStable2027(annual: AnnualData, fad: FondoAccessorioDipend
   const duplicates = sum(...rows.filter(row => row.qualified).map(row => row.included),
     annual.straordinario2027?.stable?.confirmed && annual.straordinario2027.stable.consolidated ? fad[overtimeFadKeys.stable] : 0);
   const overlapIssue = duplicates > (base ?? 0) ? 'Le quote dichiarate già comprese superano la base 2026. Riconcilia il prospetto.' : '';
-  return { base, certified, baseQualified, rows, cAnnual, cessationRows, overlapIssue };
+  return { base, certified, baseQualified, rows, cAnnual, cessationRows, overlapIssue, entity, ripartoStatus, ripartoSource };
 }

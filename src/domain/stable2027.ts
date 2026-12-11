@@ -43,6 +43,8 @@ export interface Stable2027Evidence {
   censusSource?: string;
   assimilated?: boolean;
   assimilationSource?: string;
+  ripartoStatus?: 'recipient' | 'nonRecipient' | 'pending';
+  ripartoSource?: string;
   rows?: Partial<Record<Exclude<StableLetter, 'h'>, Stable2027RowEvidence>>;
   cessations?: Stable2027Cessation[];
 }

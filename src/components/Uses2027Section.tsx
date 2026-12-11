@@ -5,7 +5,7 @@ import { NavigationScope, type FundData } from '../domain';
 import { allowanceTable, type AllowanceArea, type FixedCohort, type FixedUse, type FixedUseEvidence2027, type UsableResidue2027, type Uses2027 } from '../domain/uses2027';
 import { loadAnnualSnapshot } from '../application/snapshots/snapshotWorkflow';
 import { SupabaseStateRepository } from '../infrastructure/persistence/SupabaseStateRepository';
-import { fixedAmountPatch, readFixedAmounts, resolveUses2027 } from '../logic/distribution/uses2027';
+import { constitutionAdoptionLabel, fixedAmountPatch, readFixedAmounts, resolveUses2027 } from '../logic/distribution/uses2027';
 import { focusArt23Source, returnToArt23 } from './art23Navigation';
 import { MonetaryInput } from './shared/MonetaryInput';
 import { formatCurrency } from '../utils/formatters';
@@ -116,6 +116,7 @@ export function Uses2027Section() {
     <div id="riepilogo-disponibilita-2027" tabIndex={-1} className={"grid gap-2 sm:grid-cols-2 " + fund2027Panel} aria-live="polite">
       <strong className="sm:col-span-2" data-testid="uses-status">{view.issues.length ? 'Disponibilità in simulazione · riscontri da completare' : 'Disponibilità documentata'}</strong>
       <p>Fondo dopo le decurtazioni <strong data-testid="uses-fund-total">{money(view.total)}</strong> · {view.constituted ? 'Fondo costituito' : 'Costituzione in bozza'}</p>
+      <p>Stato di adozione dell’atto · {constitutionAdoptionLabel(fund.annualData)}</p>
       <p>Composizione netta · stabile {money(view.stable)} · variabile {money(view.variable)}</p>
       <p>Oneri fissi già spettanti {view.rows.some(row => row.issues.length) && '(subtotale) '}<strong data-testid="uses-fixed">{money(view.fixed)}</strong></p>
       <p>Somme liberate nell’onere 2027 <strong data-testid="uses-released">{money(view.released)}</strong></p>

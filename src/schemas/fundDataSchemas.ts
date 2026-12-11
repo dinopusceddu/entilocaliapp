@@ -306,6 +306,7 @@ export const AnnualDataSchema = z.object({
   risorseStabili2027: z.object({
     baseSubject: MonetarySchema, baseSource: z.string().optional(), census: z.number().optional(), censusSource: z.string().optional(),
     assimilated: z.boolean().optional(), assimilationSource: z.string().optional(),
+    ripartoStatus: z.enum(['recipient', 'nonRecipient', 'pending']).optional(), ripartoSource: z.string().optional(),
     rows: z.partialRecord(z.enum(['a', 'b', 'c', 'd', 'e', 'f', 'g']), z.object({
       amount: MonetarySchema, source: z.string().optional(), included: MonetarySchema,
       confirmed: z.boolean().optional(), absent: z.boolean().optional(),

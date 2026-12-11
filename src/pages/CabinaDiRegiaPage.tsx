@@ -259,6 +259,17 @@ export const CabinaDiRegiaPage: React.FC = () => {
     setScopeAndTab(NavigationScope.FONDO, target);
   };
 
+  const startOpening2027 = currentYear === 2027 && fundData.annualData.aperturaFondo2027?.stableAmount == null
+    && !fundData.annualData.risorseStabili2027 && !fundData.annualData.costituzione2027;
+  const primaryAction = startOpening2027 && viewModel.primaryAction
+    ? { label: 'Apri Parte stabile certificata 2026', target: 'fondoDipendenti' }
+    : viewModel.primaryAction;
+  const goToPrimaryAction = () => {
+    if (!primaryAction) return;
+    if (startOpening2027 && currentEntity) returnToArt23(currentEntity.id + ':2027', 'apertura-stabile-2026');
+    goToTab(primaryAction.target);
+  };
+
   const goToRegisteredModule = (targetModule: AppModule) => {
     if (targetModule.id === 'wizard2026Preview') {
       window.history.pushState(null, '', appPath('/configurazione-fondo-preview/raccolta-dati'));
@@ -419,13 +430,13 @@ export const CabinaDiRegiaPage: React.FC = () => {
           <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-6">
             Inserisci passo dopo passo le informazioni necessarie alla costituzione del Fondo.
           </p>
-          {viewModel.primaryAction && (
+          {primaryAction && (
             <button
-              onClick={() => goToTab(viewModel.primaryAction!.target)}
+              onClick={goToPrimaryAction}
               className="w-full flex items-center justify-center gap-2 py-3 px-6 rounded-xl bg-[#cc4331] hover:bg-[#b53a2a] text-white font-bold text-sm transition-all shadow-sm"
               data-testid="cabina-primary-cta"
             >
-              <span>{viewModel.primaryAction.label}</span>
+              <span>{primaryAction.label}</span>
               <ArrowRight className="size-4" />
             </button>
           )}
@@ -590,7 +601,7 @@ export const CabinaDiRegiaPage: React.FC = () => {
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-wider text-[#cc4331]">
-              FASE ATTUALE: {statusPresentation.phaseNumber} — {statusPresentation.phaseName}
+              FASE ATTUALE: {startOpening2027 ? '1 — Apertura del Fondo 2027' : `${statusPresentation.phaseNumber} — ${statusPresentation.phaseName}`}
             </p>
             <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate mt-0.5">
               {statusPresentation.description}
@@ -627,23 +638,24 @@ export const CabinaDiRegiaPage: React.FC = () => {
         )}
       </div>
 
-      {viewModel.primaryAction && (
+      {primaryAction && (
         <div className="bg-gradient-to-r from-red-50 to-orange-50 dark:from-slate-800 dark:to-slate-800/80 rounded-3xl p-6 sm:p-8 border border-red-100 dark:border-slate-700 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div className="space-y-1 max-w-xl">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#cc4331]/10 text-[#cc4331] font-bold text-[10px] uppercase tracking-wider">
               <Sparkles className="w-3 h-3" />
               Prossima attività
             </div>
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white">{statusPresentation.phaseName}</h3>
-            <p className="text-slate-600 dark:text-slate-300 text-sm">{statusPresentation.description}</p>
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white">{startOpening2027 ? 'Apertura del Fondo 2027' : statusPresentation.phaseName}</h3>
+            <p className="text-slate-600 dark:text-slate-300 text-sm">{startOpening2027
+              ? 'Riporta la parte stabile certificata 2026 per iniziare la costituzione.' : statusPresentation.description}</p>
           </div>
           <div className="w-full sm:w-auto flex flex-col sm:flex-row gap-3 shrink-0">
             <button
-              onClick={() => goToTab(viewModel.primaryAction!.target)}
+              onClick={goToPrimaryAction}
               className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-[#cc4331] hover:bg-[#b53a2a] text-white font-bold text-sm transition-all shadow-sm flex items-center justify-center gap-2 shrink-0"
               data-testid="cabina-primary-cta"
             >
-              <span>{viewModel.primaryAction.label}</span>
+              <span>{primaryAction.label}</span>
               <ArrowRight className="size-4" />
             </button>
             {secondaryActionItems.map(({ action, availability }) => (

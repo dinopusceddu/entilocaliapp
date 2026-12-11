@@ -27,6 +27,16 @@ export function constitutionReport2027(result?: CalculationResult | null) {
     subjectPending: ledger?.entries.some(row => row.id !== 'OVERTIME_ART23_CURRENT' && affectsArt23(row) && row.status !== 'VALID') };
 }
 
+export function compareConstitution2027(report: ReturnType<typeof constitutionReport2027>, enactedTotal?: number) {
+  const pending = report.report.unresolvedItems.filter(row => row.economicEffect !== false);
+  const provisional = report.total == null || pending.length > 0;
+  const fund = provisional ? report.draftTotal : report.total;
+  const difference = fund != null && enactedTotal != null ? FinancialMath.sumAll(fund, -enactedTotal) : undefined;
+  const direction = difference == null ? undefined : difference === 0 ? 'Importi coincidenti'
+    : difference > 0 ? 'Fondo superiore alla determina' : 'Fondo inferiore alla determina';
+  return { pending, provisional, fund, difference, direction };
+}
+
 export function constitutionSource2027(id: string, component: FundLedgerEntry['component'], operation: FundLedgerEntry['operation']): string {
   if (id.startsWith('ART37_CUT:')) return 'decurtazioni-2027';
   if (id === savingsId || /OVERTIME|riduzioneFondoStraordinario/.test(id)) return 'risorse2027-straordinario';

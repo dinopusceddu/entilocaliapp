@@ -24,6 +24,7 @@ const money = (amount?: number | null) => amount == null ? 'Da acquisire' : form
 const root = 'annualData.risorseStabili2027.';
 const fadPath = (key: string) => 'fondoAccessorioDipendenteData.' + key;
 const art60Key = 'st_art60c2_CCNL2026_decurtazioneIndennitaComparto';
+const ripartoLabels = { pending: 'Da verificare', recipient: 'Destinatario', nonRecipient: 'Non destinatario' } as const;
 
 export function Stable2027Section({ read2026 }: { read2026: () => Promise<FundData | undefined> }) {
   const { state, dispatch, saveState } = useAppContext();
@@ -113,6 +114,21 @@ export function Stable2027Section({ read2026 }: { read2026: () => Promise<FundDa
           {info.assimilated && act('Riscontro dell’assimilazione ad ASP', info.assimilationSource, assimilationSource => edit({ assimilationSource,
             rows: { ...info.rows, a: { ...info.rows?.a, confirmed: false } } }))}
         </div>
+        <section className="space-y-2 rounded border p-3" aria-label="Applicabilità delle lettere b) e c)">
+          <h3 className="font-semibold">Riparto ex art. 43 · lettere b) e c)</h3>
+          <p>Esito del riscontro <strong>{ripartoLabels[model.ripartoStatus]}</strong>{model.ripartoSource && ` · ${model.ripartoSource}`}</p>
+          {model.entity === 'COMUNE' && <>
+            <label>Destinazione nel riparto<select className={field} value={info.ripartoStatus ?? ''}
+              onChange={event => edit({ ripartoStatus: event.target.value as Stable2027Evidence['ripartoStatus'],
+                rows: { ...info.rows, b: { ...info.rows?.b, confirmed: false }, c: { ...info.rows?.c, confirmed: false } } })}>
+              <option value="" disabled>Seleziona un esito</option>
+              {Object.entries(ripartoLabels).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+            </select></label>
+            {act('Fonte del riscontro sul riparto', info.ripartoSource, ripartoSource => edit({ ripartoSource,
+              rows: { ...info.rows, b: { ...info.rows?.b, confirmed: false }, c: { ...info.rows?.c, confirmed: false } } }))}
+            <p>Se il provvedimento o l’elenco non è disponibile, lascia «Da verificare». Registra «Non destinatario» quando il riscontro documenta l’esclusione.</p>
+          </>}
+        </section>
         <div id="totale-stabile-2027" tabIndex={-1} className={"scroll-mt-36 " + fund2027Panel} aria-live="polite">
           <p>Nuove quote stabili documentate <strong data-testid="stable-2027-additions">{money(newTotal)}</strong>
             {' · '}quota rilevante <strong data-testid="stable-2027-new-subject">{money(newSubject)}</strong></p>

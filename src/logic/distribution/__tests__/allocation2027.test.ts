@@ -8,7 +8,7 @@ import { resolveAllocation2027 } from '../allocation2027';
 function setup() {
   const fund = createEmptyFundData(2027);
   const a = fund.annualData;
-  a.costituzione2027 = { constitutiveAct: 'Atto 2027', enactedTotal: 107000 };
+  a.costituzione2027 = { adoption: 'adopted', constitutiveAct: 'Atto 2027', enactedTotal: 107000 };
   a.utilizzi2027 = { residuesReview: 'Ricognizione contabile', fixed: {
     progression: { mode: 'document', source: 'Prospetto 2027', period: '2027' },
     allowance: { mode: 'notApplicable', source: 'Prospetto 2027' },

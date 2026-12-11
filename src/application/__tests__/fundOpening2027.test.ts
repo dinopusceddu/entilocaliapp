@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyFundData } from '../../domain/emptyFund';
+import { hasSavedFundWork } from '../../features/wizard2026/entry/detectFundDataPresence';
 import type { NormativeData } from '../../domain';
 import { openingRequirements } from '../../domain/fundOpening2027';
 import { AnnualDataSchema } from '../../schemas/fundDataSchemas';
@@ -16,6 +17,19 @@ function closedPractice() {
 }
 
 describe('Apertura documentale del Fondo 2027', () => {
+  it('distingue una pratica vuota da un importo di apertura salvato, compreso zero', () => {
+    const annual2027 = createEmptyFundData(2027);
+    expect(hasSavedFundWork(annual2027, 2027)).toBe(false);
+    annual2027.annualData.aperturaFondo2027 = { source: 'external' };
+    expect(hasSavedFundWork(annual2027, 2027)).toBe(false);
+    annual2027.annualData.aperturaFondo2027.stableAmount = 0;
+    expect(hasSavedFundWork(annual2027, 2027)).toBe(true);
+    annual2027.annualData.aperturaFondo2027.stableAmount = 100000;
+    expect(hasSavedFundWork(annual2027, 2027)).toBe(true);
+    const prior = createEmptyFundData(2026);
+    prior.fondoAccessorioDipendenteData.st_art79c1_art67c1_unicoImporto2017 = 100000;
+    expect(hasSavedFundWork(prior, 2026)).toBe(true);
+  });
   it('conserva i riferimenti di una pratica priva di importi e richiede il riscontro del revisore', () => {
     const source = closedPractice();
     const before = structuredClone(source);
@@ -32,7 +46,7 @@ describe('Apertura documentale del Fondo 2027', () => {
     annual.aperturaFondo2027 = { source: 'external', stableAmount: 0, fundNotes: 'verifica del riparto', limitNotes: 'acquisire allegato' };
     const saved = AnnualDataSchema.parse(JSON.parse(JSON.stringify(annual)));
     expect(saved.aperturaFondo2027).toEqual(annual.aperturaFondo2027);
-    expect(openingRequirements(saved.aperturaFondo2027!)).toContain('Verbale dell’organo di revisione');
+    expect(openingRequirements(saved.aperturaFondo2027!)).toContain('Verifica sugli atti 2026 e sul verbale del revisore');
     expect(openingRequirements(saved.aperturaFondo2027!)).not.toContain('Importo della parte stabile 2026');
   });
 

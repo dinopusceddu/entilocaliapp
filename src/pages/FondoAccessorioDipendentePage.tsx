@@ -736,7 +736,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
       {renderSection("Altre Risorse e Decurtazioni Finali", 'fin_decurtazioni', fadProjection.verifiedDeductions, "DECURTAZIONI CANONICHE (GIÀ INCLUSE NEI TOTALI)")}
 
       {/* SEZIONE F - RIEPILOGO DATI WIZARD 2026 */}
-      <Card title="RIEPILOGO DATI IMPORTATI DAL WIZARD 2026 (SEZIONE F)" className="mb-6" isCollapsible={true} defaultCollapsed={false}>
+      {(state.currentYear !== 2027 || state.fundData.wizard2026TransferSnapshot) && <Card title="RIEPILOGO DATI IMPORTATI DAL WIZARD 2026 (SEZIONE F)" className="mb-6" isCollapsible={true} defaultCollapsed={state.currentYear === 2027}>
         <div className="p-4 bg-gray-50 border border-gray-200 rounded-xl space-y-4 text-sm text-gray-700">
           {state.fundData.wizard2026TransferSnapshot ? (
             <div className="space-y-4">
@@ -853,7 +853,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
             <span>Questi valori provengono dal payload atomico e coerente del Wizard 2026.</span>
           </div>
         </div>
-      </Card>
+      </Card>}
 
       {(() => {
         const totParzialeDef = fadFieldDefinitions.find(def => def.key === 'cl_totaleParzialeRisorsePerConfrontoTetto2016');
@@ -911,9 +911,9 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
 
 
       <div className="fixed bottom-0 left-0 md:left-16 right-0 p-4 bg-[#fcf8f8]/80 backdrop-blur-sm border-t border-t-[#f3e7e8] shadow-[0_-4px_10px_rgba(0,0,0,0.05)] z-20">
-        <div className="max-w-[960px] mx-auto flex justify-between items-center md:pl-52 xl:pl-24 2xl:pl-0">
+        <div className="max-w-[960px] mx-auto flex flex-wrap justify-between items-center gap-x-3 md:pl-52 xl:pl-24 2xl:pl-0">
           <span className="text-lg font-bold text-[#1b0e0e]">{year === 2027 && state.fundData.annualData.costituzione2027 ? 'FONDO DOPO LE DECURTAZIONI' : 'TOTALE RISORSE DISPONIBILI:'}</span>
-          <span className="text-2xl font-bold text-[#ea2832]">
+          <span className="whitespace-nowrap text-2xl font-bold text-[#ea2832]">
             {canonicalAmount(fadProjection.total)}
           </span>
         </div>

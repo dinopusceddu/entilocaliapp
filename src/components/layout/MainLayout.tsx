@@ -104,7 +104,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ modules, children, showS
                       disabled={isSaving || isClosed || persistence.blocked || persistence.busy}
                       data-testid="save-draft-btn"
                       title={isClosed ? 'Annualità chiusa (sola lettura)' : undefined}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium shadow-sm transition flex items-center gap-2 ${
+                      className={`px-4 py-2 rounded-lg text-sm font-medium shadow-sm transition flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-600 ${
                         isClosed
                           ? 'bg-slate-400 dark:bg-slate-600 text-white opacity-70 cursor-not-allowed'
                           : isSaving

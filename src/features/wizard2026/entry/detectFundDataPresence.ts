@@ -105,6 +105,17 @@ export function hasMeaningfulFundAmounts(fundData?: any): boolean {
   return false;
 }
 
+/** Catalog status includes amounts saved in the 2027 wizard before constitution is complete. */
+export function hasSavedFundWork(fundData: FundData | undefined, year: number): boolean {
+  if (year !== 2027) return hasMeaningfulFundAmounts(fundData);
+  const annual = fundData?.annualData;
+  return annual?.aperturaFondo2027?.stableAmount != null
+    || annual?.costituzione2027?.enactedTotal != null
+    || [annual?.risorseStabili2027, annual?.costituzione2027, annual?.straordinario2027, annual?.utilizzi2027]
+      .some(hasMeaningfulObjectEntries)
+    || hasMeaningfulFundAmounts(fundData);
+}
+
 export function detectFundDataPresence(fundData?: FundData): FundDataPresencePreview {
   const result: FundDataPresencePreview = {
     hasFondoAccessorioDipendenteData: false,

@@ -57,7 +57,7 @@ export function buildDocuments2027Pdf(models: FundDocument2027[], forceDraft = f
         styles: { font: 'helvetica', fontSize: table.head.length > 4 ? 8 : 9, overflow: 'linebreak', cellPadding: 2 },
         headStyles: { fillColor: [117, 47, 53], textColor: [255, 255, 255] },
         columnStyles: table.head.length === 6 ? {
-          0: { cellWidth: 50 }, 1: { cellWidth: 21 }, 2: { cellWidth: 21 }, 3: { cellWidth: 21 }, 4: { cellWidth: 22 }, 5: { cellWidth: 47 },
+          0: { cellWidth: 42 }, 1: { cellWidth: 23 }, 2: { cellWidth: 23 }, 3: { cellWidth: 23 }, 4: { cellWidth: 24 }, 5: { cellWidth: 47 },
         } : undefined,
       });
       y = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;

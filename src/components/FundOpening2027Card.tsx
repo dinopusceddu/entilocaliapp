@@ -124,7 +124,11 @@ export function FundOpening2027Card({ draft, disabled, onChange, readPrevious, c
           {money('fundTotal', 'Totale del Fondo costituito (€)')}{textField('fundNotes', 'Rilievi su costituzione e parte variabile')}
           {money('limitAmount', 'Trattamento accessorio soggetto a verifica (€)')}{textField('limitNotes', 'Rilievi sul prospetto del limite')}
         </div></details>
-        {missing.length > 0 && <div>Da acquisire o verificare<ul className="list-disc pl-5">{missing.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
+        {missing.length > 0 && <div className="space-y-2">
+          <p className="font-semibold">Riscontri da completare per confermare la parte stabile</p>
+          <ul className="list-disc pl-5">{missing.map((item, index) => <li key={index}>{item}</li>)}</ul>
+          {!draft.actsVerified && <p>Se hai già verificato la stabile sugli atti 2026 e sul verbale del revisore, spunta la casella qui sopra. Puoi registrare gli estremi documentali quando ti servono.</p>}
+        </div>}
         <button type="button" className="rounded bg-red-700 text-white px-3 py-2 disabled:opacity-50" disabled={!!missing.length || !!moneyErrors.length || draft.confirmed}
           onClick={() => onChange({ ...draft, confirmed: true })}>Conferma la parte stabile</button>
         {missing.length > 0 && <p>Per proseguire con i dati disponibili, usa Salva Bozza e Continua al quadro storico 2016.</p>}

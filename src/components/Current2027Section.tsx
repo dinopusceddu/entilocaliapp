@@ -129,7 +129,7 @@ export function Current2027Section({ normative }: { normative: NormativeData }) 
           <option value="">Da acquisire</option><option value="true">Presente</option><option value="false">Assente</option>
         </select>
       </label>
-      <div className="overflow-x-auto">
+      <ScrollableTable label="Quadro delle risorse 2027">
         <table className="w-full text-left text-sm">
           <thead><tr>{['Componente e fonte', 'Importo corrente', 'Quota rilevante', 'Quota esclusa', 'Riscontro e dati da acquisire'].map(label =>
             <th key={label} scope="col" className="border-b p-2">{label}</th>)}</tr></thead>
@@ -138,7 +138,9 @@ export function Current2027Section({ normative }: { normative: NormativeData }) 
             return <tr key={row.id} className="border-b align-top">
               <th scope="row" className="p-2">
                 <div>{current2027Labels[row.id]}</div>
-                <p className="font-normal text-slate-600">{sources[row.id]}</p>
+                <p className="font-normal text-slate-600">{row.sharedSecretary
+                  ? `${money(row.sharedSecretary.gross)} complessivi · ${row.sharedSecretary.percent.toLocaleString('it-IT')}% · ${money(row.sharedSecretary.share)} a carico ${fund.annualData.entityClassification?.entityType === 'COMUNE' ? 'del Comune' : 'dell’ente'}`
+                  : sources[row.id]}</p>
                 {(!row.notApplicable || row.id === 'segretario') && !(row.id === 'dirigenza' && fund.annualData.hasDirigenza !== true) &&
                   <button className={button} type="button" onClick={() => open(row.id)}>Apri {current2027Labels[row.id]}</button>}
               </th>
@@ -153,7 +155,7 @@ export function Current2027Section({ normative }: { normative: NormativeData }) 
             </tr>;
           })}</tbody>
         </table>
-      </div>
+      </ScrollableTable>
       <p>La quota ordinaria dello straordinario è esposta sulla propria riga. Il motore la scorpora dal Fondo dipendenti prima di sommare le componenti.</p>
       <div className={fund2027Panel}>
         <p>Quote rilevanti documentate <strong data-testid="current-2027-documented">{subtotal(documented)}</strong></p>
@@ -163,3 +165,4 @@ export function Current2027Section({ normative }: { normative: NormativeData }) 
     </div>
   </details>;
 }
+import { ScrollableTable } from './shared/ScrollableTable';

@@ -4,8 +4,9 @@ import { presentArt23Verification } from '../domain/art23Verification';
 import { current2027Labels } from '../domain/current2027';
 import { reconcileCompartmentOpening } from '../domain/compartmentOpening2027';
 import { openingRequirements } from '../domain/fundOpening2027';
-import { constitutionReport2027, constitutionSource2027 } from '../logic/calculation/constitutionReport2027';
+import { compareConstitution2027, constitutionReport2027, constitutionSource2027 } from '../logic/calculation/constitutionReport2027';
 import { resolveAllocation2027 } from '../logic/distribution/allocation2027';
+import { constitutionAdoptionLabel } from '../logic/distribution/uses2027';
 import { formatCurrency } from '../utils/formatters';
 
 export type Document2027Kind = 'DETERMINA' | 'RELAZIONE' | 'PROSPETTO';
@@ -46,6 +47,7 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
   const check = result?.compliance?.art23c2;
   const review = constitu.stale ? undefined : check?.review2027;
   const partitions = result && !constitu.stale ? constitu : undefined;
+  const comparison = partitions && compareConstitution2027(partitions, annual.costituzione2027?.enactedTotal);
   const openingIssues: DocumentNotice2027[] = [];
   if (opening.area === 'management') openingIssues.push(needs(
     (opening.review ? 'Il documento «' + opening.review + '»' : 'Il verbale allegato') + ' riguarda il personale dirigente.', 'Riscontro sulla parte stabile del comparto da completare.',
@@ -126,8 +128,7 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
   const metadataSection = metrics('Estremi degli atti e dei riscontri', [
     ['Determinazione 2027', joined(metadata?.numeroDetermina, metadata?.dataDetermina)],
     ['Riferimento all’atto di costituzione 2027', annual.costituzione2027?.constitutiveAct],
-    ['Stato di adozione', annual.costituzione2027?.adoption === 'adopted' ? 'Adottato'
-      : annual.costituzione2027?.adoption === 'draft' ? 'Da acquisire o in preparazione' : uses.constituted ? 'Adozione documentata' : undefined],
+    ['Stato di adozione', constitutionAdoptionLabel(annual)],
     ['Delibera Giunta 2027', joined(metadata?.numDeliberaGc, metadata?.dataDeliberaGc)],
     ['Verbale revisori 2027', joined(metadata?.numVerbaleRevisori, metadata?.dataVerbaleRevisori)],
     ['Esito del parere 2027', metadata?.opinionOutcome === 'FAVORABLE' ? 'Favorevole documentato'
@@ -144,10 +145,13 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
     ['Parte variabile prima delle decurtazioni', partitions?.variable],
     ['Totale prima delle decurtazioni', partitions?.expenses],
     ['Decurtazioni documentate', partitions?.reductionAmount],
-    [uses.constituted ? 'Fondo costituito dopo le decurtazioni' : 'Fondo dopo le decurtazioni · subtotale verificato', partitions?.total ?? partitions?.verifiedEconomicTotal],
+    [partitions?.total != null ? 'Fondo dopo le decurtazioni' : 'Subtotale delle sole voci verificate', partitions?.total ?? partitions?.verifiedEconomicTotal],
     ...(partitions?.total == null && (partitions?.draftTotal ?? opening.stableAmount) != null
       ? [['Simulazione con gli importi disponibili', partitions?.draftTotal ?? opening.stableAmount] as [string, number | undefined]] : []),
     ['Totale netto indicato nell’atto', annual.costituzione2027?.enactedTotal],
+    [comparison?.provisional ? 'Scostamento provvisorio rispetto all’atto' : 'Scostamento rispetto all’atto',
+      comparison?.difference != null ? `${formatCurrency(Math.abs(comparison.difference))} · ${comparison.direction}`
+        : annual.costituzione2027?.enactedTotal == null ? 'Totale dell’atto da acquisire' : 'Fondo da calcolare'],
     ['Parte stabile netta', partitions?.ledger?.stableTotal ?? undefined], ['Parte variabile netta', partitions?.ledger?.variableTotal ?? undefined],
     [partitions?.subjectPending ? 'Subtotale rilevante del comparto' : 'Comparto rilevante per il limite', partitions?.knownSubject],
     ['Stato della costituzione', uses.constituted ? 'Fondo costituito' : 'BOZZA · Costituzione da completare'],

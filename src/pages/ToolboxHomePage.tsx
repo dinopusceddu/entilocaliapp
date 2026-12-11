@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope } from '../types';
 import { canAccessAdminArea } from '../application/policies/authorizationPolicy';
-import { hasMeaningfulFundAmounts } from '../features/wizard2026/entry/detectFundDataPresence';
+import { hasSavedFundWork } from '../features/wizard2026/entry/detectFundDataPresence';
 import {
   Landmark,
   Calculator,
@@ -24,8 +24,8 @@ export const ToolboxHomePage: React.FC = () => {
 
   const currentSnapshotStatus = fundData?.metadata?.snapshotStatus || 'OPEN';
   const hasCurrentAmounts = useMemo(() => {
-    return hasMeaningfulFundAmounts(fundData);
-  }, [fundData]);
+    return currentYear != null && hasSavedFundWork(fundData, currentYear);
+  }, [fundData, currentYear]);
 
   // Calcolo dati ultimo lavoro (es. Raccolta dati: 6/8)
   const wizardProgress = useMemo(() => {

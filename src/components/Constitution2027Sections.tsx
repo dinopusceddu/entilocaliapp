@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { reconcileCompartmentOpening } from '../domain/compartmentOpening2027';
-import { isAdoptedConstitution, isDocumentedConstitution } from '../logic/distribution/uses2027';
+import { constitutionAdoptionLabel, isAdoptedConstitution, isDocumentedConstitution } from '../logic/distribution/uses2027';
 import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope } from '../domain';
-import { constitutionReport2027, constitutionSource2027 as route } from '../logic/calculation/constitutionReport2027';
+import { compareConstitution2027, constitutionReport2027, constitutionSource2027 as route } from '../logic/calculation/constitutionReport2027';
 import { presentArt23Verification } from '../domain/art23Verification';
 import { variableTitles, type Constitution2027, type VariableEvidence2027, type VariableKind, type SplitEvidence2027 } from '../domain/constitution2027';
 import { affectsArt23, legacyVariableKinds, resolveReduction2027, resolveSplit2027, savingsId, split2018Fad } from '../logic/calculation/constitution2027';
@@ -14,6 +14,7 @@ import { focusArt23Source, trackArt23Correction } from './art23Navigation';
 import { MonetaryInput } from './shared/MonetaryInput';
 import { DocumentReference2027 } from './DocumentReference2027';
 import { fund2027Panel, fund2027Surface } from './fund2027Appearance';
+import { ScrollableTable } from './shared/ScrollableTable';
 
 const input = 'mt-1 block w-full rounded border p-2 text-sm text-slate-900 bg-white';
 const link = 'font-semibold text-sm text-red-800 underline';
@@ -34,22 +35,18 @@ export function Constitution2027Sections() {
   const active = annual.costituzione2027 != null;
   const data = annual.costituzione2027 ?? {};
   const overtime = resolveOvertime2027(annual, fund.fondoAccessorioDipendenteData);
-  const { report, ledger, reductionAmount, stable, variable, expenses, total, verifiedEconomicTotal, knownSubject, subjectPending, draftTotal } =
-    constitutionReport2027(state.calculationResult);
+  const constitution = constitutionReport2027(state.calculationResult);
+  const { report, ledger, reductionAmount, stable, variable, expenses, verifiedEconomicTotal, knownSubject, subjectPending } = constitution;
   const verdict = presentArt23Verification(state.calculationResult);
   const opening = annual.aperturaFondo2027;
   const history = fund.historicalData.quadroStorico2016;
   const scorporo = opening && reconcileCompartmentOpening(opening);
-  const pendingEconomicItems = report.unresolvedItems.filter(row => row.economicEffect !== false);
-  const provisional = total == null || pendingEconomicItems.length > 0;
+  const { pending: pendingEconomicItems, provisional, fund: comparisonFund, difference, direction } =
+    compareConstitution2027(constitution, data.enactedTotal);
   const constituted = isDocumentedConstitution(annual, ledger);
   const adopted = isAdoptedConstitution(annual);
-  const comparisonFund = provisional ? draftTotal : total;
-  const difference = comparisonFund != null && data.enactedTotal != null ? sum(comparisonFund, -data.enactedTotal) : undefined;
   const comparison = data.enactedTotal == null ? 'Inserisci il totale della determina per calcolare lo scarto.'
-    : difference == null ? 'Inserisci gli importi del Fondo per calcolare lo scarto in bozza.'
-    : difference === 0 ? 'Importi coincidenti'
-    : difference > 0 ? 'Fondo superiore alla determina' : 'Fondo inferiore alla determina';
+    : direction ?? 'Inserisci gli importi del Fondo per calcolare lo scarto in bozza.';
   const calculation = state.calculationResult?.compliance.art23c2;
   const verifyingReduction = ledger?.entries.every(row => row.status === 'VALID' || !affectsArt23(row) || row.id.startsWith('ART37_CUT:'));
   const relevantMargin = calculation && (verdict.ready || calculation.review2027?.limitReady && verifyingReduction)
@@ -239,7 +236,7 @@ export function Constitution2027Sections() {
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-lg font-semibold">Confronto con la determina</h3>
             <p className="text-sm text-[#5f5252]" data-testid="constitution-status">
-              {constituted ? 'Fondo costituito' : provisional ? 'Costituzione in bozza' : adopted ? 'Atto adottato · da riconciliare' : 'Atto in preparazione o da acquisire'}
+              {constituted ? 'Fondo costituito' : provisional ? 'Costituzione in bozza' : adopted ? 'Atto adottato · da riconciliare' : `Adozione dell’atto · ${constitutionAdoptionLabel(annual)}`}
             </p>
           </div>
           <dl className="grid gap-3 md:grid-cols-3" aria-live="polite">
@@ -301,7 +298,7 @@ export function Constitution2027Sections() {
           {opening?.fundNotes && <p>Prospetto del Fondo 2026 · {opening.fundNotes} {sourceButton('Consulta il prospetto 2026', 'apertura-stabile-2026')}</p>}
           {history?.adjustedNotes && <p>Prospetto del limite · {history.adjustedNotes}</p>}
         </details>}
-        <div className="overflow-x-auto">
+        <ScrollableTable label="Registro di costituzione">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Registro di costituzione</caption>
             <thead><tr>{['Voce e fonte', 'Competenza', 'Importo', 'Limite', 'Origine'].map(head => <th key={head} className="p-2">{head}</th>)}</tr></thead>
@@ -321,17 +318,17 @@ export function Constitution2027Sections() {
               </tr>;
             })}</tbody>
           </table>
-        </div>
+        </ScrollableTable>
         <details id="atto-costituzione-2027" className={'scroll-mt-36 ' + block}>
         <summary className="cursor-pointer font-semibold">Modifica i dati della determina</summary>
         <fieldset className="grid gap-2 sm:grid-cols-2" disabled={!editable}>
           <legend className="sr-only">Atto di costituzione 2027</legend>
-          <label>Stato dell’atto<select className={input} value={adopted ? 'adopted' : 'draft'}
-            onChange={event => update({ adoption: event.target.value === 'adopted' ? 'adopted' : 'draft' })}>
-            <option value="draft">Da acquisire o in preparazione</option><option value="adopted">Adottato</option>
+          <label>Stato dell’atto<select className={input} value={data.adoption ?? ''}
+            onChange={event => update({ adoption: event.target.value === 'adopted' ? 'adopted' : event.target.value === 'draft' ? 'draft' : undefined })}>
+            <option value="">Da verificare</option><option value="draft">In preparazione</option><option value="adopted">Adottato</option>
           </select></label>
           <DocumentReference2027 label="Estremi dell’atto di costituzione" value={data.constitutiveAct}
-            onChange={constitutiveAct => update({ constitutiveAct, adoption: adopted ? 'adopted' : 'draft' })} />
+            onChange={constitutiveAct => update({ constitutiveAct })} />
           {amount('Totale netto indicato nell’atto', data.enactedTotal, path + 'enactedTotal', enactedTotal => update({ enactedTotal }))}
           <button type="button" className={btn} onClick={save}>Salva prospetto di costituzione</button>
         </fieldset>

@@ -30,5 +30,6 @@ export interface Current2027Row {
   subject?: number;
   excluded?: number;
   hasInput: boolean;
+  sharedSecretary?: { gross: number; percent: number; share: number };
   reconciliation?: number;
 }

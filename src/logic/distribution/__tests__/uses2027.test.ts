@@ -12,7 +12,7 @@ function setup() {
   const absent = { mode: 'notApplicable' as const, source: 'Prospetto personale 2027' };
   const doc = { mode: 'document' as const, source: 'Prospetto personale 2027', period: 'gennaio–dicembre 2027' };
   a.entityClassification = { entityType: 'COMUNE' };
-  a.costituzione2027 = { constitutiveAct: 'Atto 2027', enactedTotal: 107000 };
+  a.costituzione2027 = { adoption: 'adopted', constitutiveAct: 'Atto 2027', enactedTotal: 107000 };
   a.utilizzi2027 = { residuesReview: 'Contabilità 2027', fixed: { progression: doc, allowance: absent, nursery: absent, formerVIII: absent } };
   d.u_diffProgressioniStoriche = 30000;
   const base = { source: 'MANUAL', operation: 'ADDITION', art23Treatment: 'SUBJECT', status: 'VALID', competenceYear: 2027 } as const;

@@ -6,7 +6,7 @@ import { NavigationScope } from '../types';
 import { isGlobalAdmin } from '../application/policies/authorizationPolicy';
 import { fetchUserProfilesMap, UserProfileSummary } from '../services/userProfilesHelper';
 import { supabase } from '../services/supabase';
-import { hasMeaningfulFundAmounts } from '../features/wizard2026/entry/detectFundDataPresence';
+import { hasSavedFundWork } from '../features/wizard2026/entry/detectFundDataPresence';
 import {
   ArrowLeft,
   Search,
@@ -56,7 +56,7 @@ export const FondiEntiPage: React.FC = () => {
   // Modali
   const [isNewEntityModalOpen, setIsNewEntityModalOpen] = useState(false);
   const [newEntityName, setNewEntityName] = useState('');
-  const [newEntityInitialYear, setNewEntityInitialYear] = useState<number>(new Date().getFullYear());
+  const [newEntityInitialYear, setNewEntityInitialYear] = useState<number>(2027);
 
   const [entityForNewYear, setEntityForNewYear] = useState<any | null>(null);
   const [newYearValue, setNewYearValue] = useState<number>(new Date().getFullYear() + 1);
@@ -98,7 +98,7 @@ export const FondiEntiPage: React.FC = () => {
 
             const fd = row.fund_data || {};
             const snapshotStatus = fd.metadata?.snapshotStatus || 'OPEN';
-            const hasAmounts = hasMeaningfulFundAmounts(fd);
+            const hasAmounts = hasSavedFundWork(fd, row.current_year);
 
             map[entId].push({
               year: row.current_year,
@@ -261,7 +261,7 @@ export const FondiEntiPage: React.FC = () => {
     return {
       year: currentYear,
       status: state.fundData?.metadata?.snapshotStatus || 'OPEN',
-      hasAmounts: hasMeaningfulFundAmounts(state.fundData),
+      hasAmounts: hasSavedFundWork(state.fundData, currentYear),
     };
   }, [currentEntity?.id, currentYear, yearsByEntity, state.fundData]);
 
@@ -744,7 +744,7 @@ export const FondiEntiPage: React.FC = () => {
                   min={2000}
                   max={2100}
                   value={newEntityInitialYear}
-                  onChange={e => setNewEntityInitialYear(parseInt(e.target.value) || new Date().getFullYear())}
+                  onChange={e => setNewEntityInitialYear(parseInt(e.target.value) || 2027)}
                   className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-[#cc4331] text-slate-900 dark:text-white"
                 />
               </div>

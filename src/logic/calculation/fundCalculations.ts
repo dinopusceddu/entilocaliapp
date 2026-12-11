@@ -397,7 +397,8 @@ export const calculateSegretarioSubFund = (segData: FondoSegretarioComunaleData)
 
   const seg_stabile = FinancialMath.multiplyExact(sommaRisorseStabiliSeg, percentualeCoperturaSeg);
   const seg_variabile = FinancialMath.multiplyExact(sommaRisorseVariabiliSeg, percentualeCoperturaSeg);
-  return { stabile: seg_stabile, variabile: seg_variabile, totale: FinancialMath.sumAll(seg_stabile, seg_variabile) };
+  return { stabile: seg_stabile, variabile: seg_variabile, totale: FinancialMath.sumAll(seg_stabile, seg_variabile),
+    lordo: FinancialMath.sumAll(sommaRisorseStabiliSeg, sommaRisorseVariabiliSeg) };
 };
 
 /**

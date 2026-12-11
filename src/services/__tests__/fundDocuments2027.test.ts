@@ -10,7 +10,7 @@ function setup() {
   const absent = { mode: 'notApplicable' as const, source: 'Prospetto personale 2027' };
   fund.annualData.aperturaFondo2027 = { stableAmount: 100000, source: 'external', 'determination': 'Atto 2026',
     schedule: 'Allegato', review: 'Verbale 26', area: 'employees', outcome: 'favorable', confirmed: true };
-  fund.annualData.costituzione2027 = { constitutiveAct: 'Atto 2027', enactedTotal: 107000 };
+  fund.annualData.costituzione2027 = { adoption: 'adopted', constitutiveAct: 'Atto 2027', enactedTotal: 107000 };
   fund.annualData.utilizzi2027 = { residuesReview: 'Ricognizione contabile', fixed: {
     progression: { mode: 'document', source: 'Prospetto 2027', period: '2027' },
     allowance: absent, nursery: absent, formerVIII: absent,
@@ -51,14 +51,14 @@ describe('Documenti della pratica guidata 2027', () => {
     expect(workbook.getWorksheet('Utilizzi')?.getColumn(2).values).toContain(77000);
     expect(workbook.getWorksheet('Limite')?.getColumn(2).values).toContain(145000);
     const beforeText = document2027Text(dossier.PROSPETTO);
-    expect(beforeText).toMatch(/Carenza € 100,00/);
-    expect(dossier.PROSPETTO.notices.find(item => item.effect === 'Carenza € 100,00.')?.target.id).toBe('riparto-performance-docs');
+    expect(beforeText).toMatch(/Carenza €\s100,00/);
+    expect(dossier.PROSPETTO.notices.find(item => /Carenza €\s100,00\./.test(item.effect))?.target.id).toBe('riparto-performance-docs');
     const rows = fund.annualData.riparto2027!.rows!;
     rows[0].proposed = 1500;
     rows[1].proposed = 2300;
     const updated = document2027Text(presentFundDossier2027(fund, result).PROSPETTO);
-    expect(updated).not.toContain('Carenza € 100,00');
-    expect(updated).toMatch(/Premi per la performance individuale[^\r]+€ 3\.?000,00[^\r]+€ 1\.?200,00[^\r]+€ 1\.?800,00/);
+    expect(updated).not.toMatch(/Carenza €\s100,00/);
+    expect(updated).toMatch(/Premi per la performance individuale[^\r]+€\s3\.000,00[^\r]+€\s1\.200,00[^\r]+€\s1\.800,00/);
     expect(beforeText).toContain('Quota di performance inferiore al 30%');
   });
   it('distingue gli importi ancora da acquisire dal computo figurativo documentato', () => {
@@ -69,8 +69,26 @@ describe('Documenti della pratica guidata 2027', () => {
       economicEffect: false, status: 'VALID', amount: 70839 }]);
     const output = document2027Text(presentFundDossier2027(fund, { ...result, canonicalFund }).DETERMINA);
     expect(output).toMatch(/Parte stabile prima delle decurtazioni[^\r\n]*Da acquisire/);
-    expect(output).toMatch(/Fondo dopo le decurtazioni[^\r\n]*Da acquisire/);
+    expect(output).toMatch(/Subtotale delle sole voci verificate[^\r\n]*Da acquisire/);
     expect(output).toMatch(/Subtotale rilevante del comparto[^\r\n]*70\.?839,00/);
+  });
+  it('mantiene la bozza se mancano lo stato di adozione o la quadratura e stampa tutti gli esiti del confronto', () => {
+    const { fund, result } = setup();
+    const act = fund.annualData.costituzione2027!;
+    delete act.adoption;
+    const document = () => presentFundDossier2027(fund, result).DETERMINA;
+    const output = () => document2027Text(document());
+    expect(document().draft).toBe(true);
+    expect(output()).toMatch(/Stato di adozione[^\r]+Da verificare/);
+    expect(output()).toMatch(/Scostamento rispetto all’atto[^\r]+0,00 · Importi coincidenti/);
+    act.adoption = 'adopted';
+    act.enactedTotal = 106500;
+    expect(document().draft).toBe(true);
+    expect(output()).toMatch(/Scostamento rispetto all’atto[^\r]+500,00 · Fondo superiore alla determina/);
+    act.enactedTotal = 107500;
+    expect(output()).toMatch(/Scostamento rispetto all’atto[^\r]+500,00 · Fondo inferiore alla determina/);
+    delete act.enactedTotal;
+    expect(output()).toMatch(/Scostamento rispetto all’atto[^\r]+Totale dell’atto da acquisire/);
   });
   it('stampa in bozza il parere dirigenziale e il parere pertinente da acquisire', () => {
     const { fund } = setup();

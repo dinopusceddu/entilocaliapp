@@ -160,7 +160,7 @@ export const AreaFondoContextBar: React.FC<AreaFondoContextBarProps> = ({ onTogg
       <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         
         {/* Sinistra: Ritorno a Tutti i Fondi + Nome Ente e Anno Unificati */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0 w-full sm:w-auto sm:flex-1">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 w-full lg:w-auto lg:flex-1">
           <button
             onClick={handleGoToAllFondi}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border border-slate-200 dark:border-slate-700 shrink-0"
@@ -174,11 +174,11 @@ export const AreaFondoContextBar: React.FC<AreaFondoContextBarProps> = ({ onTogg
           <div className="h-5 w-px bg-slate-200 dark:bg-slate-700 hidden sm:block shrink-0" />
 
           {/* Nome Ente · Fondo risorse decentrate [ANNO] + Badge Stato Univoco */}
-          <div className="min-w-0 flex-1 flex items-center gap-2">
-            <h2 className="text-xs sm:text-sm lg:text-base font-extrabold text-slate-900 dark:text-white leading-tight flex items-center min-w-0">
+          <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h2 className="text-xs sm:text-sm lg:text-base font-extrabold text-slate-900 dark:text-white leading-tight flex flex-wrap items-baseline gap-x-1.5 min-w-0">
               {currentEntity ? (
                 <>
-                  <button type="button" className="truncate min-w-0 text-left underline decoration-dotted underline-offset-4" aria-expanded={showFullName} aria-controls={identityId} onClick={() => setShowFullName(v => !v)} aria-label={`Consulta nome completo: ${currentEntity.name}`}>
+                  <button type="button" className="min-w-0 max-w-full break-words text-left underline decoration-dotted underline-offset-4" aria-expanded={showFullName} aria-controls={identityId} onClick={() => setShowFullName(v => !v)} aria-label={`Consulta nome completo: ${currentEntity.name}`}>
                     {currentEntity.name}
                   </button>
                   <span className="text-slate-400 font-normal mx-1 sm:mx-1.5 shrink-0">·</span>
