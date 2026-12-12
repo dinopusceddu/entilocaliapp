@@ -49,8 +49,9 @@ export function Constitution2027Sections() {
     : direction ?? 'Inserisci gli importi del Fondo per calcolare lo scarto in bozza.';
   const calculation = state.calculationResult?.compliance.art23c2;
   const verifyingReduction = ledger?.entries.every(row => row.status === 'VALID' || !affectsArt23(row) || row.id.startsWith('ART37_CUT:'));
-  const relevantMargin = calculation && (verdict.ready || calculation.review2027?.limitReady && verifyingReduction)
-    ? -calculation.delta : undefined;
+  const relevantMargin = calculation && !constitution.stale
+    && (verdict.ready || calculation.review2027?.limitReady && verifyingReduction)
+    ? calculation.delta : undefined;
   const targets = report.rows.filter(row => row.operation === 'ADDITION' && ((row.amount ?? 0) > 0 || data.reductions?.some(cut => cut.target === row.id)));
   const editable = fund.metadata?.snapshotStatus === 'OPEN' && !saving;
   const update = (patch: Partial<Constitution2027>) => dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { costituzione2027: { ...data, ...patch } } });
