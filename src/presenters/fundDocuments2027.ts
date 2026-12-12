@@ -202,6 +202,16 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
     ['Concordato registrato', allocation.hasAgreement ? cents(agreed.allocated) : undefined],
     ['Liquidato registrato', allocation.rows.some(row => row.paid != null) ? cents(allocation.paid) : undefined],
     ['Ancora da liquidare', allocation.hasAgreement ? cents(allocation.outstanding) : undefined],
+    ...(annual.riparto2027?.closeout ? [
+      ['Prospetto contabile di consuntivo', allocation.closeout.act],
+      ['Quadratura a consuntivo', allocation.closeout.status === 'QUADRATO' ? 'Quadrato'
+        : allocation.closeout.status === 'SCOSTAMENTO' ? 'Scostamento da riconciliare' : 'Da verificare'],
+      ['Economie sul concordato', cents(allocation.closeout.savingsOnAgreed)],
+      ['Economie attese', cents(allocation.closeout.expectedSavings)],
+      ['Economie dichiarate', cents(allocation.closeout.declaredSavings)],
+      ['Differenza rispetto al prospetto contabile', cents(allocation.closeout.difference)],
+      ['Quote finanziate fuori dal Fondo', cents(allocation.closeout.budget)],
+    ] as DocumentCell[][] : []),
   ]);
   const allowance = metrics('Indennità di comparto ancora a carico del Fondo', [
     ['Quota residua · colonna 4 tabella C del CCNL 23 febbraio 2026', uses.allowance.complete ? uses.allowance.ordinaryFirst + uses.allowance.ordinarySecond : undefined],
@@ -222,7 +232,7 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
       const source = allocation.sources.find(item => item.id === row.source);
       return [joined(row.institute ? allocationInstitutes[row.institute].title : 'Istituto da indicare', source?.name,
         source?.component === 'STABLE' ? 'Stabile' : source ? 'Variabile' : undefined, source ? String(source.year ?? 2027) : undefined),
-      row.proposed, row.agreed, row.paid, row.agreed == null ? undefined : Math.max(0, Math.round(row.agreed * 100) - Math.round((row.paid ?? 0) * 100)) / 100,
+      row.proposed, row.agreed, row.paid, row.agreed == null ? undefined : cents(allocation.outstandingFor(row)),
       joined(source?.destination, row.act, source?.act, row.paymentAct)];
     }) };
   const art38 = metrics('Controlli del riparto · Art. 38 CCNL 28.10.2026', [

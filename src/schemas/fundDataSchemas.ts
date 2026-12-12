@@ -258,7 +258,7 @@ const Split2027Schema = z.object({
   source: z.string().optional(), act: z.string().optional(), confirmed: z.boolean().optional(),
 });
 const FixedUse2027Schema = z.object({
-  mode: z.enum(['document', 'aggregate', 'notApplicable']).optional(), source: z.string().optional(), period: z.string().optional(),
+  mode: z.enum(['document', 'aggregate', 'personnel', 'notApplicable']).optional(), source: z.string().optional(), period: z.string().optional(),
   budget: MonetarySchema, cohorts: z.array(z.object({
     id: z.string().min(1), units: z.number().int().nonnegative().optional(), percent: z.number().min(0).max(100).optional(),
     months: z.number().min(0).max(12).optional(), fundMonthly: MonetarySchema,
@@ -276,14 +276,18 @@ export const AnnualDataSchema = z.object({
   riparto2027: z.object({
     rows: z.array(z.object({
       id: z.string().min(1), institute: AllocationInstituteSchema.optional(), source: z.string().optional(),
-      proposed: MonetarySchema, agreed: MonetarySchema, paid: MonetarySchema, topUp: MonetarySchema, agreedTopUp: MonetarySchema,
+      proposed: MonetarySchema, agreed: MonetarySchema, paid: MonetarySchema, savings: MonetarySchema, budget: MonetarySchema,
+      topUp: MonetarySchema, agreedTopUp: MonetarySchema,
+      vacation: z.object({ previousYearShift: MonetarySchema, previousYearExternalService: MonetarySchema,
+        previousYearWorkingConditions: MonetarySchema, vacationDays: z.number().int().nonnegative().optional() }).optional(),
       act: z.string().optional(), paymentAct: z.string().optional(), restrictionVerified: z.boolean().optional(), recovered: z.string().optional(),
     })).optional(),
     agreement: z.string().optional(),
+    closeout: z.object({ savings: MonetarySchema, act: z.string().optional() }).optional(),
     allowances: z.object({ conditions: allowanceAllocationSchema.optional(), external: allowanceAllocationSchema.optional() }).optional(),
   }).optional(),
   utilizzi2027: z.object({
-    fixed: z.partialRecord(z.enum(['progression', 'allowance', 'nursery', 'formerVIII']), FixedUse2027Schema).optional(),
+    fixed: z.partialRecord(z.enum(['progression', 'allowance', 'nursery', 'formerVIII', 'school']), FixedUse2027Schema).optional(),
     decree: z.string().optional(), residuesReview: z.string().optional(),
     residues: z.array(z.object({
       id: z.string().min(1), year: z.number().int().optional(), amount: MonetarySchema, act: z.string().optional(),
@@ -575,6 +579,8 @@ export const PersonaleServizioDettaglioSchema = z.object({
   id: z.string(),
   partTimePercentage: numberOrUndefined,
   fullYearService: z.boolean(),
+  compartmentOutsideFund: z.boolean().optional(),
+  progressionOutsideFund: z.boolean().optional(),
   assunzioneDate: z.string().optional(),
   cessazioneDate: z.string().optional(),
   livelloPeoStoriche: LivelloPeoSchema.optional(),

@@ -13,6 +13,8 @@ const NESSUNA_PEO_VALUE = ""; // Sentinel value for "Nessuna PEO"
 
 import { formatCurrency } from '../utils/formatters.ts';
 import { calculateAbsorbedProgression, calculateAbsorbedIndennitaComparto, calculateTotalDipendentiEquivalenti } from '../logic/accessory.ts';
+import { resolvePersonnelUses2027 } from '../logic/distribution/personnelUses2027';
+import { calculateAllowance2027 } from '../logic/distribution/uses2027';
 
 const getPeoOptionsForArea = (area?: AreaQualifica, progressionEconomicValues?: any): { value: string; label: string }[] => {
   const baseOptions = [{ value: NESSUNA_PEO_VALUE, label: "Nessuna PEO" }];
@@ -56,11 +58,13 @@ export const PersonaleServizioPage: React.FC = () => {
   const [isConfirmModalOpen, setConfirmModalOpen] = useState(false);
   const [employeeIdToDelete, setEmployeeIdToDelete] = useState<string | null>(null);
 
-  const { dettagli: employees, isManualMode, manualProgressioni, manualIndennita, manualDipendentiEquivalenti } = state.fundData.personaleServizio;
+  const { dettagli: employees, isManualMode: storedManualMode, manualProgressioni, manualIndennita, manualDipendentiEquivalenti } = state.fundData.personaleServizio;
   const { personaleAnnoRifPerArt23: art23SourceEmployees, annoRiferimento } = state.fundData.annualData;
   const employeeList = employees || [];
   const isClosed = state.fundData?.metadata?.snapshotStatus === 'CLOSED';
   const guidedUses = annoRiferimento === 2027 && !!state.fundData.annualData.costituzione2027;
+  const isManualMode = !guidedUses && storedManualMode;
+  const personnel2027 = useMemo(() => guidedUses ? resolvePersonnelUses2027(employees) : undefined, [guidedUses, employees]);
 
   const handleOpenConfirmModal = useCallback((id: string) => {
     if (isClosed) return;
@@ -182,9 +186,11 @@ export const PersonaleServizioPage: React.FC = () => {
     });
   }, [isClosed, guidedUses, isManualMode, manualProgressioni, manualIndennita, totalAbsorbedProgression, totalAbsorbedIndennitaComparto, dispatch]);
 
-  const displayProgression = isManualMode ? (manualProgressioni || 0) : totalAbsorbedProgression;
-  const displayIndennita = isManualMode ? (manualIndennita || 0) : totalAbsorbedIndennitaComparto;
-  const totalAbsorbed = displayProgression + displayIndennita;
+  const displayProgression = personnel2027 ? personnel2027.progressionIssues.length ? undefined : personnel2027.progression
+    : isManualMode ? (manualProgressioni || 0) : totalAbsorbedProgression;
+  const displayIndennita = personnel2027 ? personnel2027.allowanceIssues.length ? undefined : calculateAllowance2027(personnel2027.allowanceCohorts).annual
+    : isManualMode ? (manualIndennita || 0) : totalAbsorbedIndennitaComparto;
+  const totalAbsorbed = displayProgression == null || displayIndennita == null ? undefined : displayProgression + displayIndennita;
 
   if (!normativeData) return <div>Caricamento...</div>;
 
@@ -200,7 +206,8 @@ export const PersonaleServizioPage: React.FC = () => {
         </div>
       )}
 
-      <Card title="Modalità di Inserimento">
+      {guidedUses ? <p className="text-sm">L’elenco alimenta il calcolo 2027 di indennità di comparto e differenziali storici quando è scelto come fonte in Distribuzione. Per usare i prospetti paghe, seleziona «Totale documentato» nella singola voce.</p>
+        : <Card title="Modalità di Inserimento">
         <div className="space-y-4">
           <div className="flex items-center p-4 bg-[#fef2f2] rounded-lg border border-[#fecaca]">
             <input
@@ -260,7 +267,7 @@ export const PersonaleServizioPage: React.FC = () => {
             </div>
           )}
         </div>
-      </Card>
+      </Card>}
 
       <Card title={`Elenco Personale Dipendente Anno ${annoRiferimento}`} className={isManualMode ? "opacity-60 pointer-events-none" : ""}>
         <div className="flex flex-wrap justify-between items-center gap-4 mb-4 p-3 bg-[#f3e7e8] rounded-lg">
@@ -360,7 +367,7 @@ export const PersonaleServizioPage: React.FC = () => {
                   disabled={isClosed || !employee.areaQualifica}
                 />
                 <Select
-                  label="Numero Differenziali"
+                  label={guidedUses ? 'Differenziali già attribuiti entro il 2026' : 'Numero Differenziali'}
                   id={`numDiff_${employee.id}`}
                   options={differenzialiOptions}
                   value={employee.numeroDifferenziali ?? '0'}
@@ -380,6 +387,12 @@ export const PersonaleServizioPage: React.FC = () => {
                   disabled={isClosed || !employee.areaQualifica || isMaggiorazioneDisabled}
                 />
               </div>
+              {guidedUses && <div className="grid gap-2 text-sm sm:grid-cols-2">
+                <label className="flex items-center gap-2"><input type="checkbox" checked={!!employee.compartmentOutsideFund} disabled={isClosed}
+                  onChange={event => handleUpdateEmployee(employee.id, 'compartmentOutsideFund', event.target.checked)} /> Indennità di comparto non a carico del Fondo</label>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={!!employee.progressionOutsideFund} disabled={isClosed}
+                  onChange={event => handleUpdateEmployee(employee.id, 'progressionOutsideFund', event.target.checked)} /> Progressioni e differenziali non a carico del Fondo</label>
+              </div>}
               <div className="mt-4 flex justify-end">
                 <Button variant="danger" size="sm" onClick={() => handleOpenConfirmModal(employee.id)} disabled={isClosed}>
                   {TEXTS_UI.remove} Dipendente
@@ -400,11 +413,11 @@ export const PersonaleServizioPage: React.FC = () => {
         <div className="space-y-4 p-4">
           <div className="flex justify-between items-center">
             <span className="text-sm text-[#5f5252]">Progressioni Economiche Assorbite</span>
-            <span className="font-semibold text-[#1b0e0e]">{formatCurrency(displayProgression)}</span>
+            <span className="font-semibold text-[#1b0e0e]">{displayProgression == null ? 'Da completare' : formatCurrency(displayProgression)}</span>
           </div>
           <div className="flex justify-between items-center">
             <span className="text-sm text-[#5f5252]">Indennità di Comparto Assorbita</span>
-            <span className="font-semibold text-[#1b0e0e]">{formatCurrency(displayIndennita)}</span>
+            <span className="font-semibold text-[#1b0e0e]">{displayIndennita == null ? 'Da completare' : formatCurrency(displayIndennita)}</span>
           </div>
           <div className="flex justify-between items-center pt-2">
             <span className="text-sm text-[#5f5252]">Personale Equivalente (FTE) {isManualMode ? "(Manuale)" : "(Calcolato)"}</span>
@@ -412,7 +425,7 @@ export const PersonaleServizioPage: React.FC = () => {
           </div>
           <div className="flex justify-between items-center pt-4 border-t border-[#f3e7e8]">
             <span className="font-bold text-[#1b0e0e]">TOTALE RISORSE ASSORBITE</span>
-            <span className="text-xl font-bold text-[#ea2832]">{formatCurrency(totalAbsorbed)}</span>
+            <span className="text-xl font-bold text-[#ea2832]">{totalAbsorbed == null ? 'Da completare' : formatCurrency(totalAbsorbed)}</span>
           </div>
         </div>
       </Card>

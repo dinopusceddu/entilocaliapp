@@ -2,7 +2,8 @@ import type { DistribuzioneRisorseData } from './types';
 
 export const allocationInstitutes = {
   organisational: { title: 'Premi per la performance organizzativa', ref: 'a', legacy: ['p_performanceOrganizzativa'] },
-  individual: { title: 'Premi per la performance individuale', ref: 'b', legacy: ['p_performanceIndividuale', 'p_maggiorazionePerformanceIndividuale'] },
+  individual: { title: 'Premi per la performance individuale', ref: 'b', legacy: ['p_performanceIndividuale'] },
+  individualPremium: { title: 'Maggiorazione del premio individuale', ref: 'b', legacy: ['p_maggiorazionePerformanceIndividuale'] },
   conditions: { title: 'Indennità per condizioni di lavoro', ref: 'c', legacy: ['p_indennitaCondizioniLavoro'] },
   shifts: { title: 'Indennità di turno', ref: 'd', legacy: ['p_indennitaTurno'] },
   onCall: { title: 'Indennità di reperibilità', ref: 'd', legacy: ['p_indennitaReperibilita'] },
@@ -27,6 +28,7 @@ export type AllocationInstitute = keyof typeof allocationInstitutes;
 export const allocationKeys = Object.keys(allocationInstitutes) as [AllocationInstitute, ...AllocationInstitute[]];
 export const allowanceAllocationKinds = ['conditions', 'external'] as const;
 export type AllowanceAllocationKind = typeof allowanceAllocationKinds[number];
+export const performanceInstitutes = new Set<AllocationInstitute>(['organisational', 'individual', 'individualPremium']);
 
 export interface AllocationRow2027 {
   id: string;
@@ -35,6 +37,14 @@ export interface AllocationRow2027 {
   proposed?: number;
   agreed?: number;
   paid?: number;
+  savings?: number;
+  budget?: number;
+  vacation?: {
+    previousYearShift?: number;
+    previousYearExternalService?: number;
+    previousYearWorkingConditions?: number;
+    vacationDays?: number;
+  };
   act?: string;
   paymentAct?: string;
   restrictionVerified?: boolean;
@@ -46,6 +56,7 @@ export interface AllocationRow2027 {
 export interface Allocation2027 {
   rows?: AllocationRow2027[];
   agreement?: string;
+  closeout?: { savings?: number; act?: string };
   allowances?: Partial<Record<AllowanceAllocationKind, {
     applicable?: boolean;
     daily?: number;

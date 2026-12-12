@@ -1,15 +1,17 @@
 import Big from 'big.js';
-import type { AnnualData, CalculationResult, CanonicalFundResult, DistribuzioneRisorseData } from '../../domain';
+import type { AnnualData, CalculationResult, CanonicalFundResult, DistribuzioneRisorseData, PersonaleServizioDettaglio } from '../../domain';
 import { allowanceTable, fixedKeys, fixedUses, type FixedCohort, type FixedUse, type FixedUseEvidence2027 } from '../../domain/uses2027';
 import { mapLegacyTipologiaEnteToArt33EntityType } from '../shared/art33ApplicationPolicy';
 import FinancialMath from '../../utils/financialMath';
+import { resolvePersonnelUses2027 } from './personnelUses2027';
 
 const sum = FinancialMath.sumAll;
 const round = FinancialMath.roundTo2DP;
 
 export function readFixedAmounts(data: DistribuzioneRisorseData): Record<FixedUse, number | undefined> {
   return { progression: data.u_diffProgressioniStoriche, allowance: data.u_indennitaComparto,
-    nursery: data.u_incrIndennitaEducatori?.stanziate, formerVIII: data.u_indennitaEx8QF?.stanziate };
+    nursery: data.u_incrIndennitaEducatori?.stanziate, formerVIII: data.u_indennitaEx8QF?.stanziate,
+    school: data.u_incrIndennitaScolastico?.stanziate };
 }
 
 export function fixedAmountPatch(data: DistribuzioneRisorseData, kind: FixedUse, amount?: number): Partial<DistribuzioneRisorseData> {
@@ -18,6 +20,7 @@ export function fixedAmountPatch(data: DistribuzioneRisorseData, kind: FixedUse,
     case 'allowance': return { u_indennitaComparto: amount };
     case 'nursery': return { u_incrIndennitaEducatori: { ...data.u_incrIndennitaEducatori, stanziate: amount } };
     case 'formerVIII': return { u_indennitaEx8QF: { ...data.u_indennitaEx8QF, stanziate: amount } };
+    case 'school': return { u_incrIndennitaScolastico: { ...data.u_incrIndennitaScolastico, stanziate: amount } };
   }
 }
 
@@ -77,14 +80,19 @@ function aggregateFixed(evidence: FixedUseEvidence2027) {
   return round(Number(amount));
 }
 
-export function resolveUses2027(annual: AnnualData, distribution: DistribuzioneRisorseData, result?: CalculationResult | null) {
+export function resolveUses2027(annual: AnnualData, distribution: DistribuzioneRisorseData, result?: CalculationResult | null,
+  employees?: readonly PersonaleServizioDettaglio[]) {
   const review = annual.utilizzi2027 ?? {};
   const canonical = result?.canonicalFund;
   const inputs = readFixedAmounts(distribution);
   const uses = review.fixed ?? {};
-  const allowance = calculateAllowance2027(uses.allowance?.cohorts);
+  const personnel = resolvePersonnelUses2027(employees);
+  const personnelAllowance = { ...calculateAllowance2027(personnel.allowanceCohorts), complete: !personnel.allowanceIssues.length };
+  const allowance = uses.allowance?.mode === 'personnel' ? personnelAllowance : calculateAllowance2027(uses.allowance?.cohorts);
   const entity = annual.entityClassification?.entityType ?? mapLegacyTipologiaEnteToArt33EntityType(annual.tipologiaEnte);
-  const needed = entity === 'COMUNE';
+  const riparto = annual.risorseStabili2027;
+  const municipalNonRecipient = riparto?.ripartoStatus === 'nonRecipient' && !!riparto.ripartoSource?.trim();
+  const needed = entity === 'COMUNE' && !municipalNonRecipient;
   const scoped = needed ? 'ART37_B' : 'ART37_C';
   const source = canonical?.entries.find(row => row.id === scoped && row.status === 'VALID');
   const currentReductions = (target: string) => sum(...(canonical?.entries.filter(row => row.operation === 'DEDUCTION' && row.status === 'VALID'
@@ -101,17 +109,27 @@ export function resolveUses2027(annual: AnnualData, distribution: DistribuzioneR
       : aggregateFixed(e);
     const additional = kind === 'allowance' && e.includesIncrement === false ? allowance.increment : 0;
     const comparableDocument = document == null ? undefined : sum(document, additional);
-    const chosen = e.mode === 'notApplicable' ? 0 : e.mode === 'aggregate' ? aggregate : e.mode === 'document' ? comparableDocument : undefined;
+    const personnelIssues = kind === 'progression' ? personnel.progressionIssues : kind === 'allowance' ? personnel.allowanceIssues : [];
+    const personnelAmount = kind === 'progression' ? personnel.progression : kind === 'allowance' && personnelAllowance.complete
+      ? personnelAllowance.annual : undefined;
+    const chosen = e.mode === 'notApplicable' ? 0 : e.mode === 'aggregate' ? aggregate : e.mode === 'document' ? comparableDocument
+      : e.mode === 'personnel' && !personnelIssues.length ? personnelAmount : undefined;
+    const ignoredSchool = kind === 'school' && !uses.school && !(document ?? 0);
     const released = e.releaseAmount != null && e.releaseAmount > 0 && e.releaseSource?.trim() && e.releaseCause && e.releaseMode
       && (e.releaseMode !== 'before' || (chosen != null && e.releaseAmount <= chosen)) ? e.releaseAmount : 0;
-    const effective = chosen == null ? undefined : sum(chosen, e.releaseMode === 'before' ? -released : 0);
-    const issues = [
+    const effective = ignoredSchool ? 0 : chosen == null ? undefined
+      : sum(chosen, e.releaseMode === 'before' && e.mode !== 'personnel' ? -released : 0);
+    const issues = ignoredSchool ? [] : [
       (!e.mode || !e.source?.trim() || (e.mode !== 'notApplicable' && !e.period?.includes('2027')) || e.imported)
         && 'Acquisisci il prospetto del servizio personale 2027, con fonte e periodo, o il riscontro di inapplicabilità.',
-      e.mode && chosen == null && 'Completa il totale documentato o i dati aggregati selezionati.',
+      e.mode && chosen == null && e.mode !== 'personnel' && 'Completa il totale documentato o i dati aggregati selezionati.',
+      ...(e.mode === 'personnel' ? personnelIssues : []),
+      e.mode === 'personnel' && personnelAmount == null && !personnelIssues.length && 'Seleziona una fonte valida per questo onere.',
+      e.mode === 'personnel' && e.releaseMode === 'before' && (e.releaseAmount ?? 0) > 0
+        && 'L’elenco 2027 incorpora già le uscite. Registra la somma liberata come già recepita.',
       e.mode === 'document' && kind === 'allowance' && e.includesIncrement == null
         && 'Indica se il totale documentato comprende già l’incremento di luglio.',
-      e.mode && e.mode !== 'notApplicable' && kind === 'allowance' && !allowance.complete
+      e.mode && e.mode !== 'notApplicable' && e.mode !== 'personnel' && kind === 'allowance' && !allowance.complete
         && 'Acquisisci le unità, le percentuali e i periodi di spettanza dei due semestri.',
       kind === 'allowance' && incrementEstimated && (needed && !review.decree?.trim()
         ? 'L’incremento da luglio è stimato. Acquisisci gli estremi del decreto di riparto ex art. 43.'
@@ -121,7 +139,7 @@ export function resolveUses2027(annual: AnnualData, distribution: DistribuzioneR
       e.mode === 'notApplicable' && ((document ?? 0) > 0 || released > 0)
         && 'Riconcilia gli importi presenti con l’inapplicabilità indicata.',
     ].filter((issue): issue is string => typeof issue === 'string');
-    return { kind, title: fixedUses[kind], document, comparableDocument, aggregate, mode: e.mode, released, effective,
+    return { kind, title: fixedUses[kind], document, comparableDocument, aggregate, personnelAmount, personnelIssues, mode: e.mode, released, effective,
       difference: comparableDocument != null && aggregate != null ? sum(comparableDocument, -aggregate) : undefined, issues };
   });
   const fixed = sum(...rows.map(row => row.effective));

@@ -40,7 +40,9 @@ export const monetaryPolicies: readonly MonetaryPolicy[] = [
   { root: 'fund', path: 'historicalData.fondoEQ2018_Art23', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },
   { root: 'fund', path: 'historicalData.manualPersonalFundLimit2016', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },
   { root: 'fund', path: 'historicalData.manualStrategyFundLimit2016', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },
-  ...['rows.*.proposed', 'rows.*.agreed', 'rows.*.paid', 'rows.*.topUp', 'rows.*.agreedTopUp', 'allowances.*.daily'].map(path => ({
+  ...['rows.*.proposed', 'rows.*.agreed', 'rows.*.paid', 'rows.*.savings', 'rows.*.budget', 'closeout.savings',
+    'rows.*.vacation.previousYearShift', 'rows.*.vacation.previousYearExternalService', 'rows.*.vacation.previousYearWorkingConditions',
+    'rows.*.topUp', 'rows.*.agreedTopUp', 'allowances.*.daily'].map(path => ({
     root: 'fund' as const, path: 'annualData.riparto2027.' + path, scale: 2, sign: 'NONNEGATIVE_RESOURCE' as const,
   })),
   ...['fixed.*.budget', 'fixed.*.releaseAmount', 'fixed.*.cohorts.*.fundMonthly', 'residues.*.amount'].map(path => ({

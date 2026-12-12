@@ -3,6 +3,7 @@ export const fixedUses = {
   allowance: 'Indennità di comparto',
   nursery: 'Incrementi delle indennità del personale educativo degli asili nido',
   formerVIII: 'Trattamento del personale dell’ex VIII qualifica funzionale',
+  school: 'Indennità del personale scolastico · voce pregressa da qualificare',
 } as const;
 
 export type FixedUse = keyof typeof fixedUses;
@@ -27,7 +28,7 @@ export interface FixedCohort {
   secondMonths?: number;
 }
 export interface FixedUseEvidence2027 {
-  mode?: 'document' | 'aggregate' | 'notApplicable';
+  mode?: 'document' | 'aggregate' | 'personnel' | 'notApplicable';
   source?: string;
   period?: string;
   budget?: number;

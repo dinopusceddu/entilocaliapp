@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyFundData } from '../../../domain/emptyFund';
-import type { CalculationResult, FundLedgerEntry } from '../../../domain';
+import { AreaQualifica, LivelloPeo, TipoMaggiorazione, type CalculationResult, type FundLedgerEntry } from '../../../domain';
 import { FundDataSchema } from '../../../schemas/fundDataSchemas';
 import { deriveCanonicalFundResult } from '../../calculation/canonicalFundLedger';
 import { calculateAllowance2027, resolveUses2027 } from '../uses2027';
@@ -28,6 +28,30 @@ function setup() {
 }
 
 describe('Disponibilità 2027 ex art. 38, comma 1', () => {
+  it('alimenta gli oneri dall’elenco e applica la lettera c) a un Comune non destinatario', () => {
+    const { a, d, review, entries } = setup();
+    a.risorseStabili2027 = { ripartoStatus: 'nonRecipient', ripartoSource: 'Riscontro sintetico' };
+    entries[1] = { ...entries[1], id: 'ART37_C', amount: 1000 };
+    const mode = { mode: 'personnel', source: 'Prospetto paghe', period: '2027' } as const;
+    review.fixed!.allowance = mode;
+    review.fixed!.progression = mode;
+    const employees = [{
+      id: '1', fullYearService: true, areaQualifica: AreaQualifica.ISTRUTTORE,
+      livelloPeoStoriche: LivelloPeo.C2, numeroDifferenziali: 1, tipoMaggiorazione: TipoMaggiorazione.POLIZIA_LOCALE,
+    }, {
+      id: '2', fullYearService: false, assunzioneDate: '2027-07-01', partTimePercentage: 50,
+      areaQualifica: AreaQualifica.ISTRUTTORE, progressionOutsideFund: true,
+    }];
+    const result = { canonicalFund: deriveCanonicalFundResult(entries) } as CalculationResult;
+    const model = resolveUses2027(a, d, result, employees);
+    expect(model.allowance).toMatchObject({ first: 192.36, second: 412.47, increment: 123.93, annual: 604.83,
+      priorityUsed: 123.93, incrementEstimated: false, needed: false });
+    expect(model.rows.find(item => item.kind === 'progression')).toMatchObject({ personnelAmount: 1646.42, effective: 1646.42 });
+    expect(model.fixed).toBe(2251.25);
+    expect(resolveUses2027(a, d, result, []).rows.find(item => item.kind === 'allowance')).toMatchObject({ effective: undefined });
+    Object.assign(review.fixed!.progression!, { releaseMode: 'before', releaseAmount: 100, releaseSource: 'Elenco', releaseCause: 'cessation' });
+    expect(resolveUses2027(a, d, result, employees).fixed).toBe(2251.25);
+  });
   it('riusa €107.000 e espone €77.000 disponibili, di cui €75.000 privi del vincolo', () => {
     const { fund, run } = setup();
     expect(FundDataSchema.safeParse(fund).success).toBe(true);

@@ -20,6 +20,7 @@ const local = (id: string, label: string) => <button type="button" className={li
 const legacyPaths = {
   progression: 'u_diffProgressioniStoriche', allowance: 'u_indennitaComparto',
   nursery: 'u_incrIndennitaEducatori.stanziate', formerVIII: 'u_indennitaEx8QF.stanziate',
+  school: 'u_incrIndennitaScolastico.stanziate',
 } as const;
 
 export function Uses2027Section() {
@@ -31,7 +32,7 @@ export function Uses2027Section() {
   const { fundData: fund, calculationResult } = state;
   const { annualData: annual, distribuzioneRisorseData: distribution } = fund;
   const data = annual.utilizzi2027 ?? {};
-  const view = resolveUses2027(annual, distribution, calculationResult);
+  const view = resolveUses2027(annual, distribution, calculationResult, fund.personaleServizio?.dettagli);
   const editable = fund.metadata?.snapshotStatus === 'OPEN' && !saving;
   const report = annual.aperturaFondo2027;
   const update = (patch: Partial<Uses2027>) => dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { utilizzi2027: { ...data, ...patch } } });
@@ -151,6 +152,7 @@ export function Uses2027Section() {
             <label>Dato usato nel prospetto<select className={input} value={e.mode ?? ''}
               onChange={event => editFixed(kind, { mode: (event.target.value || undefined) as FixedUseEvidence2027['mode'] })}>
               <option value="">Da acquisire</option><option value="document">Totale documentato</option><option value="aggregate">Calcolo aggregato</option>
+              {(kind === 'allowance' || kind === 'progression') && <option value="personnel">Calcolo da Personale in servizio</option>}
               <option value="notApplicable">Inapplicabilità attestata</option>
             </select></label>
             {text('Fonte del servizio personale', e.source, source => editFixed(kind, { source }))}
@@ -169,14 +171,20 @@ export function Uses2027Section() {
               </select>
             </label>}
           </div>
+          {(kind === 'allowance' || kind === 'progression') && <p>
+            Calcolo dall’elenco 2027 <strong>{row.personnelIssues.length ? 'Da completare' : money(row.personnelAmount)}</strong>.{' '}
+            <button type="button" className={link} onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'personale')}>Apri Personale in servizio</button>
+          </p>}
+          {e.mode === 'personnel' && row.personnelIssues.map(issue => <p key={issue} className="text-sm text-amber-900">{issue}</p>)}
+          {kind === 'school' && <p>Qualifica la voce e indica la fonte 2027 prima di usarla. Se il costo è già nel totale degli educatori, evita di imputarlo una seconda volta.</p>}
           {kind === 'allowance' && <>
             <div className={"grid gap-2 sm:grid-cols-2 " + fund2027Panel} data-testid="uses-allowance-summary">
               <p className="sm:col-span-2">La quota residua a carico del Fondo usa la colonna 4 della tabella C del CCNL 23 febbraio 2026. L’incremento di luglio si calcola per le spettanze 2027. {' '}
                 <button type="button" className={link} onClick={() => openFund('conglobamento-apertura-2027')}>Consulta lo scorporo già recepito nel 2026</button></p>
-              <p>Gennaio–giugno <strong data-testid="allowance-first">{money(cohorts.length ? view.allowance.first : undefined)}</strong></p>
-              <p>Luglio–dicembre <strong data-testid="allowance-second">{money(cohorts.length ? view.allowance.second : undefined)}</strong></p>
-              <p>Incremento luglio–dicembre <strong data-testid="allowance-increment">{money(cohorts.length ? view.allowance.increment : undefined)}</strong></p>
-              <p>Previsione annua <strong data-testid="allowance-year">{money(cohorts.length ? view.allowance.annual : undefined)}</strong></p>
+              <p>Gennaio–giugno <strong data-testid="allowance-first">{money(view.allowance.complete ? view.allowance.first : undefined)}</strong></p>
+              <p>Luglio–dicembre <strong data-testid="allowance-second">{money(view.allowance.complete ? view.allowance.second : undefined)}</strong></p>
+              <p>Incremento luglio–dicembre <strong data-testid="allowance-increment">{money(view.allowance.complete ? view.allowance.increment : undefined)}</strong></p>
+              <p>Previsione annua <strong data-testid="allowance-year">{money(view.allowance.complete ? view.allowance.annual : undefined)}</strong></p>
               <p>Risorse prioritarie lett. b) o c) <strong>{money(view.allowance.priorityAvailable)}</strong></p>
               <p>Quota prioritaria assorbita {view.allowance.incrementEstimated && '(stima) '}<strong>{money(view.allowance.priorityUsed)}</strong>.</p>
               {view.allowance.priorityUsed != null && <p>Incremento da coprire con altre risorse stabili <strong>{money(Math.max(0, view.allowance.increment - view.allowance.priorityUsed))}</strong>.</p>}
@@ -189,7 +197,7 @@ export function Uses2027Section() {
           {cohorts.map((group, index) => renderCohort(kind, group, index, cohorts))}
           <button type="button" className={link} onClick={() => editFixed(kind, { cohorts: [...cohorts, { id: crypto.randomUUID(), percent: 100 }] })}>Aggiungi gruppo</button>
           <p>Riscontro · totale documentato {money(row.document)} · calcolo aggregato {money(row.aggregate)}
-            {row.difference != null && ' · differenza a perimetro omogeneo ' + money(row.difference)} · base scelta {row.mode === 'aggregate' ? 'calcolo aggregato' : row.mode === 'document' ? 'prospetto documentato' : row.mode === 'notApplicable' ? 'inapplicabilità attestata' : 'da acquisire'}.</p>
+            {row.difference != null && ' · differenza a perimetro omogeneo ' + money(row.difference)} · base scelta {row.mode === 'personnel' ? 'elenco del personale 2027' : row.mode === 'aggregate' ? 'calcolo aggregato' : row.mode === 'document' ? 'prospetto documentato' : row.mode === 'notApplicable' ? 'inapplicabilità attestata' : 'da acquisire'}.</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {amount('Somma liberata per eventi 2026', e.releaseAmount, p + '.releaseAmount', releaseAmount => editFixed(kind, { releaseAmount }))}
             {text('Prospetto cessazioni o passaggi 2026', e.releaseSource, releaseSource => editFixed(kind, { releaseSource }))}

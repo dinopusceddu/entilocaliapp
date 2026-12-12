@@ -225,6 +225,8 @@ export interface PersonaleServizioDettaglio {
   numeroDifferenziali?: number;
   tipoMaggiorazione?: TipoMaggiorazione;
   areaQualifica?: AreaQualifica;
+  compartmentOutsideFund?: boolean;
+  progressionOutsideFund?: boolean;
 }
 
 export interface AnnualEmployeeCount {

@@ -1,30 +1,34 @@
 import { useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope } from '../domain';
-import { allocationInstitutes, allocationKeys, type Allocation2027, type AllocationInstitute, type AllocationRow2027 } from '../domain/allocation2027';
-import { resolveAllocation2027, type AllocationSource } from '../logic/distribution/allocation2027';
+import { allocationInstitutes, allocationKeys, performanceInstitutes, type Allocation2027, type AllocationInstitute, type AllocationRow2027 } from '../domain/allocation2027';
+import { projectVacationAllowance2027, resolveAllocation2027, type AllocationSource } from '../logic/distribution/allocation2027';
 import { focusArt23Source, returnToArt23 } from './art23Navigation';
 import { MonetaryInput } from './shared/MonetaryInput';
+import { formatCurrency } from '../utils/formatters';
+import { projectPerformancePlan2027 } from '../logic/distribution/performancePlan2027';
 
 const block = 'space-y-3 rounded-xl border border-slate-200 p-4';
 const control = 'mt-1 block w-full rounded border border-slate-300 bg-white p-2 text-sm text-slate-900';
 const link = 'font-semibold text-red-800 underline';
 const primary = 'rounded bg-red-800 px-3 py-2 font-semibold text-white disabled:opacity-50';
-const money = (cents?: number) => cents == null ? 'Da acquisire'
-  : '€ ' + (cents / 100).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (cents?: number) => formatCurrency(cents == null ? undefined : cents / 100, 'Da acquisire');
 const target = (id: string) => 'riparto-' + id;
 const titleOf = (kind?: AllocationInstitute) => kind ? allocationInstitutes[kind].title : 'Istituto da indicare';
 const jump = (id: string, label: string) =>
   <button type="button" className={link} onClick={() => focusArt23Source(id)}>{label}</button>;
+const generatedPerformance = ['individual', 'organisational', 'individualPremium'] as const;
+const performanceId = (kind: typeof generatedPerformance[number]) => 'proposta-performance-2027:' + kind;
 
 export function Allocation2027Section({ legacyLabels }: { legacyLabels: Record<string, string> }) {
   const { state, dispatch, saveState, setScopeAndTab } = useAppContext();
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
+  const [performancePool, setPerformancePool] = useState<number>();
   const fund = state.fundData;
   const draft = fund.annualData.riparto2027 ?? {};
   const view = resolveAllocation2027(fund, state.calculationResult);
-  const { uses, proposal, agreed } = view;
+  const { uses, proposal, agreed, closeout } = view;
   const canEdit = fund.metadata?.snapshotStatus === 'OPEN' && !saving;
   const rowCount = view.rows.filter(row => row.proposed != null || row.agreed != null).length;
   const issues = new Map<string, string[]>();
@@ -64,7 +68,33 @@ export function Allocation2027Section({ legacyLabels }: { legacyLabels: Record<s
   const proposedStatus = view.simulation ? 'Simulazione · fonti da completare'
     : irregular ? (complete ? 'Riparto quadrato con rilievi' : 'Proposta con rilievi')
       : complete ? 'Proposta quadrata e verificata' : 'Proposta parziale';
-  const variablePerformance = view.rows.find(row => (row.institute === 'organisational' || row.institute === 'individual') && row.source === 'variable');
+  const variablePerformance = view.rows.find(row => row.institute && performanceInstitutes.has(row.institute) && row.source === 'variable');
+  const criteria = fund.distribuzioneRisorseData;
+  const availablePerformance = uses.variableFree == null ? undefined : uses.variableFree - view.rows
+    .filter(row => row.source === 'variable' && !generatedPerformance.some(kind => row.id === performanceId(kind)))
+    .reduce((sum, row) => sum + Math.round((row.proposed ?? 0) * 100), 0) / 100;
+  const performance = projectPerformancePlan2027({
+    available: availablePerformance == null ? undefined : Math.round(availablePerformance * 100) / 100,
+    total: performancePool,
+    individual: criteria.criteri_percPerfIndividuale ?? 0, premium: criteria.criteri_percMaggiorazionePremio ?? 0,
+    beneficiaries: criteria.criteri_percDipendentiBonus ?? 0,
+    personnel: fund.personaleServizio?.dettagli.length || undefined,
+    entityObjectives: !!criteria.art48_applicaObiettiviEnte, simulation: view.simulation,
+  });
+  const canReplacePerformance = !view.rows.some(row => generatedPerformance.some(kind => row.id === performanceId(kind))
+    && (row.agreed != null || row.paid != null || row.savings != null));
+  function applyPerformance() {
+    if (!performance.proposal || !canReplacePerformance) return;
+    const { individuale, organizzativa, maggiorazione } = performance.proposal;
+    const amounts = [individuale, organizzativa, maggiorazione ?? 0];
+    const adjusted = persistedRows().filter(row => !generatedPerformance.some(kind => row.id === performanceId(kind)));
+    const generated = generatedPerformance.flatMap((kind, index) => {
+      if (!amounts[index]) return [];
+      const previous = persistedRows().find(row => row.id === performanceId(kind));
+      return [{ ...previous, id: performanceId(kind), institute: kind, source: 'variable', proposed: amounts[index] }];
+    });
+    update({ rows: [...adjusted, ...generated] });
+  }
   const review = (phase: typeof proposal, id: string) => (
     <div className="grid gap-3 md:grid-cols-2" data-testid={id}>
       {([
@@ -127,6 +157,29 @@ export function Allocation2027Section({ legacyLabels }: { legacyLabels: Record<s
     </div>
     <fieldset disabled={!canEdit} className="space-y-4">
       <legend className="sr-only">Istituti, contratto e liquidazioni</legend>
+      <details className={block}>
+        <summary className="cursor-pointer font-semibold">Simula la proposta di riparto della performance</summary>
+        <p>Capienza variabile dopo le altre proposte {money(availablePerformance == null ? undefined : Math.round(availablePerformance * 100))}. Dipendenti nell’elenco {fund.personaleServizio?.dettagli.length || 'da acquisire'}.</p>
+        <label>Importo variabile da destinare alla performance<input type="number" min="0" step="0.01" value={performancePool ?? ''} className={control}
+          onChange={event => setPerformancePool(event.target.value === '' ? undefined : event.target.valueAsNumber)} /></label>
+        {([
+          ['criteri_percPerfIndividuale', 'Percentuale di performance individuale'],
+          ['criteri_percMaggiorazionePremio', 'Percentuale di maggiorazione'],
+          ['criteri_percDipendentiBonus', 'Percentuale di beneficiari della maggiorazione'],
+        ] as const).map(([field, label]) => <label key={field}>{label}<input type="number" min="0" max="100" step="0.01" className={control} value={criteria[field] ?? ''}
+          onChange={event => {
+            const value = event.target.valueAsNumber;
+            if (event.target.value === '' || (Number.isFinite(value) && value >= 0 && value <= 100))
+              dispatch({ type: 'UPDATE_DISTRIBUZIONE_RISORSE_DATA', payload: { [field]: event.target.value === '' ? undefined : value } });
+          }} /></label>)}
+        <label className="flex items-center gap-2"><input type="checkbox" checked={!!criteria.art48_applicaObiettiviEnte}
+          onChange={event => dispatch({ type: 'UPDATE_DISTRIBUZIONE_RISORSE_DATA', payload: { art48_applicaObiettiviEnte: event.target.checked } })} /> Applica il criterio degli obiettivi dell’ente per la maggiorazione</label>
+        {performance.proposal ? <p aria-live="polite">Individuale {money(Math.round(performance.proposal.individuale * 100))} · organizzativa {money(Math.round(performance.proposal.organizzativa * 100))}
+          {' · '}maggiorazione {money(Math.round((performance.proposal.maggiorazione ?? 0) * 100))} ({performance.count} beneficiari).</p>
+          : <p>{performance.issue}</p>}
+        {!canReplacePerformance && <p>Le righe già concordate, liquidate o con economie registrate richiedono un aggiornamento puntuale.</p>}
+        <button type="button" className={link} disabled={!performance.proposal || !canReplacePerformance} onClick={applyPerformance}>Applica la proposta di performance</button>
+      </details>
       <div id="destinazioni-riparto-2027" tabIndex={-1} className={block}>
         <h4 className="font-semibold">Destinazioni per istituto · competenza 2027</h4>
         {view.hasRecovered && <p>La pratica contiene stanziamenti già salvati. Verifica fonte, titolo e atti prima di qualificarli nel riparto 2027.</p>}
@@ -135,9 +188,10 @@ export function Allocation2027Section({ legacyLabels }: { legacyLabels: Record<s
           const source = view.sources.find(item => item.id === row.source);
           const locked = row.agreed != null || row.paid != null;
           const reserved = row.id.startsWith('vincolo:');
+          const vacation = projectVacationAllowance2027(row.vacation);
           return <details key={row.id} id={target(row.id)} className={block} data-testid="allocation-row">
             <summary className="cursor-pointer">
-              <strong>{titleOf(row.institute)}</strong>{source?.destination ? ' · ' + source.destination : ''}
+              <strong>{row.institute === 'legacy' && row.recovered ? legacyLabels[row.recovered] ?? titleOf(row.institute) : titleOf(row.institute)}</strong>{source?.destination ? ' · ' + source.destination : ''}
               {' · Proposto '}{money(row.proposed == null ? undefined : Math.round(row.proposed * 100))}
               {row.agreed != null && ' · Concordato ' + money(Math.round(row.agreed * 100))}
               {row.paid != null && ' · Liquidato ' + money(Math.round(row.paid * 100))}
@@ -162,12 +216,35 @@ export function Allocation2027Section({ legacyLabels }: { legacyLabels: Record<s
               {numeric('Importo concordato', row.agreed, 'rows.' + index + '.agreed', agreed => edit(row, { agreed }))}
               {numeric('Importo liquidato', row.paid, 'rows.' + index + '.paid', paid => edit(row, { paid }))}
               {doc('Atto di liquidazione', row.paymentAct, paymentAct => edit(row, { paymentAct }))}
-              {row.agreed != null && <p>Da liquidare su questa destinazione <strong data-testid="allocation-row-outstanding">{money(Math.max(0, Math.round(row.agreed * 100) - Math.round((row.paid ?? 0) * 100)))}</strong></p>}
+              {numeric('Economia sul concordato a consuntivo', row.savings, 'rows.' + index + '.savings', savings => edit(row, { savings }))}
+              {numeric('Quota finanziata fuori dal Fondo', row.budget, 'rows.' + index + '.budget', budget => edit(row, { budget }))}
+              {row.agreed != null && <p>Da liquidare su questa destinazione <strong data-testid="allocation-row-outstanding">{money(view.outstandingFor(row))}</strong></p>}
               {(row.institute === 'conditions' || row.institute === 'external') && <>
                 {numeric('Di cui proposti per adeguare il minimo giornaliero', row.topUp, 'rows.' + index + '.topUp', topUp => edit(row, { topUp }))}
                 {numeric('Di cui concordati per adeguare il minimo giornaliero', row.agreedTopUp, 'rows.' + index + '.agreedTopUp', agreedTopUp => edit(row, { agreedTopUp }))}
               </>}
             </div>
+            {row.institute === 'leave' && <fieldset className={block}>
+              <legend>Calcolo su dati paghe di un dipendente · art. 30, comma 1-bis</legend>
+              <p>Inserisci gli importi percepiti nel 2026 e le giornate di ferie del 2027. Per una proposta aggregata puoi riportare direttamente il totale del prospetto paghe.</p>
+              {([
+                ['previousYearShift', 'Indennità di turno percepita nel 2026'],
+                ['previousYearExternalService', 'Indennità di servizio esterno percepita nel 2026'],
+                ['previousYearWorkingConditions', 'Indennità per condizioni di lavoro percepita nel 2026'],
+              ] as const).map(([field, label]) => <div key={field}>{numeric(label, row.vacation?.[field], 'rows.' + index + '.vacation.' + field,
+                value => edit(row, { vacation: { ...row.vacation, [field]: value } }))}</div>)}
+              <label>Giornate di ferie 2027<input type="number" min="0" step="1" className={control} value={row.vacation?.vacationDays ?? ''}
+                onChange={event => {
+                  const days = event.target.valueAsNumber;
+                  if (event.target.value === '' || (Number.isSafeInteger(days) && days >= 0))
+                    edit(row, { vacation: { ...row.vacation, vacationDays: event.target.value === '' ? undefined : days } });
+                }} /></label>
+              <p aria-live="polite">{vacation ? 'Valore giornaliero ' + money(Math.round(vacation.dailyAmount * 100))
+                + ' · ' + (vacation.eligible ? 'Soglia raggiunta' : 'Soglia da € 3,00 non raggiunta') + ' · Totale ' + money(Math.round(vacation.amount * 100))
+                : 'Completa gli importi e le giornate. Inserisci zero per gli importi non percepiti.'}</p>
+              <button type="button" className={link} disabled={!vacation}
+                onClick={() => { if (vacation) edit(row, { proposed: vacation.amount }); }}>Usa il calcolo nella proposta</button>
+            </fieldset>}
             {issues.get(row.id)?.map((message, i) => <p key={i} className="text-amber-900">{message}</p>)}
             {!locked && !reserved && <button type="button" className={link} onClick={() => update({ rows: persistedRows().filter(item => item.id !== row.id) })}>Rimuovi destinazione</button>}
             {jump('riepilogo-riparto-2027', 'Torna al riepilogo del riparto')}
@@ -178,6 +255,23 @@ export function Allocation2027Section({ legacyLabels }: { legacyLabels: Record<s
           update({ rows: [...persistedRows(), { id }] });
           requestAnimationFrame(() => focusArt23Source(target(id)));
         }}>Aggiungi destinazione</button>
+      </div>
+      <div id="consuntivo-riparto-2027" className={block}>
+        <h4 className="font-semibold">Quadratura a consuntivo 2027</h4>
+        <p>Confronta le economie del prospetto contabile con le risorse senza destinazione nell’accordo e con le economie già accertate sulle singole voci. Le somme ancora da liquidare restano impegnate.</p>
+        {doc('Prospetto contabile di consuntivo', draft.closeout?.act, act => update({ closeout: { ...draft.closeout, act } }))}
+        {numeric('Economie complessive da prospetto contabile', draft.closeout?.savings, 'closeout.savings',
+          savings => update({ closeout: { ...draft.closeout, savings } }))}
+        <dl className="grid gap-2 sm:grid-cols-2" aria-live="polite">
+          <div><dt>Disponibilità senza destinazione nell’accordo</dt><dd>{money(closeout.unallocated)}</dd></div>
+          <div><dt>Economie documentate sul concordato</dt><dd>{money(closeout.savingsOnAgreed)}</dd></div>
+          <div><dt>Economie attese</dt><dd>{money(closeout.expectedSavings)}</dd></div>
+          <div><dt>Differenza rispetto al prospetto contabile</dt><dd>{money(closeout.difference)}</dd></div>
+          <div><dt>Quote finanziate fuori dal Fondo</dt><dd>{money(closeout.budget)}</dd></div>
+        </dl>
+        <p data-testid="allocation-closeout-status">{closeout.status === 'QUADRATO' ? 'Consuntivo quadrato'
+          : closeout.status === 'SCOSTAMENTO' ? 'Consuntivo da riconciliare · economie dichiarate diverse da quelle attese'
+          : 'Consuntivo da verificare · completa disponibilità, accordo, vincoli e prospetto contabile'}</p>
       </div>
       <div id="priorita-indennita-2027" tabIndex={-1} className={block}>
         <h4 className="font-semibold">Art. 38, comma 4 · Adeguamento al minimo di € 2,00 al giorno</h4>

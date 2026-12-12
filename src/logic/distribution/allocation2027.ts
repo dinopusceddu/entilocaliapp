@@ -1,13 +1,15 @@
 import type { CalculationResult, FundData, FundLedgerEntry } from '../../domain';
-import { allocationInstitutes, allocationKeys, allowanceAllocationKinds, type AllocationInstitute, type AllocationRow2027 } from '../../domain/allocation2027';
+import { allocationInstitutes, allocationKeys, allowanceAllocationKinds, performanceInstitutes, type AllocationInstitute, type AllocationRow2027 } from '../../domain/allocation2027';
 import { resolveUses2027 } from './uses2027';
+import { calculateVacationAccessoryDailyAllowance } from '../ccnl2025_2027PayslipEngine';
+import { formatCurrency } from '../../utils/formatters';
 
 // Use integer cents for both thresholds. A tie at half never satisfies prevalence.
 const cents = (amount?: number | null) => Math.round((amount ?? 0) * 100);
 const total = (amounts: number[]) => amounts.reduce((sum, amount) => sum + amount, 0);
 const amount = (value: number) => value / 100;
 const text = (value?: string) => !!value?.trim();
-const euro = (value: number) => '€ ' + amount(value).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const euro = (value: number) => formatCurrency(amount(value));
 
 const legacyRestrictedSources: Record<string, string> = {
   p_compensiMessiNotificatori: 'vn_art54_art67c3f_rimborsoSpeseNotifica',
@@ -29,8 +31,10 @@ export function recoverAllocationRows(fund: Pick<FundData, 'distribuzioneRisorse
   return allocationKeys.flatMap(institute => allocationInstitutes[institute].legacy.flatMap(key => {
     const saved = fund.distribuzioneRisorseData[key];
     const proposed = typeof saved === 'number' ? saved : typeof saved === 'object' ? saved.stanziate : undefined;
-    if (proposed == null || proposed === 0) return [];
-    return [{ id: 'storico:' + key, institute, proposed, recovered: key }];
+    const savings = typeof saved === 'object' ? saved.risparmi : undefined;
+    const budget = typeof saved === 'object' ? saved.aBilancio : undefined;
+    if (!proposed && !savings && !budget) return [];
+    return [{ id: 'storico:' + key, institute, proposed, savings, budget, recovered: key }];
   }));
 }
 
@@ -47,10 +51,20 @@ export type AllocationSource = {
   year?: number;
 };
 
-export function resolveAllocation2027(fund: Pick<FundData, 'annualData' | 'distribuzioneRisorseData'>, result?: CalculationResult | null) {
+export function projectVacationAllowance2027(input?: AllocationRow2027['vacation']) {
+  const { previousYearShift, previousYearExternalService, previousYearWorkingConditions, vacationDays } = input ?? {};
+  if (previousYearShift == null || previousYearExternalService == null || previousYearWorkingConditions == null || vacationDays == null
+    || ![previousYearShift, previousYearExternalService, previousYearWorkingConditions].every(value => Number.isFinite(value) && value >= 0)
+    || !Number.isSafeInteger(vacationDays) || vacationDays < 0) return undefined;
+  return calculateVacationAccessoryDailyAllowance({
+    previousYearShift, previousYearExternalService, previousYearWorkingConditions, vacationDays, prorateThresholdForPartTime: false,
+  }, 'DAL_GEN_2027_REGIME');
+}
+
+export function resolveAllocation2027(fund: Pick<FundData, 'annualData' | 'distribuzioneRisorseData'> & Partial<Pick<FundData, 'personaleServizio'>>, result?: CalculationResult | null) {
   const annual = fund.annualData;
   const draft = annual.riparto2027;
-  const uses = resolveUses2027(annual, fund.distribuzioneRisorseData, result);
+  const uses = resolveUses2027(annual, fund.distribuzioneRisorseData, result, fund.personaleServizio?.dettagli);
   const ledger = (result?.canonicalFund?.entries ?? []).filter(entry => entry.economicEffect !== false);
   const valid = ledger.filter(entry => entry.status === 'VALID');
   const currentCuts = (id: string) => total(valid.filter(entry => entry.operation === 'DEDUCTION' && evidence(entry).target === id).map(entry => cents(entry.amount)));
@@ -106,8 +120,17 @@ export function resolveAllocation2027(fund: Pick<FundData, 'annualData' | 'distr
   const sourceById = new Map(sources.map(source => [source.id, source]));
   const issues: { target: string; message: string }[] = [];
   const issue = (target: string, message: string) => issues.push({ target, message });
+  const closeoutAct = text(draft?.closeout?.act);
+  const rowSavings = (row: AllocationRow2027) => {
+    const saved = cents(row.savings);
+    const remaining = cents(row.agreed) - cents(row.paid);
+    return closeoutAct && saved > 0 && saved <= remaining ? saved : 0;
+  };
+  const outstandingFor = (row: AllocationRow2027) => Math.max(0, cents(row.agreed) - cents(row.paid) - rowSavings(row));
   for (const row of rows) {
     const source = sourceById.get(row.source ?? '');
+    if (cents(row.savings) > 0 && (!closeoutAct || cents(row.savings) > cents(row.agreed) - cents(row.paid)))
+      issue(row.id, 'Per acquisire l’economia indica il prospetto di consuntivo e verifica che la quota rientri nel concordato ancora da liquidare.');
     const active = cents(row.proposed) > 0 || cents(row.agreed) > 0 || cents(row.paid) > 0;
     if (!active && !source?.reserved) continue;
     if (!row.institute || row.institute === 'legacy') issue(row.id, 'Individua l’istituto applicabile e acquisisci il titolo che consente questa destinazione.');
@@ -155,7 +178,7 @@ export function resolveAllocation2027(fund: Pick<FundData, 'annualData' | 'distr
       || (item.source.allowed ? item.source.allowed === item.row.institute : item.row.restrictionVerified && text(item.row.act))));
     const group = total(eligible.filter(item => item.row.institute && ['a','b','c','d','e','f']
       .some(letter => letter === allocationInstitutes[item.row.institute!].ref)).map(item => item.value));
-    const performance = total(eligible.filter(item => (item.row.institute === 'organisational' || item.row.institute === 'individual'))
+    const performance = total(eligible.filter(item => item.row.institute && performanceInstitutes.has(item.row.institute))
       .map(item => item.value));
     const majorityMinimum = basis == null ? undefined : basis === 0 ? 0 : Math.floor(basis / 2) + 1;
     const performanceMinimum = basis == null ? undefined : Math.ceil(basis * 3 / 10);
@@ -172,7 +195,7 @@ export function resolveAllocation2027(fund: Pick<FundData, 'annualData' | 'distr
   const agreed = checkPhase('agreed');
   const hasAgreement = text(draft?.agreement) && rows.some(row => row.agreed != null);
   const paid = total(rows.map(row => cents(row.paid)));
-  const outstanding = total(rows.map(row => Math.max(0, cents(row.agreed) - cents(row.paid))));
+  const outstanding = total(rows.map(outstandingFor));
   for (const check of [proposal, ...(hasAgreement ? [agreed] : [])]) {
     const period = check === proposal ? 'Proposta' : 'Accordo';
     for (const item of check.over) issue(item.id, period + ' · La fonte «' + item.source.name + '» è superata di ' + euro(item.difference) + '. Rivedi la destinazione o correggi la fonte.');
@@ -204,6 +227,18 @@ export function resolveAllocation2027(fund: Pick<FundData, 'annualData' | 'distr
   }
   if (required > 0 && priorityCapacity == null) issue('priorita-indennita-2027', 'Verifica nella stabile la disponibilità della lettera a) prima di ricorrere ad altre fonti.');
   const simulation = uses.issues.length > 0 || basis == null;
+  const budget = total(rows.map(row => cents(row.budget)));
+  const savingsOnAgreed = total(rows.map(rowSavings));
+  const unallocated = uses.available == null || !hasAgreement ? undefined : cents(uses.available) - agreed.allocated;
+  const expectedSavings = unallocated == null ? undefined : unallocated + savingsOnAgreed;
+  const declaredSavings = draft?.closeout?.savings == null ? undefined : cents(draft.closeout.savings);
+  const difference = expectedSavings == null || declaredSavings == null ? undefined : expectedSavings - declaredSavings;
+  const closeoutReady = !simulation && hasAgreement && closeoutAct && declaredSavings != null && unallocated != null
+    && unallocated >= 0 && !issues.length && !agreed.majorityGap && !agreed.performanceGap
+    && agreed.restrictions.every(item => !item.unassigned);
+  const closeout = { act: draft?.closeout?.act, budget, savingsOnAgreed, unallocated, expectedSavings, declaredSavings, difference,
+    status: !closeoutReady ? 'DA_VERIFICARE' : difference === 0 ? 'QUADRATO' : 'SCOSTAMENTO' };
   return { uses, rows, sources, basisRows, excluded, basis, knownBase, unidentifiedCuts, proposal, agreed, hasAgreement, paid, outstanding,
+    outstandingFor, closeout,
     issues, simulation, allowanceChecks, priorityCapacity, hasRecovered: rows.some(row => row.recovered) };
 }

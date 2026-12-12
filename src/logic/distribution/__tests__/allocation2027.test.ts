@@ -3,7 +3,8 @@ import { createEmptyFundData } from '../../../domain/emptyFund';
 import type { CalculationResult, FundLedgerEntry } from '../../../domain';
 import { FundDataSchema } from '../../../schemas/fundDataSchemas';
 import { deriveCanonicalFundResult } from '../../calculation/canonicalFundLedger';
-import { resolveAllocation2027 } from '../allocation2027';
+import { projectVacationAllowance2027, resolveAllocation2027 } from '../allocation2027';
+import { projectPerformancePlan2027 } from '../performancePlan2027';
 
 function setup() {
   const fund = createEmptyFundData(2027);
@@ -31,6 +32,32 @@ function setup() {
 }
 
 describe('Prospetto annuale di utilizzo 2027', () => {
+  it('riconcilia il disponibile con liquidato, debiti residui ed economie documentate', () => {
+    const { fund, a, run } = setup();
+    a.riparto2027 = { agreement: 'CCI 2027', closeout: { act: 'Consuntivo 2027', savings: 69000 }, rows: [
+      { id: 'p', institute: 'organisational', source: 'variable', agreed: 3000, proposed: 3000, paid: 1200, savings: 600, budget: 50, act: 'CCI', paymentAct: 'L1' },
+      { id: 's', institute: 'individual', source: 'stable', agreed: 3600, proposed: 3600, act: 'CCI' },
+      { id: 'vincolo:tech', institute: 'statutory', source: 'tech', proposed: 2000, agreed: 2000 },
+    ] };
+    expect(FundDataSchema.safeParse(fund).success).toBe(true);
+    expect(run()).toMatchObject({ paid: 120000, outstanding: 680000, closeout: {
+      budget: 5000, savingsOnAgreed: 60000, expectedSavings: 6900000, difference: 0, status: 'QUADRATO',
+    } });
+    a.riparto2027.closeout!.savings = 68999.99;
+    expect(run().closeout).toMatchObject({ status: 'SCOSTAMENTO', difference: 1 });
+    a.riparto2027.rows![0].savings = 1801;
+    expect(run()).toMatchObject({ outstanding: 740000, closeout: { status: 'DA_VERIFICARE', savingsOnAgreed: 0 } });
+  });
+
+  it('calcola ferie e ripartisce una proposta senza intaccare le altre destinazioni', () => {
+    expect(projectVacationAllowance2027({ previousYearShift: 936, previousYearExternalService: 0,
+      previousYearWorkingConditions: 0, vacationDays: 20 })).toMatchObject({ dailyAmount: 3, amount: 60, eligible: true });
+    expect(projectVacationAllowance2027({ previousYearShift: 936, vacationDays: 20 })).toBeUndefined();
+    expect(projectPerformancePlan2027({ available: 5500, total: 3000, individual: 50, premium: 30,
+      beneficiaries: 20, personnel: 10, simulation: true, entityObjectives: false })).toMatchObject({
+      count: 2, proposal: { individuale: 1455, organizzativa: 1455, maggiorazione: 90 },
+    });
+  });
   it('riconcilia la riserva una volta e calcola prevalenza e performance separatamente', () => {
     const { fund, a, run } = setup();
     a.riparto2027 = { rows: [
