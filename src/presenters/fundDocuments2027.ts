@@ -148,8 +148,10 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
     ['Totale prima delle decurtazioni', partitions?.expenses],
     ['Decurtazioni documentate', partitions?.reductionAmount],
     [partitions?.total != null ? 'Fondo dopo le decurtazioni' : 'Subtotale delle sole voci verificate', partitions?.total ?? partitions?.verifiedEconomicTotal],
-    ...(partitions?.total == null && (partitions?.draftTotal ?? opening.stableAmount) != null
-      ? [['Simulazione con gli importi disponibili', partitions?.draftTotal ?? opening.stableAmount] as [string, number | undefined]] : []),
+    ...(!annual.costituzione2027 && opening.stableAmount != null
+      ? [['Base 2026 riportata per la simulazione', opening.stableAmount]]
+      : comparison?.provisional && comparison.fund != null
+        ? [['Simulazione con gli importi disponibili', comparison.fund]] : []),
     ['Totale netto indicato nell’atto', annual.costituzione2027?.enactedTotal],
     [comparison?.provisional ? 'Scostamento provvisorio rispetto all’atto' : 'Scostamento rispetto all’atto',
       comparison?.difference != null ? `${formatCurrency(Math.abs(comparison.difference))} · ${comparison.direction}`

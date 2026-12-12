@@ -100,4 +100,18 @@ describe('Documenti della pratica guidata 2027', () => {
     expect(output).toContain('Acquisisci il parere sul Fondo del personale non dirigente.');
     expect(output).toContain('Costituzione → Personale → Parte stabile certificata 2026');
   });
+  it('in apertura riporta la stabile proposta senza presentare uno zero come simulazione del Fondo', () => {
+    const { fund, result } = setup();
+    delete fund.annualData.costituzione2027;
+    fund.annualData.aperturaFondo2027 = { source: 'external', stableAmount: 100000 };
+    const resultAtOpening = { ...result, canonicalFund: deriveCanonicalFundResult([
+      { ...result.canonicalFund.entries[0], amount: null, status: 'UNDETERMINED' },
+      { ...result.canonicalFund.entries[1], amount: 0 },
+    ]) };
+    const document = presentFundDossier2027(fund, resultAtOpening).DETERMINA;
+    expect(document.draft).toBe(true);
+    const output = document2027Text(document);
+    expect(output).toMatch(/Base 2026 riportata per la simulazione[^\r]+€\s100\.000,00/);
+    expect(output).not.toContain('Simulazione con gli importi disponibili');
+  });
 });
