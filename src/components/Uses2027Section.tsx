@@ -24,7 +24,7 @@ const legacyPaths = {
 } as const;
 
 export function Uses2027Section() {
-  const { state, dispatch, saveState, setScopeAndTab } = useAppContext();
+  const { state, dispatch, saveState, setScopeAndTab, performLocalCalculation } = useAppContext();
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
   const [reading, setReading] = useState(false);
@@ -33,6 +33,7 @@ export function Uses2027Section() {
   const { annualData: annual, distribuzioneRisorseData: distribution } = fund;
   const data = annual.utilizzi2027 ?? {};
   const view = resolveUses2027(annual, distribution, calculationResult, fund.personaleServizio?.dettagli);
+  const needsCalculation = !calculationResult || calculationResult.compliance.art23c2?.status === 'STALE';
   const editable = fund.metadata?.snapshotStatus === 'OPEN' && !saving;
   const report = annual.aperturaFondo2027;
   const update = (patch: Partial<Uses2027>) => dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { utilizzi2027: { ...data, ...patch } } });
@@ -79,6 +80,7 @@ export function Uses2027Section() {
     setNotice('');
     try {
       const result = await saveState();
+      if (result.success && needsCalculation) await performLocalCalculation();
       setNotice(result.success ? 'Disponibilità salvate nella pratica 2027.' : result.error ?? 'Salvataggio da verificare.');
     } finally { setSaving(false); }
   }
@@ -110,6 +112,8 @@ export function Uses2027Section() {
   return <section id="disponibilita-contrattazione-2027" className={"space-y-4 " + fund2027Surface}>
     <h3 className="text-xl font-bold">Risorse disponibili per la contrattazione 2027</h3>
     <div className="flex flex-wrap gap-3">
+      {needsCalculation && <button type="button" className={link} disabled={state.isLoading}
+        onClick={() => void performLocalCalculation()}>Ricalcola il Fondo</button>}
       {local('prospetto-utilizzo-2027', 'Apri il prospetto di utilizzo 2027')}
       <button type="button" className={link} onClick={() => openFund('prospetto-costituzione-2027')}>Torna al prospetto di costituzione</button>
       <button type="button" className={link} onClick={() => openFund('verifica-art23-2027')}>Apri la verifica complessiva del limite</button>
