@@ -7,6 +7,8 @@ import { formatCurrency } from '../../utils/formatters';
 import normative from '../../../public/normativa.json';
 
 const boundary = vi.hoisted(() => ({ state: {} as Record<string, unknown>, dispatch: vi.fn(), saveState: vi.fn() }));
+const normalizedCurrency = (value: number) => formatCurrency(value).replace(/\s/g, ' ');
+
 vi.mock('../../contexts/AppContext.tsx', () => ({ useAppContext: () => boundary }));
 vi.mock('../../hooks/useNormativeData.ts', () => ({ useNormativeData: () => ({ data: normative }) }));
 
@@ -29,31 +31,31 @@ describe('Distribution page uses qualified canonical budgets and preserves alloc
   it('VALID uses 10000, residual 8500, and canonical performance proposal despite legacy 99999', () => {
     setup(canonical(10000));
     render(<DistribuzioneRisorsePage />);
-    expect(card('Totale da Distribuire')).toHaveTextContent(formatCurrency(10000));
-    expect(card('Disponibile Contrattazione')).toHaveTextContent(formatCurrency(9000));
-    expect(card('Rimanenza')).toHaveTextContent(formatCurrency(8500));
+    expect(card('Totale da Distribuire')).toHaveTextContent(normalizedCurrency(10000));
+    expect(card('Disponibile Contrattazione')).toHaveTextContent(normalizedCurrency(9000));
+    expect(card('Rimanenza')).toHaveTextContent(normalizedCurrency(8500));
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    expect(screen.getByTestId('distribution-proposal')).toHaveTextContent(formatCurrency(4250));
+    expect(screen.getByTestId('distribution-proposal')).toHaveTextContent(normalizedCurrency(4250));
     expect(boundary.dispatch).not.toHaveBeenCalled();
   });
   it('canonical zero beats legacy 900 even in the UI and over-allocation comparison', () => {
     setup(canonical(0), 900);
     render(<DistribuzioneRisorsePage />);
-    expect(card('Totale da Distribuire')).toHaveTextContent(formatCurrency(0));
-    expect(card('Rimanenza')).toHaveTextContent(formatCurrency(-1500));
-    expect(card('Totale da Distribuire')).not.toHaveTextContent(formatCurrency(900));
+    expect(card('Totale da Distribuire')).toHaveTextContent(normalizedCurrency(0));
+    expect(card('Rimanenza')).toHaveTextContent(normalizedCurrency(-1500));
+    expect(card('Totale da Distribuire')).not.toHaveTextContent(normalizedCurrency(900));
   });
   it('UNDETERMINED 3400 is only a draft simulation: final budget null and residual draft 1900', () => {
     setup({ ...canonical(3400), status: 'UNDETERMINED', total: null }, 8888);
     render(<DistribuzioneRisorsePage />);
     expect(card('Totale da Distribuire')).toHaveTextContent('Non determinato');
-    expect(card('Totale da Distribuire')).not.toHaveTextContent(formatCurrency(3400));
-    expect(screen.getByRole('status')).toHaveTextContent(`Subtotale verificato: ${formatCurrency(3400)}`);
+    expect(card('Totale da Distribuire')).not.toHaveTextContent(normalizedCurrency(3400));
+    expect(screen.getByRole('status')).toHaveTextContent(`Subtotale verificato: ${normalizedCurrency(3400)}`);
     expect(screen.getByRole('status')).toHaveTextContent('Base di simulazione BOZZA');
-    expect(card('Disponibile Contrattazione (bozza)')).toHaveTextContent(formatCurrency(2400));
-    expect(card('Rimanenza (bozza)')).toHaveTextContent(formatCurrency(1900));
+    expect(card('Disponibile Contrattazione (bozza)')).toHaveTextContent(normalizedCurrency(2400));
+    expect(card('Rimanenza (bozza)')).toHaveTextContent(normalizedCurrency(1900));
     expect(screen.getByText('Budget Base Performance (calcolato) (bozza)')).toBeInTheDocument();
-    expect(screen.getByTestId('distribution-proposal')).toHaveTextContent(formatCurrency(950));
+    expect(screen.getByTestId('distribution-proposal')).toHaveTextContent(normalizedCurrency(950));
     expect(boundary.dispatch).not.toHaveBeenCalled();
   });
   it('INVALID cannot render a numeric authoritative total even if canonical.total is numeric', () => {
@@ -61,7 +63,7 @@ describe('Distribution page uses qualified canonical budgets and preserves alloc
     render(<DistribuzioneRisorsePage />);
     expect(card('Totale da Distribuire')).toHaveTextContent('Non determinato');
     expect(screen.getByRole('status')).toHaveTextContent('INVALID');
-    expect(card('Rimanenza (bozza)')).toHaveTextContent(formatCurrency(1900));
+    expect(card('Rimanenza (bozza)')).toHaveTextContent(normalizedCurrency(1900));
   });
   it('missing canonical shows unknown budgets and skips all budget-driven automatic mutations', () => {
     setup(undefined);
