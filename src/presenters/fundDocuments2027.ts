@@ -6,7 +6,7 @@ import { reconcileCompartmentOpening } from '../domain/compartmentOpening2027';
 import { openingRequirements } from '../domain/fundOpening2027';
 import { compareConstitution2027, constitutionReport2027, constitutionSource2027 } from '../logic/calculation/constitutionReport2027';
 import { resolveAllocation2027 } from '../logic/distribution/allocation2027';
-import { constitutionAdoptionLabel } from '../logic/distribution/uses2027';
+import { constitutionAdoptionLabel, isAdoptedConstitution } from '../logic/distribution/uses2027';
 import { formatCurrency } from '../utils/formatters';
 
 export type Document2027Kind = 'DETERMINA' | 'RELAZIONE' | 'PROSPETTO';
@@ -73,7 +73,9 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
       ? 'Scostamento calcolo meno atto ' + formatCurrency(scorporo.difference) + '. Base riportata conservata.'
       : scorporo.status + '.', action, scorporoTarget)) : [])];
   if (!uses.constituted) constitutionNotices.push(needs('Atto di costituzione 2027', 'Il totale resta istruttorio.',
-    constitu.stale ? 'Ricalcola il Fondo dopo le modifiche.' : 'Acquisisci il provvedimento di costituzione 2027 e riconcilia l’importo con il prospetto.', constitutionTarget));
+    constitu.stale ? 'Ricalcola il Fondo dopo le modifiche.'
+      : !isAdoptedConstitution(annual) ? 'Verifica l’atto e registra lo stato di adozione nel prospetto.'
+      : 'Riconcilia il totale netto dell’atto con il prospetto di costituzione.', constitutionTarget));
   for (const row of constitu.report.rows.filter(row => row.status !== 'VALID'))
     constitutionNotices.push(needs(row.description, 'Importo da qualificare prima dell’uso del prospetto.',
       row.reason ?? 'Acquisisci l’importo e il titolo della voce.', personnel(constitutionSource2027(row.id, row.component, row.operation), row.description)));
@@ -122,7 +124,7 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
       : 'Acquisisci il contratto integrativo sottoscritto e registra le destinazioni concordate.', allocationTarget));
 
   const usageDraft = allocation.simulation || !accordComplete || !!(agreed.performanceGap || agreed.majorityGap || allocation.issues.length);
-  const usageStatus = allocation.simulation ? 'SIMULAZIONE · Disponibilità da completare'
+  const usageStatus = allocation.simulation ? 'BOZZA · Simulazione della disponibilità'
     : usageDraft ? 'BOZZA · Proposta e riscontri di utilizzo' : 'Riparto concordato documentato';
 
   const metadataSection = metrics('Estremi degli atti e dei riscontri', [

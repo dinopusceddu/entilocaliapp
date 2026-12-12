@@ -3,6 +3,7 @@ import { fondo2027SuspensionMessage, isFondo2027Suspended } from '../application
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope } from '../types';
+import type { Entity } from '../domain/entity';
 import { isGlobalAdmin } from '../application/policies/authorizationPolicy';
 import { fetchUserProfilesMap, UserProfileSummary } from '../services/userProfilesHelper';
 import { supabase } from '../services/supabase';
@@ -52,14 +53,23 @@ export const FondiEntiPage: React.FC = () => {
 
   // Annualità caricate per ente (entity_id -> EntityYearItem[])
   const [yearsByEntity, setYearsByEntity] = useState<Record<string, EntityYearItem[]>>({});
+  const [yearListStatus, setYearListStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const yearListEmpty = yearListStatus === 'loading' ? 'Caricamento annualità…'
+    : yearListStatus === 'error' ? 'Annualità non disponibili' : 'Nessuna annualità';
 
   // Modali
   const [isNewEntityModalOpen, setIsNewEntityModalOpen] = useState(false);
   const [newEntityName, setNewEntityName] = useState('');
   const [newEntityInitialYear, setNewEntityInitialYear] = useState<number>(2027);
 
-  const [entityForNewYear, setEntityForNewYear] = useState<any | null>(null);
-  const [newYearValue, setNewYearValue] = useState<number>(new Date().getFullYear() + 1);
+  const [entityForNewYear, setEntityForNewYear] = useState<Entity | null>(null);
+  const [newYearValue, setNewYearValue] = useState<number>(2027);
+
+  const openNewYear = (entity: Entity) => {
+    const years = yearsByEntity[entity.id] ?? [];
+    setNewYearValue(years.some(item => item.year === 2027) ? Math.min(2100, years[0].year + 1) : 2027);
+    setEntityForNewYear(entity);
+  };
 
   const [entityToRename, setEntityToRename] = useState<any | null>(null);
   const [renameValue, setRenameValue] = useState('');
@@ -82,6 +92,7 @@ export const FondiEntiPage: React.FC = () => {
   useEffect(() => {
     let isCancelled = false;
     const loadAllYears = async () => {
+      setYearListStatus('loading');
       try {
         const query = supabase
           .from('user_app_state')
@@ -113,8 +124,10 @@ export const FondiEntiPage: React.FC = () => {
           });
 
           setYearsByEntity(map);
+          setYearListStatus('ready');
         }
       } catch (err) {
+        if (!isCancelled) setYearListStatus('error');
         console.warn('[FondiEntiPage] Errore caricamento annualità:', err);
       }
     };
@@ -474,7 +487,7 @@ export const FondiEntiPage: React.FC = () => {
                 {filteredEntities.map(entity => {
                   const isMine = entity.user_id === currentUser.id;
                   const creatorName = isMine ? 'me' : (userProfiles[entity.user_id]?.name || 'altro utente');
-                  const years = yearsByEntity[entity.id] || [{ year: 2026, status: 'OPEN', hasAmounts: false }];
+                  const years = yearsByEntity[entity.id] ?? [];
 
                   return (
                     <tr key={entity.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/30 transition-colors">
@@ -490,6 +503,7 @@ export const FondiEntiPage: React.FC = () => {
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex flex-wrap gap-1.5">
+                          {!years.length && <span className="text-xs text-slate-500">{yearListEmpty}</span>}
                           {years.map(y => (
                             <button
                               key={y.year}
@@ -510,10 +524,7 @@ export const FondiEntiPage: React.FC = () => {
                       </td>
                       <td className="py-3 px-4 text-right">
                         <button
-                          onClick={() => {
-                            setEntityForNewYear(entity);
-                            setNewYearValue(new Date().getFullYear() + 1);
-                          }}
+                          onClick={() => openNewYear(entity)}
                           className="text-[11px] font-semibold text-[#cc4331] hover:underline"
                         >
                           + Annualità
@@ -532,7 +543,7 @@ export const FondiEntiPage: React.FC = () => {
           {filteredEntities.map(entity => {
             const isMine = entity.user_id === currentUser.id;
             const creatorName = isMine ? 'me' : (userProfiles[entity.user_id]?.name || 'altro utente');
-            const allYears = yearsByEntity[entity.id] || [{ year: 2026, status: 'OPEN', hasAmounts: false }];
+            const allYears = yearsByEntity[entity.id] ?? [];
             const isExpanded = expandedEntities[entity.id] || false;
             const displayedYears = isExpanded || allYears.length <= 2 ? allYears : allYears.slice(0, 2);
 
@@ -620,6 +631,7 @@ export const FondiEntiPage: React.FC = () => {
 
                 {/* Sotto-righe Annualità (compatte con wrap su mobile) */}
                 <div className="space-y-2 pt-0.5">
+                  {!displayedYears.length && <p className="text-xs text-slate-500">{yearListEmpty}</p>}
                   {displayedYears.map(y => {
                     const isClosed = y.status === 'CLOSED';
                     const hasData = y.hasAmounts;
@@ -683,10 +695,7 @@ export const FondiEntiPage: React.FC = () => {
                   {/* Bottone + Nuova Annualità per questo ente */}
                   <div className="pt-1">
                     <button
-                      onClick={() => {
-                        setEntityForNewYear(entity);
-                        setNewYearValue(new Date().getFullYear() + 1);
-                      }}
+                      onClick={() => openNewYear(entity)}
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#cc4331] hover:underline"
                       data-testid="btn-nuova-annualita"
                     >
@@ -802,7 +811,7 @@ export const FondiEntiPage: React.FC = () => {
                   min={2000}
                   max={2100}
                   value={newYearValue}
-                  onChange={e => setNewYearValue(parseInt(e.target.value) || new Date().getFullYear())}
+                  onChange={e => setNewYearValue(parseInt(e.target.value) || 2027)}
                   className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-[#cc4331] text-slate-900 dark:text-white"
                   data-autofocus
                   required

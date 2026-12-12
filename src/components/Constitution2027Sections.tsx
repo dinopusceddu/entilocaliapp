@@ -236,7 +236,8 @@ export function Constitution2027Sections() {
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-lg font-semibold">Confronto con la determina</h3>
             <p className="text-sm text-[#5f5252]" data-testid="constitution-status">
-              {constituted ? 'Fondo costituito' : provisional ? 'Costituzione in bozza' : adopted ? 'Atto adottato · da riconciliare' : `Adozione dell’atto · ${constitutionAdoptionLabel(annual)}`}
+              {constituted ? 'Fondo costituito' : provisional ? `Costituzione in bozza · Adozione dell’atto: ${constitutionAdoptionLabel(annual)}`
+                : adopted ? 'Atto adottato · da riconciliare' : `Adozione dell’atto · ${constitutionAdoptionLabel(annual)}`}
             </p>
           </div>
           <dl className="grid gap-3 md:grid-cols-3" aria-live="polite">

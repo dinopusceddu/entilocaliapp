@@ -248,7 +248,7 @@ describe('CabinaDiRegiaPage Wave 4.1 integration', () => {
     render(<CabinaDiRegiaPage />);
 
     expectStatus('Costituzione verificata');
-    expect(screen.getByTestId('constitution-definitive-total')).toHaveTextContent('€ 1234,00');
+    expect(screen.getByTestId('constitution-definitive-total')).toHaveTextContent('€ 1.234,00');
     expect(mockPerformLocalCalculation).not.toHaveBeenCalled();
   });
 
