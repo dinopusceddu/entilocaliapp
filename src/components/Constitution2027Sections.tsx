@@ -134,7 +134,6 @@ export function Constitution2027Sections() {
           <button type="button" className={btn} disabled={!editable || !annual.risorseStabili2027} onClick={() => update({})}>Avvia risorse variabili e decurtazioni</button>
         </div> : <fieldset disabled={!editable} className="space-y-3">
           <legend className="sr-only">Istruttoria variabili e riduzioni</legend>
-          {sourceButton('Apri il prospetto di costituzione 2027', 'prospetto-costituzione-2027')}
           <DocumentReference2027 label="Ricognizione del perimetro 2027 e delle voci assenti" value={data.perimeterAct} onChange={perimeterAct => update({ perimeterAct })} />
           {split(2018)}
           {split(2021)}
@@ -181,7 +180,8 @@ export function Constitution2027Sections() {
                 {report.rows.find(item => item.id === 'ART37_VAR:' + row.id || item.id.startsWith('ART37_VAR:' + row.id + ':check:'))?.status !== 'VALID'
                   && <p className="text-sm text-amber-900">{report.rows.find(item => item.id === 'ART37_VAR:' + row.id || item.id.startsWith('ART37_VAR:' + row.id + ':check:'))?.reason}</p>}
                 <div className="flex flex-wrap gap-3">
-                  <button type="button" className={btn} disabled={row.confirmed} onClick={() => edit({ confirmed: true })}>Conferma risorsa</button>
+                  {row.confirmed ? <span className="self-center text-sm font-semibold">Riscontro registrato</span>
+                    : <button type="button" className={btn} onClick={() => edit({ confirmed: true })}>Conferma risorsa</button>}
                   <button type="button" className={link} onClick={() => update({ resources: data.resources?.filter(item => item.id !== row.id) })}>Rimuovi dalla bozza</button>
                   {sourceButton('Torna al prospetto', 'prospetto-costituzione-2027')}
                 </div>
@@ -196,7 +196,7 @@ export function Constitution2027Sections() {
               const target = targets.find(item => item.id === row.target);
               const preview = resolveReduction2027(row, target);
               const edit = (patch: Partial<typeof row>) => update({ reductions: data.reductions?.map(item => item.id === row.id ? { ...item, confirmed: false, ...patch } : item) });
-              return <fieldset key={row.id} className={block} data-testid="fund-reduction">
+              return <fieldset key={row.id} id={'costituzione-riduzione-' + index} tabIndex={-1} className={block} data-testid="fund-reduction">
                 <legend>Riduzione {index + 1}</legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <label>Risorsa interessata<select className={input} value={row.target ?? ''} onChange={event => edit({ target: event.target.value })}>
@@ -211,7 +211,8 @@ export function Constitution2027Sections() {
                 <p>Effetto aggiuntivo sul Fondo {money(preview.delta)} · effetto sul soggetto al limite {money(target?.art23Treatment === 'SUBJECT' ? preview.delta : target?.art23Treatment === 'EXCLUDED' ? 0 : undefined)}.</p>
                 {!preview.issue && !row.confirmed && relevantMargin != null && <p>Margine dopo la proposta {money(sum(relevantMargin, target?.art23Treatment === 'SUBJECT' ? preview.delta : 0))}.</p>}
                 {preview.issue && <p className="text-sm text-amber-900">{preview.issue}</p>}
-                <button type="button" className={btn} disabled={!!preview.issue || row.confirmed} onClick={() => edit({ confirmed: true })}>Conferma riduzione</button>
+                {row.confirmed && !preview.issue ? <span className="text-sm font-semibold">Riscontro registrato</span>
+                  : <button type="button" className={btn} disabled={!!preview.issue} onClick={() => edit({ confirmed: true })}>Conferma riduzione</button>}
                 {' ' }<button type="button" className={link} onClick={() => update({ reductions: data.reductions?.filter(item => item.id !== row.id) })}>Rimuovi riduzione</button>
               </fieldset>;
             })}
@@ -258,15 +259,21 @@ export function Constitution2027Sections() {
           </dl>
           {provisional && verifiedEconomicTotal != null && verifiedEconomicTotal !== comparisonFund &&
             <p className="text-sm text-[#5f5252]">Subtotale delle sole voci verificate <strong>{money(verifiedEconomicTotal)}</strong></p>}
-          {pendingEconomicItems.length > 0 && <details className="rounded border border-[#f3e7e8] bg-white p-3" open={pendingEconomicItems.length <= 3}>
-            <summary className="cursor-pointer font-semibold">Voci da verificare per il confronto definitivo ({pendingEconomicItems.length})</summary>
+          {pendingEconomicItems.length > 0 && <div className="rounded border border-[#f3e7e8] bg-white p-3" data-testid="constitution-next-actions">
+            <h4 className="font-semibold">Per completare il confronto ({pendingEconomicItems.length})</h4>
+            <p className="mt-1 text-sm">Apri le voci qui sotto, completa i riscontri indicati e salva nella scheda della voce. Poi torna al prospetto.</p>
             <ul className="mt-2 list-disc space-y-2 pl-5 text-sm">
-              {pendingEconomicItems.map(row => <li key={row.id}>
-                {sourceButton(row.description, route(row.id, row.component, row.operation))}
-                {row.reason && <p>{row.reason}</p>}
-              </li>)}
+              {pendingEconomicItems.map(row => {
+                const reductionIndex = data.reductions?.findIndex((cut, index) =>
+                  row.id === 'ART37_CUT:' + cut.id || row.id === 'ART37_CUT:' + cut.id + ':' + index) ?? -1;
+                const target = reductionIndex >= 0 ? 'costituzione-riduzione-' + reductionIndex : route(row.id, row.component, row.operation);
+                return <li key={row.id}>
+                  {sourceButton('Apri: ' + row.description, target)}
+                  {row.reason && <p>{row.reason}</p>}
+                </li>;
+              })}
             </ul>
-          </details>}
+          </div>}
           <div className="flex flex-wrap gap-4">
             {sourceButton('Rivedi le risorse variabili', 'variabili-decurtazioni-2027')}
             {sourceButton('Controlla i dati dell’atto', 'atto-costituzione-2027')}
