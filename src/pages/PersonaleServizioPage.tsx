@@ -206,7 +206,13 @@ export const PersonaleServizioPage: React.FC = () => {
         </div>
       )}
 
-      {guidedUses ? <p className="text-sm">L’elenco alimenta il calcolo 2027 di indennità di comparto e differenziali storici quando è scelto come fonte in Distribuzione. Per usare i prospetti paghe, seleziona «Totale documentato» nella singola voce.</p>
+      {guidedUses ? <Card title="Elenco del personale e verifica del limite">
+        <p className="text-sm">L’elenco alimenta il calcolo 2027 di indennità di comparto e differenziali storici quando è scelto come fonte in Distribuzione. Per usare i prospetti paghe, seleziona «Totale documentato» nella singola voce.</p>
+        <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={!!storedManualMode} disabled={isClosed}
+          onChange={event => handleToggleManualMode(event.target.checked)} /> Usa il dato manuale del personale equivalente (FTE)</label>
+        {storedManualMode && <Input label="Personale equivalente 2027 (FTE)" type="number" step="0.01"
+          value={manualDipendentiEquivalenti ?? ''} disabled={isClosed} onChange={event => handleUpdateManualField('manualDipendentiEquivalenti', event.target.value)} />}
+      </Card>
         : <Card title="Modalità di Inserimento">
         <div className="space-y-4">
           <div className="flex items-center p-4 bg-[#fef2f2] rounded-lg border border-[#fecaca]">
@@ -421,7 +427,7 @@ export const PersonaleServizioPage: React.FC = () => {
           </div>
           <div className="flex justify-between items-center pt-2">
             <span className="text-sm text-[#5f5252]">Personale Equivalente (FTE) {isManualMode ? "(Manuale)" : "(Calcolato)"}</span>
-            <span className="font-semibold text-[#1b0e0e]">{isManualMode ? (manualDipendentiEquivalenti || 0) : totalDipendentiEquivalenti.toFixed(2)}</span>
+            <span className="font-semibold text-[#1b0e0e]">{storedManualMode ? (manualDipendentiEquivalenti || 0) : totalDipendentiEquivalenti.toFixed(2)}</span>
           </div>
           <div className="flex justify-between items-center pt-4 border-t border-[#f3e7e8]">
             <span className="font-bold text-[#1b0e0e]">TOTALE RISORSE ASSORBITE</span>

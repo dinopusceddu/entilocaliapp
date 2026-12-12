@@ -116,6 +116,7 @@ export function resolveUses2027(annual: AnnualData, distribution: DistribuzioneR
       : e.mode === 'personnel' && !personnelIssues.length ? personnelAmount : undefined;
     const ignoredSchool = kind === 'school' && !uses.school && !(document ?? 0);
     const released = e.releaseAmount != null && e.releaseAmount > 0 && e.releaseSource?.trim() && e.releaseCause && e.releaseMode
+      && !(e.mode === 'personnel' && e.releaseMode === 'before')
       && (e.releaseMode !== 'before' || (chosen != null && e.releaseAmount <= chosen)) ? e.releaseAmount : 0;
     const effective = ignoredSchool ? 0 : chosen == null ? undefined
       : sum(chosen, e.releaseMode === 'before' && e.mode !== 'personnel' ? -released : 0);
@@ -134,7 +135,7 @@ export function resolveUses2027(annual: AnnualData, distribution: DistribuzioneR
       kind === 'allowance' && incrementEstimated && (needed && !review.decree?.trim()
         ? 'L’incremento da luglio è stimato. Acquisisci gli estremi del decreto di riparto ex art. 43.'
         : 'Verifica la tipologia dell’ente e completa il finanziamento prioritario nelle risorse stabili.'),
-      e.releaseAmount != null && e.releaseAmount > 0 && !released
+      e.releaseAmount != null && e.releaseAmount > 0 && !released && !(e.mode === 'personnel' && e.releaseMode === 'before')
         && 'Acquisisci il prospetto delle cessazioni o dei passaggi d’area 2026 e indica se l’onere li recepisce già.',
       e.mode === 'notApplicable' && ((document ?? 0) > 0 || released > 0)
         && 'Riconcilia gli importi presenti con l’inapplicabilità indicata.',
