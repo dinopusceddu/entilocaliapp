@@ -96,6 +96,11 @@ describe('COR-01 real pages/provider/engine/autosave with artificial versioned r
     await boot(); vi.useFakeTimers(); await debounce();
     await act(async () => { await f.app.performFundCalculation(); });
     expect(f.app.state.calculationResult.compliance.art23c2.status).toBe('VALID');
+    const usesEdit = appReducer(f.app.state, { type: 'UPDATE_ANNUAL_DATA', payload: {
+      utilizzi2027: { fixed: { allowance: { mode: 'personnel', source: 'Prospetto 2027' } } },
+    } });
+    expect(usesEdit.calculationResult).toBe(f.app.state.calculationResult);
+    expect(usesEdit.calculationRuntime).toEqual(f.app.state.calculationRuntime);
     const nullableFte = { ...f.app.state, fundData: { ...f.app.state.fundData,
       annualData: { ...f.app.state.fundData.annualData, manualDipendentiEquivalentiAnnoRif: null } } };
     expect(appReducer(nullableFte, { type: 'UPDATE_ANNUAL_DATA', payload: { manualDipendentiEquivalentiAnnoRif: NaN } }).calculationResult?.compliance.art23c2.status).toBe('STALE');
