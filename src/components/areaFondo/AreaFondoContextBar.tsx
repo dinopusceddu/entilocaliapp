@@ -156,7 +156,7 @@ export const AreaFondoContextBar: React.FC<AreaFondoContextBarProps> = ({ onTogg
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-16 z-30 px-3 sm:px-6 lg:px-8 py-2.5 transition-colors shadow-xs">
+    <div data-fund-sticky-chrome className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-16 z-30 px-3 sm:px-6 lg:px-8 py-2.5 transition-colors shadow-xs">
       <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         
         {/* Sinistra: Ritorno a Tutti i Fondi + Nome Ente e Anno Unificati */}

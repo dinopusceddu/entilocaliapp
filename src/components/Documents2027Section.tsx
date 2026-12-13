@@ -3,6 +3,7 @@ import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope } from '../domain';
 import { displayDocumentCell, type Document2027Kind, type DocumentTarget2027, type FundDossier2027 } from '../presenters/fundDocuments2027';
 import { focusArt23Source } from './art23Navigation';
+import { ScrollableTable } from './shared/ScrollableTable';
 
 type Correction = { practice: string; kind: Document2027Kind; target: DocumentTarget2027 };
 let documentCorrection: Correction | undefined;
@@ -84,8 +85,9 @@ export function Documents2027Section({ dossier, download }: {
           <button type="button" className={linkClass} onClick={() => correct(notice.target)}>Apri {notice.target.path}</button>
         </li>)}</ul>
       </section>}
-      {model.sections.filter(section => section.rows.length).map(section => <section key={section.title} className="overflow-x-auto">
+      {model.sections.filter(section => section.rows.length).map(section => <section key={section.title} className="min-w-0">
         <h5 className="font-bold">{section.title}</h5>
+        <ScrollableTable label={section.title}>
         <table className="w-full border-collapse text-sm">
           <thead><tr>{section.headers.map(header => <th key={header} scope="col" className="border-b bg-slate-100 p-2 text-left">{header}</th>)}</tr></thead>
           <tbody>{section.rows.map((row, i) => <tr key={i} className="border-b">
@@ -93,6 +95,7 @@ export function Documents2027Section({ dossier, download }: {
             {row.slice(1).map((value, j) => <td key={j} className={'p-2 ' + (typeof value === 'number' ? 'whitespace-nowrap tabular-nums' : '')}>{displayDocumentCell(value)}</td>)}
           </tr>)}</tbody>
         </table>
+        </ScrollableTable>
       </section>)}
     </article>
   </section>;

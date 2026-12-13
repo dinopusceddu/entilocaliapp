@@ -136,14 +136,16 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
     <div className="flex flex-col gap-1">
       <span className="font-semibold text-primary">Input Manuale Richiesto</span>
       <span>Massimo teorico utilizzabile: {valoreMassimoPNRR3 === undefined ? 'n/d' : formatCurrency(valoreMassimoPNRR3)}</span>
-      <span className="text-[10px] opacity-70">Il valore inserito non può superare il limite calcolato in "Dati Fondo".</span>
+      <span className="text-[10px] opacity-70">Il valore inserito deve rientrare nel massimo teorico indicato qui sopra.</span>
     </div>
   );
 
-  if (isEnteInCondizioniSpeciali) {
+  if (pnrrFaculty.period === 'NOT_APPLICABLE') {
+    displayInfoPerPNRR3 = <span className="text-[#994d51]">La facoltà PNRR è applicabile alle annualità 2023–2026. Per questo esercizio il campo è in sola lettura.</span>;
+  } else if (isEnteInCondizioniSpeciali) {
     displayInfoPerPNRR3 = <span className="text-[#994d51]">{enteCondizioniSpecialiInfo}</span>;
   } else if (!arePNRR3ConditionsMet) {
-    displayInfoPerPNRR3 = <span className="text-[#994d51]">Condizioni PNRR3 non soddisfatte (verifica i check in "Dati Fondo"). L'incremento non è applicabile.</span>;
+    displayInfoPerPNRR3 = <span className="text-[#994d51]">Per rendere disponibile l’incremento, verifica la scelta di esercitare la facoltà, i requisiti A–D e il Fondo stabile certificato 2016.</span>;
   }
 
   const isYear2026ForDl25 = Number(state.fundData.annualData.annoRiferimento) === 2026;
@@ -910,7 +912,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
       })()}
 
 
-      <div className="fixed bottom-0 left-0 md:left-16 right-0 p-4 bg-[#fcf8f8]/80 backdrop-blur-sm border-t border-t-[#f3e7e8] shadow-[0_-4px_10px_rgba(0,0,0,0.05)] z-20">
+      <div className="fixed bottom-0 left-0 lg:left-16 right-0 p-4 bg-[#fcf8f8]/80 backdrop-blur-sm border-t border-t-[#f3e7e8] shadow-[0_-4px_10px_rgba(0,0,0,0.05)] z-20">
         <div className="max-w-[960px] mx-auto flex flex-wrap justify-between items-center gap-x-3 md:pl-52 xl:pl-24 2xl:pl-0">
           <span className="text-lg font-bold text-[#1b0e0e]">{year === 2027 && state.fundData.annualData.costituzione2027 ? 'FONDO DOPO LE DECURTAZIONI' : 'TOTALE RISORSE DISPONIBILI:'}</span>
           <span className="whitespace-nowrap text-2xl font-bold text-[#ea2832]">

@@ -7,6 +7,9 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '.
 import { LoadingSpinner } from '../components/shared/LoadingSpinner';
 import { Alert } from '../components/shared/Alert';
 import { HelpCircle } from 'lucide-react';
+import { projectFadReport } from '../domain/documentProjection';
+import type { Tabella15Result } from '../domain';
+import { formatCurrency } from '../utils/formatters';
 
 export const Tabella15Page: React.FC = () => {
   const { state } = useAppContext();
@@ -19,6 +22,12 @@ export const Tabella15Page: React.FC = () => {
     }
     return null;
   }, [calculationResult, normativeData]);
+  const fundLabels = useMemo(() => new Map(
+    projectFadReport(calculationResult?.canonicalFund).rows.map(row => {
+      const provenance = row.provenance as { title?: string } | undefined;
+      return [row.id, provenance?.title || row.description];
+    }),
+  ), [calculationResult?.canonicalFund]);
 
   if (isAppLoading || isNormativeLoading) {
     return <LoadingSpinner text="Generazione anteprima Tabella 15..." />;
@@ -34,18 +43,18 @@ export const Tabella15Page: React.FC = () => {
     );
   }
 
-  const renderSection = (section: any) => (
+  const renderSection = (section: Tabella15Result['sections']['stabile']) => (
     <div className="space-y-4 mb-8">
-      <h3 className="text-xl font-bold text-primary flex items-center gap-2">
+      <h3 className="text-xl font-bold text-primary flex flex-wrap items-center gap-2">
         {section.title}
-        <span className="text-sm font-normal text-gray-400">(Totale: € {section.total.toLocaleString('it-IT', { minimumFractionDigits: 2 })})</span>
+        <span className="text-sm font-normal text-gray-600">({formatCurrency(section.total)})</span>
       </h3>
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead className="w-24">Colonna</TableHead>
             <TableHead>Descrizione Voce</TableHead>
-            <TableHead className="text-right">Importo (€)</TableHead>
+            <TableHead className="text-right">Importo</TableHead>
             <TableHead className="hidden md:table-cell">Provenienza</TableHead>
           </TableRow>
         </TableHeader>
@@ -57,15 +66,17 @@ export const Tabella15Page: React.FC = () => {
               </TableCell>
             </TableRow>
           ) : (
-            section.entries.map((entry: any) => (
+            section.entries.map(entry => (
               <TableRow key={entry.key} className="hover:bg-gray-50 transition-colors">
                 <TableCell className="font-bold text-primary">{entry.columnCode}</TableCell>
-                <TableCell>{entry.description}</TableCell>
-                <TableCell className="text-right font-mono">
-                  {entry.amount.toLocaleString('it-IT', { minimumFractionDigits: 2 })}
+                <TableCell>{entry.description === entry.key ? fundLabels.get(entry.key) ?? entry.description : entry.description}</TableCell>
+                <TableCell className="text-right font-mono whitespace-nowrap">
+                  {formatCurrency(entry.amount)}
                 </TableCell>
                 <TableCell className="hidden md:table-cell text-xs text-gray-500 italic">
-                  {entry.source}
+                  {entry.source.startsWith('CanonicalLedger/')
+                    ? <span title={entry.source}>Registro di costituzione</span>
+                    : entry.source}
                 </TableCell>
               </TableRow>
             ))
@@ -115,9 +126,7 @@ export const Tabella15Page: React.FC = () => {
                 {tabella15Res.grandTotal !== null ? "Totale Generale Tabella 15" : "Subtotale Risorse Verificate"}
               </p>
               <p className="text-4xl font-bold text-primary">
-                {tabella15Res.grandTotal !== null
-                  ? `€ ${tabella15Res.grandTotal.toLocaleString('it-IT', { minimumFractionDigits: 2 })}`
-                  : `€ ${tabella15Res.verifiedSubtotal.toLocaleString('it-IT', { minimumFractionDigits: 2 })}`}
+                {formatCurrency(tabella15Res.grandTotal ?? tabella15Res.verifiedSubtotal)}
               </p>
             </div>
           </div>

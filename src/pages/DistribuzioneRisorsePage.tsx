@@ -2,7 +2,7 @@
 import React, { useMemo } from 'react';
 import { useAppContext } from '../contexts/AppContext.tsx';
 import { Card } from '../components/shared/Card.tsx';
-import { DistribuzioneRisorseData, RisorsaVariabileDetail, FondoElevateQualificazioniData } from '../domain';
+import { DistribuzioneRisorseData, RisorsaVariabileDetail, FondoElevateQualificazioniData, NavigationScope } from '../domain';
 import { Button } from '../components/shared/Button.tsx';
 import { Input } from '../components/shared/Input.tsx';
 import { Checkbox } from '../components/shared/Checkbox.tsx';
@@ -259,7 +259,7 @@ const SimpleFundingItem = <T extends Record<string, any>>({
 );
 
 export const DistribuzioneRisorsePage: React.FC = () => {
-  const { state, dispatch, saveState } = useAppContext();
+  const { state, dispatch, saveState, performLocalCalculation, setScopeAndTab } = useAppContext();
   // FIX: Get normativeData from the useNormativeData hook instead of state.
   const { data: normativeData } = useNormativeData();
   const { fundData, calculationResult } = state;
@@ -501,7 +501,7 @@ export const DistribuzioneRisorsePage: React.FC = () => {
     <Allocation2027Section key={state.hydratedSnapshotKey + ':allocation'} legacyLabels={Object.fromEntries(distribuzioneFieldDefinitions.map(field => [field.key, field.description]))} />
     {eqAllocation}
   </div>;
-  if (!calculationResult || !normativeData) {
+  if (!calculationResult || !normativeData || calculationResult.compliance?.art23c2?.status === 'STALE') {
     return (
       <div className="space-y-8">
         <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">Distribuzione delle Risorse</h2>
@@ -509,15 +509,21 @@ export const DistribuzioneRisorsePage: React.FC = () => {
           <p className="text-lg text-[#5f5252] mb-4">
             Per poter distribuire le risorse, è necessario prima eseguire il calcolo generale del fondo.
           </p>
-          <p className="text-sm text-[#5f5252] mb-4">
-            Vai alla pagina <strong className="text-[#1b0e0e]">"Dati Costituzione Fondo"</strong> e clicca sul pulsante <strong className="text-[#ea2832]">"Salva Dati e Calcola Fondo"</strong>.
-          </p>
-          <Button
-            variant="primary"
-            onClick={() => dispatch({ type: 'SET_ACTIVE_TAB', payload: 'wizard2026Preview' })}
-          >
-            Apri Configurazione Fondo 2026
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="primary" disabled={!normativeData || state.isLoading} onClick={() => void performLocalCalculation()}>
+              {state.isLoading ? 'Calcolo in corso…' : 'Calcola il Fondo'}
+            </Button>
+            <Button variant="secondary" onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti')}>
+              Apri Costituzione → Personale
+            </Button>
+          </div>
+          {!normativeData && <p className="mt-3 text-sm">In attesa dei dati normativi necessari al calcolo.</p>}
+          {state.error && <div role="alert" className="mt-3 text-sm text-red-700">
+            <p>{state.error}</p>
+            <ul className="ml-5 list-disc">
+              {Object.entries(state.validationErrors ?? {}).map(([field, error]) => <li key={field}>{error}</li>)}
+            </ul>
+          </div>}
         </Card>
       </div>
     );

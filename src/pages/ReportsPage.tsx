@@ -20,7 +20,7 @@ import { mapToTabella15 } from '../logic/calculation/tabella15Mapper.ts';
 import { TEXTS_UI } from '../constants.ts';
 import { LoadingSpinner } from '../components/shared/LoadingSpinner.tsx';
 import { useNormativeData } from '../hooks/useNormativeData.ts';
-import { EmptyState } from '../components/shared/EmptyState.tsx';
+import { NavigationScope } from '../domain';
 import { DOCUMENT_KINDS, assertDocumentFinalReady, resolveDocumentKindReadiness } from '../domain/documentKindReadiness';
 import type { DocumentKind, DocumentOutputMode } from '../domain/documentKindReadiness';
 import { resolveChecklist } from '../logic/cabina/resolveChecklist';
@@ -28,7 +28,7 @@ import { resolveChecklist } from '../logic/cabina/resolveChecklist';
 
 export const ReportsPage: React.FC = () => {
   const a11yId = React.useId();
-  const { state, dispatch } = useAppContext();
+  const { state, dispatch, performLocalCalculation, setScopeAndTab } = useAppContext();
   const { data: normativeData } = useNormativeData();
   const { calculationResult, fundData, currentUser, isLoading, complianceChecks } = state;
   const isClosed = fundData.metadata?.snapshotStatus === 'CLOSED';
@@ -301,20 +301,32 @@ export const ReportsPage: React.FC = () => {
   if (isLoading && !calculationResult && !dossier) {
     return <LoadingSpinner text="Attendere il calcolo del fondo..." />;
   }
+  if (!dossier && (!calculationResult || calculationResult.compliance?.art23c2?.status === 'STALE')) {
+    return <Card title="Calcola il Fondo per aprire i documenti">
+      <p className="mb-4 text-sm">
+        Il calcolo usa i dati della pratica aperta. I documenti restano disponibili come bozze finché mancano i riscontri richiesti.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <Button disabled={!normativeData || isLoading} onClick={() => void performLocalCalculation()}>Calcola il Fondo</Button>
+        <Button variant="secondary" onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti')}>
+          Apri Costituzione → Personale
+        </Button>
+      </div>
+      {!normativeData && <p className="mt-3 text-sm">In attesa dei dati normativi necessari al calcolo.</p>}
+      {state.error && <div role="alert" className="mt-3 text-sm text-red-700">
+        <p>{state.error}</p>
+        <ul className="ml-5 list-disc">
+          {Object.entries(state.validationErrors ?? {}).map(([field, error]) => <li key={field}>{error}</li>)}
+        </ul>
+      </div>}
+    </Card>;
+  }
 
   return (
     <div className="space-y-8">
       <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">Generazione Report e Documentazione</h2>
 
       {dossier && <Documents2027Section key={state.hydratedSnapshotKey} dossier={dossier} download={download2027} />}
-      {!calculationResult && !dossier && (
-        <EmptyState
-          title="Nessun report disponibile"
-          message="Per generare i report, esegui prima il calcolo del fondo dalla pagina 'Dati Costituzione Fondo'."
-          actionText="Vai ai Dati"
-          onAction={() => dispatch({ type: 'SET_ACTIVE_TAB', payload: 'wizard2026Preview' })}
-        />
-      )}
 
       {calculationResult && !dossier && (
         <div className="grid grid-cols-1 md:grid-cols-1 gap-6">

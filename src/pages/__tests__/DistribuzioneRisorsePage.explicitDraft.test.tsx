@@ -15,7 +15,7 @@ import normative from '../../../public/normativa.json';
 
 vi.mock('../../services/supabase', () => ({ supabase: { from: () => { throw new Error('Unexpected transport in source unit'); }, rpc: () => { throw new Error('Unexpected RPC in source unit'); }, auth: {} } }));
 const boundary = vi.hoisted(() => ({
-  state: {} as AppState, dispatch: vi.fn(), saveState: vi.fn(),
+  state: {} as AppState, dispatch: vi.fn(), saveState: vi.fn(), performLocalCalculation: vi.fn(),
 }));
 vi.mock('../../contexts/AppContext', async importOriginal => ({
   ...await importOriginal<typeof import('../../contexts/AppContext')>(),
@@ -65,6 +65,13 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('Distribution explicit draft: real page and external boundaries', () => {
+  it('can calculate a new 2026 directly from distribution without saving a draft', () => {
+    boundary.state.calculationResult = undefined;
+    render(<DistribuzioneRisorsePage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Calcola il Fondo' }));
+    expect(boundary.performLocalCalculation).toHaveBeenCalledOnce();
+    expect(boundary.saveState).not.toHaveBeenCalled();
+  });
   it('D1: OPEN authoritative proposal on mount writes nothing and does not start distribution', () => {
     const before = structuredClone(boundary.state);
     render(<DistribuzioneRisorsePage />);

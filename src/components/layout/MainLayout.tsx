@@ -6,7 +6,7 @@ import { AppModule } from '../../application/registry/moduleRegistry';
 import { useAppContext } from '../../contexts/AppContext.tsx';
 import { AreaFondoContextBar } from '../areaFondo/AreaFondoContextBar';
 import { AreaFondoSidebar } from '../areaFondo/AreaFondoSidebar';
-import { Save } from 'lucide-react';
+import { CheckCircle, Save } from 'lucide-react';
 import { isFondo2027Suspended } from '../../application/fondo2027Availability';
 
 interface MainLayoutProps {
@@ -92,10 +92,11 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ modules, children, showS
                 <p className="hidden sm:block text-sm text-subtext-light dark:text-subtext-dark mt-1">{pageDescription}</p>
               </div>
               <div className="flex items-center gap-4">
-                {state.navigationScope !== NavigationScope.NORMATIVA && activeTab !== 'wizard2026Preview' && !isFondo2027Suspended(state.currentYear) && (
+                {isFondoScope && activeTab !== 'wizard2026Preview' && !isFondo2027Suspended(state.currentYear) && (
                   <>
                     {saveMessage && (
-                      <span className={`text-sm font-medium ${saveMessage.type === 'success' ? 'text-green-600' : 'text-red-600'} animate-fade-in`}>
+                      <span role={saveMessage.type === 'success' ? 'status' : 'alert'} className={`flex items-center gap-1.5 rounded px-2 py-1 text-sm font-medium ${saveMessage.type === 'success' ? 'bg-emerald-50 text-emerald-900' : 'bg-red-50 text-red-900'}`}>
+                        {saveMessage.type === 'success' && <CheckCircle size={16} aria-hidden="true" />}
                         {saveMessage.text}
                       </span>
                     )}

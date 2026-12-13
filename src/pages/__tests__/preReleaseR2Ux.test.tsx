@@ -178,12 +178,12 @@ describe('PR R2 Visual & UX Improvements', () => {
     });
   });
 
-  describe('REL-004: Bottom Bar Alignment (md:left-16) and Responsive Padding', () => {
-    it('has md:left-16 and responsive hover clearance padding on FondoAccessorioDipendentePage bottom bar', () => {
+  describe('REL-004: Bottom Bar Alignment (lg:left-16) and Responsive Padding', () => {
+    it('has lg:left-16 and responsive hover clearance padding on FondoAccessorioDipendentePage bottom bar', () => {
       const { container } = render(<FondoAccessorioDipendentePage />);
       const bottomBar = container.querySelector('.fixed.bottom-0');
       expect(bottomBar).not.toBeNull();
-      expect(bottomBar?.className).toContain('md:left-16');
+      expect(bottomBar?.className).toContain('lg:left-16');
       expect(bottomBar?.className).not.toContain('md:left-64');
 
       const inner = bottomBar?.querySelector('div');
@@ -192,11 +192,11 @@ describe('PR R2 Visual & UX Improvements', () => {
       expect(inner?.className).toContain('2xl:pl-0');
     });
 
-    it('has md:left-16 and responsive hover clearance padding on FondoElevateQualificazioniPage bottom bar', () => {
+    it('has lg:left-16 and responsive hover clearance padding on FondoElevateQualificazioniPage bottom bar', () => {
       const { container } = render(<FondoElevateQualificazioniPage />);
       const bottomBar = container.querySelector('.fixed.bottom-0');
       expect(bottomBar).not.toBeNull();
-      expect(bottomBar?.className).toContain('md:left-16');
+      expect(bottomBar?.className).toContain('lg:left-16');
       expect(bottomBar?.className).not.toContain('md:left-64');
 
       const inner = bottomBar?.querySelector('div');
@@ -205,11 +205,11 @@ describe('PR R2 Visual & UX Improvements', () => {
       expect(inner?.className).toContain('2xl:pl-0');
     });
 
-    it('has md:left-16 and responsive hover clearance padding on FondoSegretarioComunalePage bottom bar', () => {
+    it('has lg:left-16 and responsive hover clearance padding on FondoSegretarioComunalePage bottom bar', () => {
       const { container } = render(<FondoSegretarioComunalePage />);
       const bottomBar = container.querySelector('.fixed.bottom-0');
       expect(bottomBar).not.toBeNull();
-      expect(bottomBar?.className).toContain('md:left-16');
+      expect(bottomBar?.className).toContain('lg:left-16');
       expect(bottomBar?.className).not.toContain('md:left-64');
 
       const inner = bottomBar?.querySelector('div');
@@ -218,11 +218,11 @@ describe('PR R2 Visual & UX Improvements', () => {
       expect(inner?.className).toContain('2xl:pl-0');
     });
 
-    it('has md:left-16 and responsive hover clearance padding on FondoDirigenzaPage bottom bar', () => {
+    it('has lg:left-16 and responsive hover clearance padding on FondoDirigenzaPage bottom bar', () => {
       const { container } = render(<FondoDirigenzaPage />);
       const bottomBar = container.querySelector('.fixed.bottom-0');
       expect(bottomBar).not.toBeNull();
-      expect(bottomBar?.className).toContain('md:left-16');
+      expect(bottomBar?.className).toContain('lg:left-16');
       expect(bottomBar?.className).not.toContain('md:left-64');
 
       const inner = bottomBar?.querySelector('div');
