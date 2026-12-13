@@ -67,7 +67,7 @@ export const validateFundData = (fundData: FundData): Record<string, string> => 
             if (data.historicalData.fondoPersonaleNonDirEQ2018_Art23 === undefined) {
                  ctx.addIssue({
                     code: z.ZodIssueCode.custom,
-                    message: "Inserire il Fondo dipendenti 2018 soggetto al limite per calcolare l'adeguamento Art. 33.",
+                    message: "Per il calcolo dell'adeguamento Art. 33 inserire il Fondo dipendenti 2018 soggetto al limite.",
                     path: ["historicalData", "fondoPersonaleNonDirEQ2018_Art23"],
                 });
             }

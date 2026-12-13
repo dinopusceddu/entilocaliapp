@@ -36,6 +36,13 @@ describe('validateFundData — Validazione FundData con Policy Art. 33', () => {
     expect(errors).toEqual({});
   });
 
+  it('accepts a certified 2016 limit in place of its analytical employee component', () => {
+    const data = createValidBaseFundData();
+    delete data.historicalData.fondoSalarioAccessorioPersonaleNonDirEQ2016;
+    data.historicalData.manualPersonalFundLimit2016 = 120000;
+    expect(validateFundData(data)).toEqual({});
+  });
+
   it('APPLY senza fondoPersonaleNonDirEQ2018_Art23 -> errore bloccante su historicalData.fondoPersonaleNonDirEQ2018_Art23', () => {
     const data = createValidBaseFundData();
     delete (data.historicalData as any).fondoPersonaleNonDirEQ2018_Art23;

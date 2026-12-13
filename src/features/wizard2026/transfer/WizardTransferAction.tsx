@@ -43,10 +43,15 @@ function useTransferController(draft: Wizard2026DraftState, onSaveLastTransfer?:
     const previous = JSON.parse(localStorage.getItem(lastTransferKey) || 'null');
     alreadyTransferred ||= !!currentFundData.wizard2026TransferSnapshot && previous?.wizardState && previous.year === globalState.currentYear && businessSignature(previous.wizardState) === signature;
   } catch { /* An unreadable presentation receipt cannot authorize an operation. */ }
+  const missingDirigenza = alreadyTransferred
+    ? preview.items.find(item => item.campoDestinazione === 'annualData.hasDirigenza' && item.status === 'READY')
+    : undefined;
+  const activePreview = missingDirigenza ? { ...preview, items: [missingDirigenza] } : preview;
   const action = projectTransferAction({ validation: transferValidation, entityName: globalState.currentEntity?.name,
     year: globalState.currentYear, draftYear: state.ente.annoRiferimento ?? 2026, hasUser: !!globalState.currentUser?.id,
     closed: currentFundData.metadata?.snapshotStatus === 'CLOSED', contextSwitching: globalState.isYearSwitching,
-    monetaryDraftInvalid: monetaryDraftIssues.length > 0, transferring: isTransferring, alreadyTransferred });
+    monetaryDraftInvalid: monetaryDraftIssues.length > 0, transferring: isTransferring,
+    alreadyTransferred: alreadyTransferred && !missingDirigenza });
 
   const handleConfirmTransfer = async () => {
     if (inFlight.current || !action.enabled) return;
@@ -78,7 +83,20 @@ function useTransferController(draft: Wizard2026DraftState, onSaveLastTransfer?:
 
     try {
       // 2. Calcola il payload aggiornato
-      const updatedFundData = applyWizard2026Transfer(state, currentFundData, globalState.localSources);
+      const transferredFundData = applyWizard2026Transfer(state, currentFundData, globalState.localSources);
+      const updatedFundData = missingDirigenza ? {
+        ...currentFundData,
+        annualData: { ...currentFundData.annualData, hasDirigenza: transferredFundData.annualData.hasDirigenza },
+        wizard2026TransferSnapshot: transferredFundData.wizard2026TransferSnapshot && currentFundData.wizard2026TransferSnapshot
+          ? {
+            ...currentFundData.wizard2026TransferSnapshot,
+            transferPlan: [
+              ...(currentFundData.wizard2026TransferSnapshot.transferPlan ?? []),
+              ...(transferredFundData.wizard2026TransferSnapshot.transferPlan ?? []).filter(entry => entry.destinationPath === 'annualData.hasDirigenza'),
+            ],
+          }
+          : currentFundData.wizard2026TransferSnapshot,
+      } : transferredFundData;
 
       // Validate the transfer before serializing a user-controlled rollback snapshot.
       const snapshot = createWizard2026TransferSnapshot(currentFundData);
@@ -122,7 +140,7 @@ function useTransferController(draft: Wizard2026DraftState, onSaveLastTransfer?:
 
       // Registrazione sorgente wizard2026 per i campi importati con successo (stato READY)
       const localSourcesUpdates: Record<string, 'manual' | 'wizard2026'> = {};
-      preview.items.forEach(item => {
+      activePreview.items.forEach(item => {
         if (item.status === 'READY' && item.campoDestinazione) {
           localSourcesUpdates[item.campoDestinazione] = 'wizard2026';
         }
@@ -151,7 +169,7 @@ function useTransferController(draft: Wizard2026DraftState, onSaveLastTransfer?:
     }
   };
 
-  return { state, currentFundData, preview, transferValidation, action, isTransferModalOpen, isTransferring, transferError,
+  return { state, currentFundData, preview: activePreview, transferValidation, action, isTransferModalOpen, isTransferring, transferError,
     open: () => { if (action.enabled) { setTransferError(null); openContext.current = contextKey; openSignature.current = signature; setIsTransferModalOpen(true); } },
     close: () => { if (!inFlight.current) setIsTransferModalOpen(false); }, confirm: handleConfirmTransfer };
 }
