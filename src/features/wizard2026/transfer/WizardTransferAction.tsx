@@ -83,20 +83,20 @@ function useTransferController(draft: Wizard2026DraftState, onSaveLastTransfer?:
 
     try {
       // 2. Calcola il payload aggiornato
-      const transferredFundData = applyWizard2026Transfer(state, currentFundData, globalState.localSources);
-      const updatedFundData = missingDirigenza ? {
+      const savedTransfer = currentFundData.wizard2026TransferSnapshot;
+      const updatedFundData = missingDirigenza && savedTransfer ? {
         ...currentFundData,
-        annualData: { ...currentFundData.annualData, hasDirigenza: transferredFundData.annualData.hasDirigenza },
-        wizard2026TransferSnapshot: transferredFundData.wizard2026TransferSnapshot && currentFundData.wizard2026TransferSnapshot
-          ? {
-            ...currentFundData.wizard2026TransferSnapshot,
-            transferPlan: [
-              ...(currentFundData.wizard2026TransferSnapshot.transferPlan ?? []),
-              ...(transferredFundData.wizard2026TransferSnapshot.transferPlan ?? []).filter(entry => entry.destinationPath === 'annualData.hasDirigenza'),
-            ],
-          }
-          : currentFundData.wizard2026TransferSnapshot,
-      } : transferredFundData;
+        annualData: { ...currentFundData.annualData, hasDirigenza: state.ente.hasDirigenza },
+        wizard2026TransferSnapshot: {
+          ...savedTransfer,
+          transferPlan: [
+            ...(savedTransfer.transferPlan ?? []),
+            { source: 'ente.hasDirigenza', destinationPath: 'annualData.hasDirigenza',
+              proposedValue: state.ente.hasDirigenza, currentValue: null,
+              status: 'READY', art23Treatment: 'NON_RILEVANTE' },
+          ],
+        },
+      } : applyWizard2026Transfer(state, currentFundData, globalState.localSources);
 
       // Validate the transfer before serializing a user-controlled rollback snapshot.
       const snapshot = createWizard2026TransferSnapshot(currentFundData);
