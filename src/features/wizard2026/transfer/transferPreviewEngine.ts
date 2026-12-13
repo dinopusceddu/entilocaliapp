@@ -164,6 +164,11 @@ export function simulateWizard2026Transfer(
   }
 
   // --- Step 1: Dati Ente (Classificazione Canonica dell'Ente) ---
+  if (currentFundData.annualData?.annoRiferimento === 2026 &&
+      currentFundData.annualData.hasDirigenza === undefined &&
+      draftState.ente.hasDirigenza !== undefined) {
+    cloned.annualData.hasDirigenza = draftState.ente.hasDirigenza;
+  }
   if (draftState.ente.entityType !== undefined) {
     setFieldWithProtection(
       cloned,
@@ -675,6 +680,24 @@ export function buildWizard2026TransferPreview(
     }
     return defaultStatus;
   };
+
+  if (currentFundData.annualData?.annoRiferimento === 2026 &&
+      currentFundData.annualData.hasDirigenza === undefined &&
+      draftState.ente.hasDirigenza !== undefined) {
+    items.push({
+      id: 'annualData_hasDirigenza',
+      categoria: 'CONFIGURAZIONE_ANNUALE',
+      etichetta: 'Ente dotato di personale dirigente',
+      descrizione: 'Risposta registrata nei dati dell’ente.',
+      campoDestinazione: 'annualData.hasDirigenza',
+      valoreAttuale: null,
+      valoreProposto: draftState.ente.hasDirigenza,
+      status: isBlocked ? 'BLOCKED' : 'READY',
+      rilevanzaArt23: 'NON_RILEVANTE',
+      notaArt23: 'Definisce se il quadro dell’ente comprende la Dirigenza.',
+      spiegazioneUtente: 'Completa il dato mancante nella Costituzione del Fondo 2026.',
+    });
+  }
 
   // 1. Straordinario storico 2016
   const valStr2016Attuale = currentFundData.historicalData?.fondoStraordinario2016 ?? 0;

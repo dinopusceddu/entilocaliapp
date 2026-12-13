@@ -41,10 +41,13 @@ export const validateFundData = (fundData: FundData): Record<string, string> => 
                 path: ["annualData", "hasDirigenza"],
             });
         }
-        if (data.historicalData.fondoSalarioAccessorioPersonaleNonDirEQ2016 === undefined) {
+        if (
+            data.historicalData.fondoSalarioAccessorioPersonaleNonDirEQ2016 === undefined &&
+            data.historicalData.manualPersonalFundLimit2016 === undefined
+        ) {
              ctx.addIssue({
                 code: z.ZodIssueCode.custom,
-                message: "Questo campo è obbligatorio per definire il limite storico.",
+                message: "Inserire il limite certificato 2016 o il Fondo dipendenti 2016 per definire il limite storico.",
                 path: ["historicalData", "fondoSalarioAccessorioPersonaleNonDirEQ2016"],
             });
         }
@@ -64,7 +67,7 @@ export const validateFundData = (fundData: FundData): Record<string, string> => 
             if (data.historicalData.fondoPersonaleNonDirEQ2018_Art23 === undefined) {
                  ctx.addIssue({
                     code: z.ZodIssueCode.custom,
-                    message: "Campo obbligatorio per il calcolo dell'adeguamento Art. 33.",
+                    message: "Inserire il Fondo dipendenti 2018 soggetto al limite per calcolare l'adeguamento Art. 33.",
                     path: ["historicalData", "fondoPersonaleNonDirEQ2018_Art23"],
                 });
             }
