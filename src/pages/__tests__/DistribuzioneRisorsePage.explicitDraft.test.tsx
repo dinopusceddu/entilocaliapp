@@ -67,10 +67,13 @@ afterEach(() => { cleanup(); vi.useRealTimers(); });
 describe('Distribution explicit draft: real page and external boundaries', () => {
   it('can calculate a new 2026 directly from distribution without saving a draft', () => {
     boundary.state.calculationResult = undefined;
-    render(<DistribuzioneRisorsePage />);
+    const { rerender } = render(<DistribuzioneRisorsePage />);
     fireEvent.click(screen.getByRole('button', { name: 'Calcola il Fondo' }));
     expect(boundary.performLocalCalculation).toHaveBeenCalledOnce();
     expect(boundary.saveState).not.toHaveBeenCalled();
+    boundary.state.validationErrors = { 'annualData.tipologiaEnte': 'La tipologia di ente è obbligatoria.' };
+    rerender(<DistribuzioneRisorsePage />);
+    expect(screen.getByRole('alert')).toHaveTextContent('La tipologia di ente è obbligatoria.');
   });
   it('D1: OPEN authoritative proposal on mount writes nothing and does not start distribution', () => {
     const before = structuredClone(boundary.state);

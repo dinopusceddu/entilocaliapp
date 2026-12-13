@@ -20,7 +20,7 @@ import { mapToTabella15 } from '../logic/calculation/tabella15Mapper.ts';
 import { TEXTS_UI } from '../constants.ts';
 import { LoadingSpinner } from '../components/shared/LoadingSpinner.tsx';
 import { useNormativeData } from '../hooks/useNormativeData.ts';
-import { NavigationScope } from '../domain';
+import { FundCalculationPrompt } from '../components/FundCalculationPrompt';
 import { DOCUMENT_KINDS, assertDocumentFinalReady, resolveDocumentKindReadiness } from '../domain/documentKindReadiness';
 import type { DocumentKind, DocumentOutputMode } from '../domain/documentKindReadiness';
 import { resolveChecklist } from '../logic/cabina/resolveChecklist';
@@ -28,7 +28,7 @@ import { resolveChecklist } from '../logic/cabina/resolveChecklist';
 
 export const ReportsPage: React.FC = () => {
   const a11yId = React.useId();
-  const { state, dispatch, performLocalCalculation, setScopeAndTab } = useAppContext();
+  const { state, dispatch } = useAppContext();
   const { data: normativeData } = useNormativeData();
   const { calculationResult, fundData, currentUser, isLoading, complianceChecks } = state;
   const isClosed = fundData.metadata?.snapshotStatus === 'CLOSED';
@@ -306,19 +306,7 @@ export const ReportsPage: React.FC = () => {
       <p className="mb-4 text-sm">
         Il calcolo usa i dati della pratica aperta. I documenti restano disponibili come bozze finché mancano i riscontri richiesti.
       </p>
-      <div className="flex flex-wrap gap-3">
-        <Button disabled={!normativeData || isLoading} onClick={() => void performLocalCalculation()}>Calcola il Fondo</Button>
-        <Button variant="secondary" onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti')}>
-          Apri Costituzione → Personale
-        </Button>
-      </div>
-      {!normativeData && <p className="mt-3 text-sm">In attesa dei dati normativi necessari al calcolo.</p>}
-      {state.error && <div role="alert" className="mt-3 text-sm text-red-700">
-        <p>{state.error}</p>
-        <ul className="ml-5 list-disc">
-          {Object.entries(state.validationErrors ?? {}).map(([field, error]) => <li key={field}>{error}</li>)}
-        </ul>
-      </div>}
+      <FundCalculationPrompt normativeReady={!!normativeData} />
     </Card>;
   }
 

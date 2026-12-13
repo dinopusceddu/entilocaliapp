@@ -2,7 +2,7 @@
 import React, { useMemo } from 'react';
 import { useAppContext } from '../contexts/AppContext.tsx';
 import { Card } from '../components/shared/Card.tsx';
-import { DistribuzioneRisorseData, RisorsaVariabileDetail, FondoElevateQualificazioniData, NavigationScope } from '../domain';
+import { DistribuzioneRisorseData, RisorsaVariabileDetail, FondoElevateQualificazioniData } from '../domain';
 import { Button } from '../components/shared/Button.tsx';
 import { Input } from '../components/shared/Input.tsx';
 import { Checkbox } from '../components/shared/Checkbox.tsx';
@@ -10,6 +10,7 @@ import { NormativaPopover } from '../components/shared/NormativaPopover.tsx';
 // FIX: import getDistribuzioneFieldDefinitions and getEqFieldDefinitions functions from the correct helper file
 import { getDistribuzioneFieldDefinitions, getEqFieldDefinitions } from '../logic/fundFieldDefinitions.ts';
 import { useNormativeData } from '../hooks/useNormativeData.ts';
+import { FundCalculationPrompt } from '../components/FundCalculationPrompt';
 import { formatCurrency } from '../utils/formatters.ts';
 import { resolveDistributionFundBudget, resolveDistributionBalances } from '../logic/distribution/resolveDistributionFundBudget';
 import { resolveDistributionDraftProposal, resolveDistributionPersonnel } from '../logic/distribution/resolveDistributionDraftProposal';
@@ -259,7 +260,7 @@ const SimpleFundingItem = <T extends Record<string, any>>({
 );
 
 export const DistribuzioneRisorsePage: React.FC = () => {
-  const { state, dispatch, saveState, performLocalCalculation, setScopeAndTab } = useAppContext();
+  const { state, dispatch, saveState } = useAppContext();
   // FIX: Get normativeData from the useNormativeData hook instead of state.
   const { data: normativeData } = useNormativeData();
   const { fundData, calculationResult } = state;
@@ -509,21 +510,7 @@ export const DistribuzioneRisorsePage: React.FC = () => {
           <p className="text-lg text-[#5f5252] mb-4">
             Per poter distribuire le risorse, è necessario prima eseguire il calcolo generale del fondo.
           </p>
-          <div className="flex flex-wrap gap-3">
-            <Button variant="primary" disabled={!normativeData || state.isLoading} onClick={() => void performLocalCalculation()}>
-              {state.isLoading ? 'Calcolo in corso…' : 'Calcola il Fondo'}
-            </Button>
-            <Button variant="secondary" onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti')}>
-              Apri Costituzione → Personale
-            </Button>
-          </div>
-          {!normativeData && <p className="mt-3 text-sm">In attesa dei dati normativi necessari al calcolo.</p>}
-          {state.error && <div role="alert" className="mt-3 text-sm text-red-700">
-            <p>{state.error}</p>
-            <ul className="ml-5 list-disc">
-              {Object.entries(state.validationErrors ?? {}).map(([field, error]) => <li key={field}>{error}</li>)}
-            </ul>
-          </div>}
+          <FundCalculationPrompt normativeReady={!!normativeData} />
         </Card>
       </div>
     );
