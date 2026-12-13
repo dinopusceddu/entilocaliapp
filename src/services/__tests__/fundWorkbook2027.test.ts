@@ -29,6 +29,7 @@ function setValue(file: ExcelJS.Workbook, sheet: string, key: string, value: Exc
   const row = (tab.getColumn(4).values as ExcelJS.CellValue[]).findIndex(item => item === key);
   expect(row).toBeGreaterThan(1);
   tab.getCell(row, 2).value = value;
+  return tab.getRow(row);
 }
 
 describe('Modello Excel del Fondo 2027', () => {
@@ -53,6 +54,124 @@ describe('Modello Excel del Fondo 2027', () => {
     const file = await workbook();
     expect(file.getWorksheet('Parte stabile 2026')?.getColumn(4).hidden).toBe(true);
     expect(file.getWorksheet('Istruzioni')?.getCell('B2').value).toBe('');
+  });
+
+  it('usa etichette e opzioni italiane in tutto il catalogo e in ogni cella visibile del modello', async () => {
+    const catalog = buildFundWorkbook2027Catalog(norme);
+    const sections = [...catalog.sections, ...catalog.tables];
+    const fields = new Map(sections.flatMap(sheet => sheet.fields.map(field => [field.path, field] as const)));
+    const forbidden = /\b(?:External|Entity classification|Year|Other|Calamita)\b|(?:^|·\s*)(?:va|st|fin|cl|sim|vs|vn|ris|lim|u|p)(?:_|\s)|\b(?:annualData|historicalData|riparto2027|costituzione2027)\b/iu;
+    for (const { name, fields } of sections) {
+      expect(name).not.toMatch(forbidden);
+      for (const field of fields) {
+        expect([field.label, ...Object.values(field.options ?? {})].filter(label => forbidden.test(label)), field.path).toEqual([]);
+      }
+    }
+
+    expect(fields.get('annualData.aperturaFondo2027.conditions')?.label).toContain('Condizioni formulate dall’organo di revisione');
+    for (const field of ['applicable', 'daily', 'days', 'act']) {
+      expect(fields.get('annualData.riparto2027.allowances.conditions.' + field)?.label).toMatch(/^Indennità per condizioni di lavoro · /);
+      expect(fields.get('annualData.riparto2027.allowances.external.' + field)?.label).toMatch(/^Indennità di servizio esterno · /);
+    }
+    expect(fields.get('annualData.entityClassification.entityType')?.label).toBe('Classificazione dell’ente · Natura giuridica dell’ente');
+    expect(fields.get('annualData.risorseStabili2027.cessations.*.year')?.label).toBe('Anno di cessazione');
+    expect(fields.get('annualData.utilizzi2027.residues.*.year')?.label).toBe('Esercizio di provenienza');
+    expect(fields.get('annualData.straordinario2027.specific.*.kind')?.options?.calamita).toBe('Calamità');
+    expect(fields.get('annualData.documentMetadata.opinionOutcome')?.options?.OTHER).toBe('Altro');
+
+    const data = practice();
+    data.annualData.documentMetadata = { opinionOutcome: 'OTHER' };
+    data.annualData.straordinario2027 = { specific: [{ id: 'evento', kind: 'calamita', amount: 10 }] };
+    const file = await workbook(data);
+    for (const sheet of file.worksheets) {
+      sheet.eachRow(row => {
+        if (row.hidden) return;
+        row.eachCell((cell, column) => {
+          if (sheet.getColumn(column).hidden || typeof cell.value !== 'string') return;
+          expect(cell.value, `${sheet.name} ${cell.address}`).not.toMatch(forbidden);
+          if (sheet.name === 'Oneri fissi e riparto') expect(cell.value).not.toContain('Condizioni formulate dall’organo di revisione');
+        });
+      });
+    }
+    const eq = file.getWorksheet('Elevate qualificazioni')!;
+    const eqRows = [
+      ['va_art18c5_CCNL2026_maggiorazioneSediLavoro', 'gravosità delle sedi di lavoro', 'Art. 18, comma 5'],
+      ['va_art16c5_CCNL2026_maggiorazioneInterim', 'retribuzione di risultato per incarichi ad interim', 'Art. 16, comma 5'],
+      ['va_dl25_2025_armonizzazione', 'Armonizzazione del trattamento accessorio', 'Art. 14, comma 1-bis'],
+    ];
+    for (const [key, label, reference] of eqRows) {
+      const row = (eq.getColumn(4).values as ExcelJS.CellValue[]).indexOf('fondoElevateQualificazioniData.' + key);
+      expect(eq.getCell(row, 1).value).toContain(label);
+      expect(eq.getCell(row, 5).value).toContain(reference);
+    }
+  });
+
+  it('applica formato e validazione monetaria ai percorsi letterali e alle espansioni di un carattere jolly', async () => {
+    const catalog = buildFundWorkbook2027Catalog(norme);
+    const file = await workbook();
+    const stable = 'annualData.risorseStabili2027.rows.';
+    const split = 'annualData.costituzione2027.split2021.';
+    const fixed = 'annualData.utilizzi2027.fixed.';
+    const legacy = 'annualData.costituzione2027.existing.LEGACY_FAD_RESOURCE:vs_art79c2c_risorseScelteOrganizzative.';
+    type Entry = [sheet: string, key: string, value: string | number, expected: number];
+    const entries: Entry[] = [
+      ...'abcdefg'.split('').flatMap<Entry>(letter => [
+        ['Incrementi stabili 2027', stable + letter + '.amount', '1.234,56', 1234.56],
+        ['Incrementi stabili 2027', stable + letter + '.included', 0, 0],
+      ]),
+      ['Risorse variabili e atto', split + 'salary', '123.456,78', 123456.78],
+      ['Risorse variabili e atto', split + 'staffBase', 0, 0],
+      ['Risorse variabili e atto', split + 'eqBase', '27,50', 27.5],
+      ['Oneri fissi e riparto', 'annualData.riparto2027.allowances.conditions.daily', '2,75', 2.75],
+      ['Oneri fissi e riparto', fixed + 'allowance.budget', '48,30', 48.3],
+      ['Riscontri voci pregresse', legacy + 'managementPayroll', '600,25', 600.25],
+    ];
+    for (const [sheetName, key, value] of entries) {
+      expect(catalog.sections.find(sheet => sheet.name === sheetName)?.fields.find(field => field.path === key)?.kind).toBe('money');
+      const row = setValue(file, sheetName, key, value);
+      expect(row.getCell(3).value).toBe('Euro');
+      expect(row.getCell(2).numFmt).toContain('#,##0.00');
+    }
+    const cohort = file.getWorksheet('Gruppi indennità di comparto')!;
+    const monthlyColumn = (cohort.getRow(2).values as ExcelJS.CellValue[]).indexOf(fixed + 'allowance.cohorts.*.fundMonthly');
+    expect(cohort.getCell(3, monthlyColumn).value).toBe('Euro');
+    expect(cohort.getCell(4, monthlyColumn).numFmt).toContain('#,##0.00');
+    const imported = await readFundWorkbook2027(await file.xlsx.writeBuffer(), practice(), norme, entity);
+    const exported = await workbook(imported.data);
+    for (const [sheetName, key, , expected] of entries) {
+      const tab = exported.getWorksheet(sheetName)!;
+      const row = (tab.getColumn(4).values as ExcelJS.CellValue[]).indexOf(key);
+      expect(tab.getCell(row, 2).value).toBe(expected);
+    }
+    setValue(file, 'Incrementi stabili 2027', stable + 'a.amount', '2,999');
+    setValue(file, 'Risorse variabili e atto', split + 'eqBase', '-0,01');
+    await expect(readFundWorkbook2027(await file.xlsx.writeBuffer(), practice(), norme, entity))
+      .rejects.toThrow(/Incrementi stabili 2027[\s\S]*decimali[\s\S]*Risorse variabili e atto[\s\S]*negativo/);
+  });
+
+  it('mantiene firma, esercizio, ente e compatibilità dei file precedenti con o senza indice', async () => {
+    const data = practice();
+    data.annualData.documentMetadata = { opinionOutcome: 'OTHER' };
+    const file = await workbook(data);
+    const guide = file.getWorksheet('Istruzioni')!;
+    expect(guide.getCell('B2').value).toBe(entity);
+    expect(guide.getCell('B3').value).toBe(2027);
+    expect(guide.getCell('C1').value).toBe('FONDO-RISORSE-DECENTRATE-2027/1');
+    expect(guide.getColumn(3).hidden).toBe(true);
+    const index = (guide.getColumn(1).values as ExcelJS.CellValue[]).slice(12).filter(Boolean).map(String);
+    expect(index).toEqual(expect.arrayContaining([
+      'Percorso essenziale 2027', 'Quadro dell’ente e componenti separate', 'Dettagli tabellari e voci avanzate',
+    ]));
+    const listed = index.filter(row => row.includes(' · ') || file.getWorksheet(row)).flatMap(row => row.split(' · '));
+    expect(listed.sort()).toEqual(file.worksheets.slice(1).map(sheet => sheet.name).sort());
+
+    const withIndex = await readFundWorkbook2027(await file.xlsx.writeBuffer(), practice(), norme, entity);
+    guide.spliceRows(12, guide.rowCount - 11);
+    setValue(file, 'Estremi e attestazioni', 'annualData.documentMetadata.opinionOutcome', 'Other');
+    const old = await readFundWorkbook2027(await file.xlsx.writeBuffer(), practice(), norme, entity);
+    expect(old.data).toEqual(withIndex.data);
+    guide.getCell('C1').value = 'firma errata';
+    await expect(readFundWorkbook2027(await file.xlsx.writeBuffer(), practice(), norme, entity)).rejects.toThrow('tracciato Excel del Fondo 2027');
   });
 
   it('fa un ciclo completo senza modificare dati o esiti, ed esporta gli importi come numeri Excel', async () => {

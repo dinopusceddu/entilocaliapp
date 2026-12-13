@@ -5,24 +5,25 @@ import { current2027Labels } from '../domain/current2027';
 import { variableTitles } from '../domain/constitution2027';
 import { historical2016Components } from '../domain/historical2016';
 import { monetaryPolicies } from '../domain/monetaryPolicies';
+import { defaultMonetaryPolicy, type MonetaryPolicy } from '../domain/monetaryBoundary';
 import { stable2027Catalog, stableLetters } from '../domain/stable2027';
 import { allowanceTable, fixedUses } from '../domain/uses2027';
 import { getDistribuzioneFieldDefinitions, getEqFieldDefinitions, getFadFieldDefinitions } from '../logic/fundFieldDefinitions';
 import {
   AnnualDataSchema, DistribuzioneRisorseDataSchema, FondoDataBaseSchema,
   FondoDirigenzaDataSchema, FondoElevateQualificazioniDataSchema, FondoSegretarioComunaleDataSchema,
-  HistoricalDataSchema, PersonaleServizioDettaglioSchema,
+  HistoricalDataSchema, MonetarySchema, PersonaleServizioDettaglioSchema,
 } from '../schemas/fundDataSchemas';
-import { workbookLabels, workbookOptions } from './fundWorkbook2027Labels';
+import { workbookLabels, workbookOptions, workbookReferences } from './fundWorkbook2027Labels';
 
 export type WorkbookField = {
   path: string;
   label: string;
   schema: z.ZodType;
-  kind: 'text' | 'number' | 'money' | 'boolean' | 'choice';
   options?: Record<string, string>;
   reference?: string;
-};
+} & ({ kind: 'money'; monetaryPolicy: Pick<MonetaryPolicy, 'scale' | 'sign'> }
+  | { kind: 'text' | 'number' | 'boolean' | 'choice' });
 export type WorkbookSection = { name: string; fields: WorkbookField[] };
 export type WorkbookTable = WorkbookSection & { path: string; hasId: boolean };
 export type WorkbookCatalog = { sections: WorkbookSection[]; tables: WorkbookTable[] };
@@ -82,16 +83,23 @@ function unwrap(schema: z.ZodType): z.ZodType {
     : schema;
 }
 
+const fundPolicies = monetaryPolicies.filter(policy => policy.root === 'fund');
+const exactPolicies = new Map(fundPolicies.map(policy => [policy.path, policy]));
+const wildcardPolicies = fundPolicies.filter(policy => policy.path.includes('*'))
+  .map(policy => ({ policy, parts: policy.path.split('.') }));
+
+function findWorkbookMonetaryPolicy(path: string, parts: string[], schema: z.ZodType) {
+  return exactPolicies.get(path) ?? wildcardPolicies.find(entry => entry.parts.length === parts.length
+    && entry.parts.every((part, index) => part === '*' || part === parts[index]))?.policy
+    ?? (schema === MonetarySchema ? defaultMonetaryPolicy : undefined);
+}
+
 export function buildFundWorkbook2027Catalog(normativeData: NormativeData): WorkbookCatalog {
   const fad = getFadFieldDefinitions(normativeData);
   const references = {
     ...recordLabels,
     'annualData.costituzione2027.existing': Object.fromEntries(fad.filter(row => row.section === 'vs_soggette' || row.section === 'vn_non_soggette')
       .map(row => [`LEGACY_FAD_RESOURCE:${row.key}`, row.description])),
-    'annualData.riparto2027.allowances': {
-      conditions: allocationInstitutes.conditions.title,
-      external: allocationInstitutes.external.title,
-    },
   };
   const definitions = new Map<string, string>([
     ...fad.map(row => [`fondoAccessorioDipendenteData.${row.key}`, row.description] as const),
@@ -135,7 +143,7 @@ export function buildFundWorkbook2027Catalog(normativeData: NormativeData): Work
       return [];
     }
     if (node instanceof z.ZodUnknown || node instanceof z.ZodAny || node instanceof z.ZodLiteral) return [];
-    const policy = monetaryPolicies.find(policy => policy.root === 'fund' && policy.path === path);
+    const policy = findWorkbookMonetaryPolicy(path, parts, schema);
     if (policy?.sign === 'DERIVED_ONLY') return [];
     const options = node instanceof z.ZodEnum
       ? Object.fromEntries(node.options.map(option => {
@@ -147,10 +155,13 @@ export function buildFundWorkbook2027Catalog(normativeData: NormativeData): Work
           ? variableTitles[value as keyof typeof variableTitles] : undefined;
         return [value, label ?? area ?? resource ?? workbookOptions[value] ?? workbookCaption(value)];
       })) : undefined;
-    const kind = options ? 'choice' : node instanceof z.ZodBoolean ? 'boolean' : node instanceof z.ZodString ? 'text'
-      : policy ? 'money' : node instanceof z.ZodNumber || node instanceof z.ZodPipe ? 'number' : 'text';
     const parent = parents[parents.length - 1];
-    return [{ path, schema, kind, options, reference: legalReferences.get(path), label: parent ? `${parent} · ${caption}` : caption }];
+    const field = { path, schema, options, reference: legalReferences.get(path) ?? workbookReferences[path],
+      label: parent ? `${parent} · ${caption}` : caption };
+    if (policy) return [{ ...field, kind: 'money', monetaryPolicy: policy }];
+    const kind = options ? 'choice' : node instanceof z.ZodBoolean ? 'boolean'
+      : node instanceof z.ZodNumber || node instanceof z.ZodPipe ? 'number' : 'text';
+    return [{ ...field, kind }];
   }
 
   const sections: WorkbookSection[] = [];

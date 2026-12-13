@@ -1,7 +1,6 @@
 import ExcelJS, { type Cell, type CellValue, type Worksheet } from 'exceljs';
 import type { FundData, NormativeData } from '../domain';
 import { monetaryLocaleDecimal, parseMonetaryValue } from '../domain/monetaryBoundary';
-import { monetaryPolicies } from '../domain/monetaryPolicies';
 import { FundDataSchema } from '../schemas/fundDataSchemas';
 import { buildFundWorkbook2027Catalog, type WorkbookField } from './fundWorkbook2027Catalog';
 
@@ -16,6 +15,15 @@ const allocationSourceLabels: Record<string, string> = {
   priority: 'Stabile prioritaria · art. 37, comma 3, lett. a)',
 };
 const sourcePath = 'annualData.riparto2027.rows.*.source';
+const legacyChoiceLabels: Record<string, string> = { OTHER: 'other' };
+const essentialSheets = [
+  'Dati generali e vincoli', 'Parte stabile 2026', 'Limite storico 2016 e 2018',
+  'Incrementi stabili 2027', 'Risorse variabili e atto', 'Dettaglio risorse variabili',
+  'Dettaglio decurtazioni', 'Estremi e attestazioni',
+];
+const entitySheets = [
+  'Quadro trattamento accessorio', 'Elevate qualificazioni', 'Dirigenza', 'Segretario', 'Straordinario',
+];
 type DataObject = Record<string, unknown>;
 
 export type WorkbookChange = { sheet: string; label: string; before: string; after: string };
@@ -92,6 +100,24 @@ export async function makeFundWorkbook2027(data: FundData | undefined, normative
   guide.getColumn(1).alignment = { wrapText: true };
   for (let row = 4; row <= guide.rowCount; row++) guide.getRow(row).height = 30;
 
+  const startingSheets = new Set([...essentialSheets, ...entitySheets]);
+  const advancedSheets = [...sections, ...tables].map(({ name }) => name).filter(name => !startingSheets.has(name));
+  guide.addRow([]);
+  for (const [title, names] of [
+    ['Percorso essenziale 2027', essentialSheets],
+    ['Quadro dell’ente e componenti separate', entitySheets],
+    ['Dettagli tabellari e voci avanzate', advancedSheets],
+  ] as const) {
+    const heading = guide.addRow([title]);
+    heading.height = 24;
+    heading.getCell(1).font = { bold: true, color: { argb: 'FF205344' } };
+    heading.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F8F5' } };
+    for (let offset = 0; offset < names.length; offset += 3) {
+      const row = guide.addRow([names.slice(offset, offset + 3).join(' · ')]);
+      row.height = 30;
+    }
+  }
+
   for (const section of sections) {
     const sheet = book.addWorksheet(section.name);
     sheet.columns = [{ width: 79 }, { width: 34 }, { width: 52 }, { width: 20, hidden: true }, { width: 39 }];
@@ -164,13 +190,12 @@ function decode(value: CellValue, field: WorkbookField): unknown {
     case 'choice': {
       const text = String(value).trim().toLocaleLowerCase('it-IT');
       raw = Object.entries(field.options ?? {}).find(([code, label]) =>
-        code.toLocaleLowerCase('it-IT') === text || label.toLocaleLowerCase('it-IT') === text)?.[0];
+        code.toLocaleLowerCase('it-IT') === text || label.toLocaleLowerCase('it-IT') === text || legacyChoiceLabels[code] === text)?.[0];
       if (raw === undefined) throw new Error('Scegliere uno dei valori ammessi indicati nel foglio.');
       break;
     }
     case 'money': {
-      const policy = monetaryPolicies.find(policy => policy.root === 'fund' && policy.path === field.path)!;
-      const parsed = parseMonetaryValue(monetaryLocaleDecimal(value), policy, field.path);
+      const parsed = parseMonetaryValue(monetaryLocaleDecimal(value), field.monetaryPolicy, field.path);
       if (parsed.status === 'INVALID') throw new Error(parsed.issue.message);
       raw = parsed.value;
       break;
