@@ -12,6 +12,7 @@ import { Art33Instruction2027 } from '../components/Art33Instruction2027';
 import { Art23Verification2027 } from '../components/Art23Verification2027';
 import { Constitution2027Sections } from '../components/Constitution2027Sections';
 import { Stable2027Section } from '../components/Stable2027Section';
+import { FundWorkbook2027Panel } from '../components/FundWorkbook2027Panel';
 import { overtimeFadKeys } from '../domain/overtime2027';
 import { focusArt23Source } from '../components/art23Navigation';
 import { loadAnnualSnapshot } from '../application/snapshots/snapshotWorkflow';
@@ -452,6 +453,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
   return (
     <div className="space-y-8 pb-20">
       <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">Fondo accessorio personale dipendente</h2>
+      {year === 2027 && <FundWorkbook2027Panel />}
       {year === 2027 && entityId && userId && state.hydratedSnapshotKey === entityId + ':2027' && !state.isYearSwitching && (
         <section id="apertura-stabile-2026" className="scroll-mt-36" tabIndex={-1}>
         <FundOpening2027Card key={userId + ':' + entityId} disabled={state.fundData.metadata?.snapshotStatus !== 'OPEN'}

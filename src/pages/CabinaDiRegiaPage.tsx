@@ -39,6 +39,7 @@ import {
 } from '../application/registry/moduleRegistry';
 import { resolveAllocation2027 } from '../logic/distribution/allocation2027';
 import { formatCurrency } from '../utils/formatters';
+import { FundWorkbook2027Panel } from '../components/FundWorkbook2027Panel';
 
 type StatusPresentation = {
   label: string;
@@ -539,6 +540,8 @@ export const CabinaDiRegiaPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {currentYear === 2027 && <FundWorkbook2027Panel />}
 
       {available2027 && <section data-testid="cabina-uses-2027" className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900">
         <h2 className="font-semibold">Disponibilità del Fondo del comparto</h2>
