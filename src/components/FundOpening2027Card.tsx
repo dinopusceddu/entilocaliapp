@@ -27,7 +27,7 @@ export function FundOpening2027Card({ draft, disabled, onChange, readPrevious, c
   function edit(patch: Partial<FundOpening2027>) {
     const next = { ...draft, ...patch };
     const separateEvidence = Object.keys(patch).every(key => ['fundTotal', 'fundNotes', 'limitAmount', 'limitNotes', 'compartment60',
-      'determination', 'schedule', 'previousAct', 'review'].includes(key));
+      'determination', 'schedule', 'previousAct', 'review', 'missingEvidence'].includes(key));
     onChange({ ...next, confirmed: separateEvidence && !openingRequirements(next).length ? draft.confirmed : false });
   }
   async function recover() {
@@ -108,21 +108,33 @@ export function FundOpening2027Card({ draft, disabled, onChange, readPrevious, c
             <option value="unfavorable">Sfavorevole</option><option value="other">Altro esito da verificare</option>
           </select></label>
           {textField('conditions', 'Condizioni del revisore e riscontri ottenuti')}
-          {textField('missingEvidence', 'Atti ancora necessari per la parte stabile')}
         </div>
         <label className="flex items-start gap-2"><input type="checkbox" checked={draft.actsVerified === true}
           onChange={event => edit({ actsVerified: event.target.checked })} />
           Ho verificato la stabile sugli atti 2026 e sul verbale del revisore</label>
-        {reference('determination', 'Determina o atto di costituzione vigente')}
-        {reference('schedule', 'Prospetto della stabile · pagina e riga')}
-        {reference('review', 'Verbale del revisore')}
-        {reference('previousAct', 'Eventuale atto precedente sostituito')}
         {draft.area === 'management' && <p role="alert">Questo verbale riguarda il personale dirigente. Per completare il riscontro, acquisisci il parere sul Fondo del personale non dirigente. Puoi proseguire in bozza.</p>}
         {draft.stableAmount != null && <p>Per correggere la base già riportata, usa «Rettifica documentata della stabile riportata» nel raccordo 2026–2027.</p>}
         <CompartmentOpening2027Section draft={draft} onChange={edit} />
+        {draft.missingEvidence?.trim() && <p className="text-sm text-amber-900">Promemoria per la firma · {draft.missingEvidence}</p>}
+        <details className="space-y-2 rounded border p-3">
+          <summary className="cursor-pointer font-semibold">Estremi atti 2026 (facoltativi in bozza)</summary>
+          {reference('determination', 'Determina o atto di costituzione vigente')}
+          {reference('schedule', 'Prospetto della stabile · pagina e riga')}
+          {reference('review', 'Verbale del revisore')}
+          {reference('previousAct', 'Eventuale atto precedente sostituito')}
+          <DocumentReference2027 label="Atto 2026 · allegato, pagina e riga" value={draft.compartment60?.actSource}
+            onChange={value => edit({ compartment60: { originalBase: draft.stableAmount, ...draft.compartment60, actSource: value } })} />
+          <DocumentReference2027 label="Fonte della quadratura della stabile 2026" value={draft.compartment60?.stockSource}
+            onChange={value => edit({ compartment60: { originalBase: draft.stableAmount, ...draft.compartment60, stockSource: value } })} />
+          <DocumentReference2027 label="Fonte del prospetto del personale" value={draft.compartment60?.rosterSource}
+            onChange={value => edit({ compartment60: { originalBase: draft.stableAmount, ...draft.compartment60, rosterSource: value } })} />
+          {textField('missingEvidence', 'Atti ancora necessari per la parte stabile')}
+          {textField('fundNotes', 'Rilievi su costituzione e parte variabile')}
+          {textField('limitNotes', 'Rilievi sul prospetto del limite')}
+        </details>
         <details><summary>Altri dati dei prospetti 2026</summary><div className="grid gap-3 mt-2 md:grid-cols-2">
-          {money('fundTotal', 'Totale del Fondo costituito (€)')}{textField('fundNotes', 'Rilievi su costituzione e parte variabile')}
-          {money('limitAmount', 'Trattamento accessorio soggetto a verifica (€)')}{textField('limitNotes', 'Rilievi sul prospetto del limite')}
+          {money('fundTotal', 'Totale del Fondo costituito (€)')}
+          {money('limitAmount', 'Trattamento accessorio soggetto a verifica (€)')}
         </div></details>
         {missing.length > 0 && <div className="space-y-2">
           <p className="font-semibold">Riscontri da completare per confermare la parte stabile</p>

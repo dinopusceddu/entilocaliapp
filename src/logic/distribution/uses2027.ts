@@ -91,7 +91,7 @@ export function resolveUses2027(annual: AnnualData, distribution: DistribuzioneR
   const allowance = uses.allowance?.mode === 'personnel' ? personnelAllowance : calculateAllowance2027(uses.allowance?.cohorts);
   const entity = annual.entityClassification?.entityType ?? mapLegacyTipologiaEnteToArt33EntityType(annual.tipologiaEnte);
   const riparto = annual.risorseStabili2027;
-  const municipalNonRecipient = riparto?.ripartoStatus === 'nonRecipient' && !!riparto.ripartoSource?.trim();
+  const municipalNonRecipient = riparto?.ripartoStatus === 'nonRecipient';
   const needed = entity === 'COMUNE' && !municipalNonRecipient;
   const scoped = needed ? 'ART37_B' : 'ART37_C';
   const source = canonical?.entries.find(row => row.id === scoped && row.status === 'VALID');
@@ -99,7 +99,7 @@ export function resolveUses2027(annual: AnnualData, distribution: DistribuzioneR
     && (row.provenance as { target?: string } | undefined)?.target === target).map(row => row.amount) ?? []));
   const priorityAvailable = source?.amount == null ? undefined : Math.max(0, sum(source.amount, -currentReductions(scoped)));
   const allowanceApplies = uses.allowance?.mode !== 'notApplicable' && allowance.increment > 0;
-  const incrementEstimated = allowanceApplies && (!entity || (needed && !review.decree?.trim()) || priorityAvailable == null);
+  const incrementEstimated = allowanceApplies && (!entity || priorityAvailable == null);
   const priorityUsed = allowanceApplies && priorityAvailable != null ? Math.min(allowance.increment, priorityAvailable) : undefined;
   const rows = fixedKeys.map(kind => {
     const e = uses[kind] ?? {};
@@ -115,14 +115,14 @@ export function resolveUses2027(annual: AnnualData, distribution: DistribuzioneR
     const chosen = e.mode === 'notApplicable' ? 0 : e.mode === 'aggregate' ? aggregate : e.mode === 'document' ? comparableDocument
       : e.mode === 'personnel' && !personnelIssues.length ? personnelAmount : undefined;
     const ignoredSchool = kind === 'school' && !uses.school && !(document ?? 0);
-    const released = e.releaseAmount != null && e.releaseAmount > 0 && e.releaseSource?.trim() && e.releaseCause && e.releaseMode
+    const released = e.releaseAmount != null && e.releaseAmount > 0 && e.releaseCause && e.releaseMode
       && !(e.mode === 'personnel' && e.releaseMode === 'before')
       && (e.releaseMode !== 'before' || (chosen != null && e.releaseAmount <= chosen)) ? e.releaseAmount : 0;
     const effective = ignoredSchool ? 0 : chosen == null ? undefined
       : sum(chosen, e.releaseMode === 'before' && e.mode !== 'personnel' ? -released : 0);
     const issues = ignoredSchool ? [] : [
-      (!e.mode || !e.source?.trim() || (e.mode !== 'notApplicable' && !e.period?.includes('2027')) || e.imported)
-        && 'Acquisisci il prospetto del servizio personale 2027, con fonte e periodo, o il riscontro di inapplicabilità.',
+      (!e.mode || (e.mode !== 'notApplicable' && !e.period?.includes('2027')) || e.imported)
+        && 'Acquisisci il prospetto del servizio personale 2027, con il periodo di competenza, o il riscontro di inapplicabilità.',
       e.mode && chosen == null && e.mode !== 'personnel' && 'Completa il totale documentato o i dati aggregati selezionati.',
       ...(e.mode === 'personnel' ? personnelIssues : []),
       e.mode === 'personnel' && personnelAmount == null && !personnelIssues.length && 'Seleziona una fonte valida per questo onere.',
@@ -132,9 +132,7 @@ export function resolveUses2027(annual: AnnualData, distribution: DistribuzioneR
         && 'Indica se il totale documentato comprende già l’incremento di luglio.',
       e.mode && e.mode !== 'notApplicable' && e.mode !== 'personnel' && kind === 'allowance' && !allowance.complete
         && 'Acquisisci le unità, le percentuali e i periodi di spettanza dei due semestri.',
-      kind === 'allowance' && incrementEstimated && (needed && !review.decree?.trim()
-        ? 'L’incremento da luglio è stimato. Acquisisci gli estremi del decreto di riparto ex art. 43.'
-        : 'Verifica la tipologia dell’ente e completa il finanziamento prioritario nelle risorse stabili.'),
+        kind === 'allowance' && incrementEstimated && 'Verifica la tipologia dell’ente e completa il finanziamento prioritario nelle risorse stabili.',
       e.releaseAmount != null && e.releaseAmount > 0 && !released && !(e.mode === 'personnel' && e.releaseMode === 'before')
         && 'Acquisisci il prospetto delle cessazioni o dei passaggi d’area 2026 e indica se l’onere li recepisce già.',
       e.mode === 'notApplicable' && ((document ?? 0) > 0 || released > 0)
@@ -147,13 +145,13 @@ export function resolveUses2027(annual: AnnualData, distribution: DistribuzioneR
   const released = sum(...rows.map(row => row.released));
   const rowsWithResidues = review.residues ?? [];
   const residueIdentity = (row: typeof rowsWithResidues[number]) =>
-    row.year + '|' + row.reference?.trim().toLowerCase();
+    row.reference?.trim() ? row.year + '|' + row.reference.trim().toLowerCase() : row.id;
   const residues = rowsWithResidues.map(row => {
     const duplicate = rowsWithResidues.filter(other => residueIdentity(other) === residueIdentity(row)).length > 1;
     const issue = duplicate ? 'Riconcilia il residuo già registrato con lo stesso esercizio e riferimento contabile.'
-      : row.year == null || row.year < 1900 || row.year >= 2027 || row.amount == null || !row.act?.trim()
-        || !row.reference?.trim() || !row.origin
-        ? 'Acquisisci esercizio, fonte stabile o variabile, riscontro contabile e quota ancora utilizzabile.' : '';
+      : row.year == null || row.year < 1900 || row.year >= 2027 || row.amount == null
+        || !row.origin
+        ? 'Acquisisci esercizio, fonte stabile o variabile e quota ancora utilizzabile.' : '';
     return { ...row, issue };
   });
   const usable = residues.filter(row => !row.issue);
@@ -178,7 +176,6 @@ export function resolveUses2027(annual: AnnualData, distribution: DistribuzioneR
   const stale = result?.compliance?.art23c2?.status === 'STALE';
   const constituted = !stale && isDocumentedConstitution(annual, canonical);
   const issues: { title: string; message: string; source: string }[] = rows.flatMap(row => row.issues.map(message => ({ title: row.title, message, source: 'fixed-' + row.kind })));
-  if (!review.residuesReview?.trim()) issues.push({ title: 'Residui', message: 'Acquisisci l’attestazione contabile sulle somme riutilizzabili, anche se assenti.', source: 'uses-residues-2027' });
   for (const row of residues.filter(row => row.issue)) issues.push({ title: 'Residuo ' + (row.year ?? ''), message: row.issue, source: 'uses-residue-' + row.id });
   if (!constituted) issues.push({ title: 'Costituzione', message: stale
     ? 'Attendi il ricalcolo dopo la modifica del prospetto.'

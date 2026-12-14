@@ -51,13 +51,13 @@ export function reconcileCompartmentOpening(opening: FundOpening2027) {
     return [];
   });
   const result = calculateConglobamentoArt60({ annoRiferimento: 2026, personaleInteroArea: whole, partTimeNativi: native });
-  const analytic = evidence?.rosterComplete && evidence.rosterSource?.trim() && !rowIssues.length
+  const analytic = evidence?.rosterComplete && !rowIssues.length
     ? FinancialMath.roundTo2DP(result.riduzioneTotale ?? 0) : undefined;
-  const act = evidence?.actSource?.trim() ? evidence.actAmount : undefined;
+  const act = evidence?.actAmount;
   const included = evidence?.included;
   const difference = analytic != null && act != null ? FinancialMath.subtractExact(analytic, act) : undefined;
-  const gross = evidence?.stockSource?.trim() ? evidence.gross : undefined;
-  const deductions = evidence?.stockSource?.trim() ? evidence.deductions : undefined;
+  const gross = evidence?.gross;
+  const deductions = evidence?.deductions;
   const reconstructed = gross != null && deductions != null ? FinancialMath.subtractExact(gross, deductions) : undefined;
   const beforeScorporo = reconstructed != null && included != null && deductions! >= included ? FinancialMath.addExact(reconstructed, included) : undefined;
   const netDifference = reconstructed != null && opening.stableAmount != null
@@ -68,7 +68,7 @@ export function reconcileCompartmentOpening(opening: FundOpening2027) {
   if (netDifference || (deductions != null && included != null && deductions < included))
     blocking.push('Verifica la quadratura del lordo, delle altre decurtazioni e della stabile risultante nell’allegato 2026.');
   const corrections = evidence?.corrections ?? [];
-  if (corrections.some((row, i) => !row.act.trim() || !row.reason.trim()
+  if (corrections.some((row, i) => !row.reason.trim()
     || row.from !== (i === 0 ? evidence?.originalBase : corrections[i - 1].to))
     || (corrections.length > 0 && corrections[corrections.length - 1].to !== opening.stableAmount))
     blocking.push('Riconcilia le rettifiche della base con gli atti e gli importi registrati.');

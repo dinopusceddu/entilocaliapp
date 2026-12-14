@@ -42,7 +42,7 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
     <summary className="cursor-pointer text-lg font-semibold">Quadro storico 2016</summary>
     <fieldset disabled={disabled} className="mt-4 space-y-4">
       <legend className="sr-only">Dati storici del trattamento accessorio</legend>
-      <p>Indica l’ambito del totale e le fonti. Per una somma già compresa, specifica nella motivazione la voce in cui è conteggiata.</p>
+      <p>Indica l’ambito del totale. Le fonti sono facoltative. Per una somma già compresa, specifica nella motivazione la voce in cui è conteggiata.</p>
       <div className="grid gap-3 md:grid-cols-2">
         {money('Importo documentato 2016 (€)', documented, 'historicalData.manualPersonalFundLimit2016',
           value => update({ manualPersonalFundLimit2016: value, quadroStorico2016: evidence }))}
@@ -51,7 +51,6 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
           <option value="">Da acquisire</option><option value="entity">Trattamento accessorio complessivo dell’ente</option>
           <option value="partial">Perimetro parziale</option>
         </select></label>
-        <DocumentReference2027 label="Fonte del totale 2016" value={evidence.source} onChange={source => edit({ source })} />
         {note('Perimetro documentato 2016', evidence.perimeter, perimeter => edit({ perimeter }))}
       </div>
       <h3 className="font-semibold">Componenti 2016</h3>
@@ -73,11 +72,18 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
               <option value="">Da acquisire</option>
               {Object.entries(treatments).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select></label>
-            <DocumentReference2027 label={"Fonte · " + label} value={row.source} onChange={source => change({ source })} />
             {note('Motivazione · ' + label, row.reason, reason => change({ reason }))}
           </div>
         </details>;
       })}
+      <details className="space-y-2"><summary className="cursor-pointer">Fonti del quadro 2016 (facoltative)</summary>
+        <DocumentReference2027 label="Fonte del totale 2016" value={evidence.source} onChange={source => edit({ source })} />
+        {historical2016Components.map(([key, , label]) =>
+          <DocumentReference2027 key={key} label={'Fonte · ' + label} value={evidence.components?.[key]?.source}
+            onChange={source => edit({ components: { ...evidence.components, [key]: { ...evidence.components?.[key], source } } })} />)}
+        {note('Documenti e dati 2016 da acquisire', evidence.missingEvidence, missingEvidence => edit({ missingEvidence }))}
+        {note('Fonti e rilievi sul tetto adeguato', evidence.adjustedNotes, adjustedNotes => edit({ adjustedNotes }))}
+      </details>
       <dl className="grid gap-2 rounded bg-slate-50 p-3 md:grid-cols-3">
         <div><dt>Importo documentato</dt><dd>{documented == null ? 'Da acquisire' : formatCurrency(documented)}</dd></div>
         <div><dt>{partial ? 'Dettaglio disponibile (parziale)' : 'Dettaglio ricostruito'}</dt><dd>{hasDetail ? formatCurrency(reconstructed) : 'Da acquisire'}</dd></div>
@@ -87,7 +93,6 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
       <p>{result.status === 'VALID'
         ? 'Base per il confronto storico · ' + formatCurrency(result.limite2016Base)
         : 'Base complessiva per il confronto · da acquisire'}</p>
-      {note('Documenti e dati 2016 da acquisire', evidence.missingEvidence, missingEvidence => edit({ missingEvidence }))}
       <details>
         <summary className="cursor-pointer font-semibold">Riferimenti al prospetto 2026</summary>
         <p>Trattamento accessorio soggetto a verifica 2026 · {currentAmount == null ? 'Da acquisire dagli atti di apertura' : formatCurrency(currentAmount)}</p>
@@ -97,7 +102,6 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
           {money('Tetto adeguato da altro atto (€)', evidence.adjustedOther, 'historicalData.quadroStorico2016.adjustedOther', adjustedOther => edit({ adjustedOther }))}
         </div>
         {evidence.adjustedReported != null && evidence.adjustedOther != null && <p>Differenza tra i due tetti · {formatCurrency(Math.abs(FinancialMath.subtractExact(evidence.adjustedOther, evidence.adjustedReported)))}</p>}
-        {note('Fonti e rilievi sul tetto adeguato', evidence.adjustedNotes, adjustedNotes => edit({ adjustedNotes }))}
       </details>
     </fieldset>
     <button type="button" className="mt-3 text-sm font-semibold text-red-800 underline" onClick={() => focusArt23Source('verifica-art23-2027')}>Torna alla verifica complessiva</button>

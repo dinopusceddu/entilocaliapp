@@ -1,3 +1,4 @@
+import { documentReminder } from '../domain/documentReferences2027';
 import type { CalculationResult, FundData } from '../domain';
 import { allocationInstitutes } from '../domain/allocation2027';
 import { presentArt23Verification } from '../domain/art23Verification';
@@ -56,6 +57,7 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
     'La base 2026 resta condizionata finché i riscontri sono aperti.', opening.conditions, openingTarget));
   for (const action of openingRequirements(opening)) if (!(opening.area === 'management' && /Riscontro per il personale|parere sul Fondo del personale/i.test(action)))
     openingIssues.push(needs('Riscontro sull’apertura del Fondo', 'Parte stabile 2026 da qualificare.', action, openingTarget));
+  if (opening.missingEvidence?.trim()) openingIssues.push(needs('Promemoria per la firma', 'Riscontro documentale 2026.', opening.missingEvidence, openingTarget));
   if (opening.fundNotes) openingIssues.push(needs('Prospetto del Fondo 2026', 'Il rilievo resta riferito al Fondo 2026.', opening.fundNotes, openingTarget));
   if (opening.limitNotes) openingIssues.push(needs('Prospetto del limite 2026', 'Il rilievo resta riferito al tetto adeguato.', opening.limitNotes, openingTarget));
   if (history?.missingEvidence) openingIssues.push(needs('Quadro storico 2016', 'Dato storico da riconciliare.',
@@ -80,6 +82,8 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
     constitutionNotices.push(needs(row.description, 'Importo da qualificare prima dell’uso del prospetto.',
       row.reason ?? 'Acquisisci l’importo e il titolo della voce.', personnel(constitutionSource2027(row.id, row.component, row.operation), row.description)));
 
+  const reminder = documentReminder(fund);
+  if (reminder) constitutionNotices.push(needs('Promemoria per la firma', 'Estremi facoltativi in bozza.', reminder, openingTarget));
   const limitNotices: DocumentNotice2027[] = [];
   if (!art23.ready || art23.forecast || art23.isOverLimit) limitNotices.push(needs(art23.label,
     art23.isOverLimit ? 'Eccedenza ' + art23.formattedGap + '.' : 'Riscontro sul limite ancora da completare.',
@@ -128,6 +132,7 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
     : usageDraft ? 'BOZZA · Proposta e riscontri di utilizzo' : 'Riparto concordato documentato';
 
   const metadataSection = metrics('Estremi degli atti e dei riscontri', [
+    ['Nota generale', metadata?.notaGenerale],
     ['Determinazione 2027', joined(metadata?.numeroDetermina, metadata?.dataDetermina)],
     ['Riferimento all’atto di costituzione 2027', annual.costituzione2027?.constitutiveAct],
     ['Stato di adozione', constitutionAdoptionLabel(annual)],
@@ -246,7 +251,7 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
   ]);
   const common = { entity: entity || annual.denominazioneEnte || 'Ente', year: 2027 as const };
   const limitReady = art23.ready && !art23.forecast && !art23.isOverLimit;
-  const determinationDraft = !uses.constituted || !limitReady;
+  const determinationDraft = !(annual.costituzione2027?.constitutiveAct?.trim() || (metadata?.numeroDetermina?.trim() && metadata.dataDetermina)) || !uses.constituted || !limitReady;
   return {
     DETERMINA: { ...common, title: 'Determina di costituzione del Fondo del comparto', draft: determinationDraft,
       status: determinationDraft ? 'BOZZA · Istruttoria di costituzione' : 'Costituzione documentata',

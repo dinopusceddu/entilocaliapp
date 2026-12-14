@@ -37,6 +37,29 @@ function fixture() {
 }
 
 describe('art. 37, stabile 2027', () => {
+  it('conferma base, riparto, scorporo e variabili senza trascrivere gli atti', () => {
+    const { fund, info } = fixture();
+    const a = fund.annualData;
+    a.aperturaFondo2027 = { source: 'external', stableAmount: 10000, area: 'employees',
+      outcome: 'favorable', actsVerified: true, confirmed: true, missingEvidence: 'Annotare il protocollo', compartment60: { actAmount: 100, included: 100 } };
+    delete info.baseSource;
+    delete info.censusSource;
+    info.ripartoStatus = 'recipient';
+    for (const row of Object.values(info.rows!)) delete row!.source;
+    delete a.straordinario2027!.stable!.act;
+    a.straordinario2027!.savings = { origin: 2026, used: 0, confirmed: true };
+    fund.fondoAccessorioDipendenteData.vn_art15c1m_art67c3e_risparmiStraordinario = 0;
+    a.costituzione2027 = {
+      split2018: { amount: 0, confirmed: true }, split2021: { amount: 0, confirmed: true },
+      resources: [{ id: 'one', kind: 'a', amount: 6500, amountStatus: 'allocated', title: 'Bilancio', confirmed: true }],
+      reductions: [{ id: 'cut', target: 'ART37_VAR:one', amount: 1000, absorbed: 0, title: 'Riduzione', reason: 'Rettifica', confirmed: true }],
+    };
+    expect(validateFundData(fund)).toEqual({});
+    const result = calculateFundCompletely(normalizeInput(fund), normative);
+    expect(result.canonicalFund).toMatchObject({ stableTotal: 12620, total: 18120 });
+    expect(result.compliance.art23c2.valoreSoggetto).toBe(24600);
+  });
+
   it('accepts a saved draft with only some row qualifications', () => {
     const { fund } = fixture();
     delete fund.annualData.risorseStabili2027!.rows!.b;
@@ -64,7 +87,7 @@ describe('art. 37, stabile 2027', () => {
     expect(result.compliance.art23c2.comparisonReady).toBe(false);
   });
 
-  it('calculates half-year competence, recognises assimilated ASP only with supporting evidence and lists pending riparto', () => {
+  it('calculates half-year competence, uses the confirmed ASP classification without act details and lists pending riparto', () => {
     const { fund, info } = fixture();
     const { annualData: annual, fondoAccessorioDipendenteData: fad } = fund;
     info.rows!.b = undefined;
@@ -72,7 +95,7 @@ describe('art. 37, stabile 2027', () => {
     annual.entityClassification!.entityType = 'ISTITUZIONE';
     info.assimilated = true;
     info.rows!.c = { included: 0, confirmed: true };
-    expect(resolveStable2027(annual, fad).rows[0].newAmount).toBeUndefined();
+    expect(resolveStable2027(annual, fad).rows[0].newAmount).toBe(1040);
     info.assimilationSource = 'Atto di attestazione del perimetro CCNQ';
     const model = resolveStable2027(annual, fad);
     expect(model.rows[0].newAmount).toBe(1040);
@@ -104,7 +127,8 @@ describe('art. 37, stabile 2027', () => {
     expect(resolve().rows.filter(row => ['b', 'c'].includes(row.letter)).every(row => row.newAmount == null)).toBe(true);
     info.ripartoStatus = 'nonRecipient';
     info.rows!.c = { included: 0, confirmed: true };
-    expect(resolve().ripartoStatus).toBe('pending');
+    expect(resolve().ripartoStatus).toBe('nonRecipient');
+    expect(resolve().rows.find(row => row.letter === 'c')?.newAmount).toBe(823.75);
     info.ripartoSource = 'Elenco degli enti destinatari · riscontro sintetico';
     const resolved = resolve();
     expect(resolved.rows.find(row => row.letter === 'b')).toMatchObject({ inapplicable: true });

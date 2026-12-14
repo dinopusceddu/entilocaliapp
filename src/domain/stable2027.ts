@@ -24,7 +24,7 @@ export interface Stable2027RowEvidence {
   confirmed?: boolean;
   absent?: boolean;
   treatment?: 'subject' | 'excluded';
-  exclusionSource?: string;
+  exclusionVerified?: boolean; exclusionSource?: string;
 }
 
 export interface Stable2027Cessation {

@@ -23,13 +23,11 @@ export function CompartmentOpening2027Section({ draft, onChange }: { draft: Fund
   const editPopulation = (population: Art60OpeningCohort[]) => edit({ population, rosterComplete: false });
   const editRow = (id: string, patch: Partial<Art60OpeningCohort>) =>
     editPopulation(view.rows.map(row => row.id === id ? { ...row, ...patch } : row));
-  const evidenceText = (key: 'actSource' | 'stockSource' | 'rosterSource', label: string) =>
-    <DocumentReference2027 label={label} value={review[key]} onChange={value => edit({ [key]: value })} />;
   const amount = (key: 'actAmount' | 'included' | 'gross' | 'deductions', label: string) =>
     <label>{label}<MonetaryInput className={input} aria-label={label} value={review[key] ?? ''} acceptLocaleDecimal monetaryPath={path + key}
       placeholder="Da acquisire" onChange={event => edit({ [key]: event.target.value === '' ? undefined : Number(event.target.value) })} /></label>;
   function correction() {
-    if (draft.stableAmount == null || correctionAmount == null || correctionAmount === draft.stableAmount || !correctionAct.trim() || !correctionReason.trim()) return;
+    if (draft.stableAmount == null || correctionAmount == null || correctionAmount === draft.stableAmount || !correctionReason.trim()) return;
     onChange({ stableAmount: correctionAmount, compartment60: { ...review, originalBase: review.originalBase ?? draft.stableAmount,
       corrections: [...review.corrections ?? [], { from: draft.stableAmount, to: correctionAmount, act: correctionAct.trim(), reason: correctionReason.trim() }] } });
     setCorrectionAmount(undefined);
@@ -59,7 +57,6 @@ export function CompartmentOpening2027Section({ draft, onChange }: { draft: Fund
       {amount('actAmount', 'Riduzione art. 60 riportata nell’atto (€)')}
     </div>
     <div className="grid gap-3 sm:grid-cols-2">
-      {evidenceText('actSource', 'Atto 2026 · allegato, pagina e riga')}
       {amount('included', 'Quota già recepita nella stabile netta (€)')}
     </div>
     {review.archivedAmount != null && <p>Pratica 2026 · importo registrato {money(review.archivedAmount)}. Confrontalo con l’atto e registra il riscontro.</p>}
@@ -68,7 +65,6 @@ export function CompartmentOpening2027Section({ draft, onChange }: { draft: Fund
       <div className="grid gap-3 p-2 sm:grid-cols-2">
         {amount('gross', 'Parte stabile lorda prima di tutte le decurtazioni (€)')}
         {amount('deductions', 'Decurtazioni complessive compreso lo scorporo (€)')}
-        {evidenceText('stockSource', 'Fonte della quadratura della stabile 2026')}
         <p>Stabile ricostruita {money(view.reconstructed)}{view.netDifference != null && ' · differenza rispetto alla base riportata ' + money(view.netDifference)}</p>
       </div>
     </details>
@@ -77,7 +73,6 @@ export function CompartmentOpening2027Section({ draft, onChange }: { draft: Fund
       <div className="space-y-3 p-2">
         <p>{art60RosterRequest}</p>
         <p>Il part-time nativo vale in proporzione. Il part-time trasformato da tempo pieno vale un’unità. Si includono i destinatari a tempo determinato già in servizio.</p>
-        {evidenceText('rosterSource', 'Fonte del prospetto del personale')}
         {view.rows.map((row, i) => <fieldset key={row.id} data-testid="art60-opening-cohort" className="grid gap-2 rounded border p-3 sm:grid-cols-3">
           <legend className="font-semibold">Gruppo {i + 1}</legend>
           <label>Area<select aria-label="Area" className={input} value={row.area ?? ''} onChange={e => editRow(row.id, { area: (e.target.value || undefined) as Art60OpeningCohort['area'] })}>
@@ -127,7 +122,7 @@ export function CompartmentOpening2027Section({ draft, onChange }: { draft: Fund
           value={correctionAmount ?? ''} onChange={e => setCorrectionAmount(e.target.value === '' ? undefined : Number(e.target.value))} /></label>
         <DocumentReference2027 label="Atto della rettifica" value={correctionAct} onChange={setCorrectionAct} />
         <label>Motivo della rettifica<input className={input} value={correctionReason} onChange={e => setCorrectionReason(e.target.value)} /></label>
-        <button type="button" className={link} disabled={correctionAmount == null || correctionAmount === draft.stableAmount || !correctionAct.trim() || !correctionReason.trim()} onClick={correction}>Registra la rettifica</button>
+        <button type="button" className={link} disabled={correctionAmount == null || correctionAmount === draft.stableAmount || !correctionReason.trim()} onClick={correction}>Registra la rettifica</button>
       </div>
       {(review.corrections ?? []).map((item, i) => <p key={i}>{money(item.from)} → {money(item.to)} · {item.act} · {item.reason}</p>)}
     </details>}

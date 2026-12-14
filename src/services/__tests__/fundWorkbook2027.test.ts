@@ -167,7 +167,7 @@ describe('Modello Excel del Fondo 2027', () => {
 
     const withIndex = await readFundWorkbook2027(await file.xlsx.writeBuffer(), practice(), norme, entity);
     guide.spliceRows(12, guide.rowCount - 11);
-    setValue(file, 'Estremi e attestazioni', 'annualData.documentMetadata.opinionOutcome', 'Other');
+    setValue(file, 'Atti principali (facoltativi)', 'annualData.documentMetadata.opinionOutcome', 'Other');
     const old = await readFundWorkbook2027(await file.xlsx.writeBuffer(), practice(), norme, entity);
     expect(old.data).toEqual(withIndex.data);
     guide.getCell('C1').value = 'firma errata';
@@ -235,4 +235,46 @@ describe('Modello Excel del Fondo 2027', () => {
     base.metadata.snapshotStatus = 'CLOSED';
     await expect(readFundWorkbook2027(buffer, base, norme, entity)).rejects.toThrow('annualità 2027 aperta');
   });
+});
+
+it('raccoglie i soli atti principali e conserva fonte finanziaria e riferimenti dopo il trasferimento', async () => {
+  const file = await workbook();
+  const acts = 'Atti principali (facoltativi)';
+  const keys = (name: string) => file.getWorksheet(name)!.getColumn(4).values;
+  expect(keys('Parte stabile 2026')).toContain('annualData.aperturaFondo2027.source');
+  expect(keys('Parte stabile 2026')).not.toContain('annualData.aperturaFondo2027.review');
+  expect(keys('Incrementi stabili 2027')).not.toContain('annualData.risorseStabili2027.censusSource');
+  const cols = file.getWorksheet('Destinazioni per istituto')!.getRow(2).values;
+  expect(cols).toContain('annualData.riparto2027.rows.*.source');
+  expect(cols).not.toContain('annualData.riparto2027.rows.*.act');
+  setValue(file, acts, 'annualData.aperturaFondo2027.determination', 'Determina 14');
+  setValue(file, acts, 'annualData.documentMetadata.notaGenerale', 'Nota di prova');
+  setValue(file, 'Parte stabile 2026', 'annualData.aperturaFondo2027.stableAmount', 0);
+  const base = practice();
+  base.annualData.aperturaFondo2027 = { stableAmount: 1, schedule: 'Allegato B' };
+  base.annualData.riparto2027 = { rows: [{ id: 'd1', act: 'Delibera 3', proposed: 500, source: 'stable' }] };
+  const imported = await readFundWorkbook2027(await file.xlsx.writeBuffer(), base, norme, entity);
+  expect(imported.data.annualData.aperturaFondo2027).toEqual({ determination: 'Determina 14', schedule: 'Allegato B', stableAmount: 0 });
+  const exported = await workbook(imported.data);
+  const copy = await readFundWorkbook2027(await exported.xlsx.writeBuffer(), practice(), norme, entity);
+  expect(copy.data.annualData.documentMetadata?.notaGenerale).toBe('Nota di prova');
+  expect(copy.data.annualData.aperturaFondo2027).toEqual(imported.data.annualData.aperturaFondo2027);
+  expect(copy.data.annualData.riparto2027).toEqual(base.annualData.riparto2027);
+});
+
+it('legge gli estremi nelle posizioni e colonne del formato 31e5d93', async () => {
+  const file = new ExcelJS.Workbook();
+  const guide = file.addWorksheet('Istruzioni');
+  guide.getCell('C1').value = 'FONDO-RISORSE-DECENTRATE-2027/1';
+  guide.getCell('B3').value = 2027;
+  const opening = file.addWorksheet('Parte stabile 2026');
+  opening.addRow(['Voce', 'Valore']);
+  opening.addRow(['Verbale', 'Verbale 9', '', 'annualData.aperturaFondo2027.review']);
+  const table = file.addWorksheet('Straordinario specifico');
+  const path = 'annualData.straordinario2027.specific';
+  table.getRow(2).values = [path, 'operazione', ...['kind', 'amount', 'fundingTitle', 'treatment', 'exclusionTitle', 'confirmed'].map(key => path + '.*.' + key)];
+  table.getRow(4).values = ['r1', '', 'calamita', 0, 'Atto 3', 'included', '', 'Sì'];
+  const result = await readFundWorkbook2027(await file.xlsx.writeBuffer(), practice(), norme, entity);
+  expect(result.data.annualData.aperturaFondo2027?.review).toBe('Verbale 9');
+  expect(result.data.annualData.straordinario2027?.specific?.[0]).toMatchObject({ amount: 0, fundingTitle: 'Atto 3' });
 });

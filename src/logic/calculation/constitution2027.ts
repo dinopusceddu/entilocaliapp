@@ -35,8 +35,8 @@ export function resolveSplit2027(annual: AnnualData, year: 2018 | 2021) {
   const maximum = exactMaximum == null ? undefined : Number(exactMaximum.round(2, Big.roundDown));
   const amount = evidence.amount;
   const basis = staffBase != null && eqBase != null && sum(staffBase, eqBase) > 0;
-  const issue = amount == null || !evidence.act?.trim() ? 'Indica l’atto e lo stanziamento dell’esercizio 2027, anche se pari a zero.'
-    : amount > 0 && (maximum == null || !basis || !evidence.source?.trim()) ? 'Acquisisci monte salari e prospetti di riparto Fondo ed EQ.'
+  const issue = amount == null ? 'Indica lo stanziamento dell’esercizio 2027, anche se pari a zero.'
+    : amount > 0 && (maximum == null || !basis) ? 'Acquisisci monte salari e prospetti di riparto Fondo ed EQ.'
       : maximum != null && amount > maximum ? 'Lo stanziamento supera lo 0,22% del monte salari indicato.'
         : '';
   const fund = amount === 0 ? 0 : amount != null && basis
@@ -68,7 +68,7 @@ function economicRow(id: string, amount: number | null, evidence: VariableEviden
   const treatment = evidenceTreatment(evidence);
   const issue = !kind || amount == null || !evidence?.title?.trim()
     ? 'Indica il titolo giuridico e l’importo. Puoi salvare i dati disponibili in bozza.'
-    : evidence.amountStatus === 'estimated' || (!evidence.amountStatus && !evidence.act?.trim())
+    : evidence.amountStatus === 'estimated' || (!evidence.amountStatus && !evidence.confirmed)
       ? 'Indica se l’importo è effettivamente stanziato. L’importo provvisorio resta nella simulazione.'
     : (kind !== 'a' && (!evidence.destination?.trim() || !evidence.duration?.trim()))
       ? 'Indica i destinatari, il vincolo e il periodo finanziato.'
@@ -98,8 +98,8 @@ export function resolveReduction2027(row: FundReduction2027, target?: FundLedger
   const delta = row.amount == null || row.absorbed == null ? undefined : sum(row.amount, -row.absorbed);
   const issue = !target || target.operation !== 'ADDITION' || target.economicEffect === false
     ? 'Scegli la risorsa o la base interessata.'
-    : delta == null || delta < 0 || !row.act?.trim() || !row.title?.trim() || !row.reason?.trim()
-      ? 'Acquisisci titolo, atto, motivazione, importo e quota già assorbita, anche se pari a zero.'
+    : delta == null || delta < 0 || !row.title?.trim() || !row.reason?.trim()
+      ? 'Acquisisci titolo, motivazione, importo e quota già assorbita, anche se pari a zero.'
       : target.status !== 'VALID' || target.art23Treatment === 'UNDETERMINED' || delta > (target.amount ?? 0)
         ? 'Riconcilia la riduzione con l’importo e il regime della voce di origine.' : '';
   return { delta, issue };
@@ -114,7 +114,7 @@ export function applyConstitution2027(annual: AnnualData, fad: Partial<FondoAcce
     if (!entry.id.startsWith('LEGACY_FAD_RESOURCE:') || entry.component !== 'VARIABLE' || !entry.amount) return [entry];
     const evidence = facts.existing?.[entry.id];
     if (entry.operation === 'DEDUCTION') {
-      return [{ ...entry, status: evidence?.act?.trim() && evidence?.title?.trim() && evidence?.reason?.trim() && evidence.confirmed
+      return [{ ...entry, status: evidence?.title?.trim() && evidence?.reason?.trim() && evidence.confirmed
         ? 'VALID' as const : 'UNDETERMINED' as const, provenance: { ...evidence, reason: evidence?.reason || 'Acquisisci l’atto della decurtazione già registrata.' } }];
     }
     return [economicRow(entry.id, entry.amount, evidence, entry)];
@@ -146,9 +146,6 @@ export function applyConstitution2027(annual: AnnualData, fad: Partial<FondoAcce
     out.push(issue ? { ...entry, id: entry.id + ':check:' + i, status: 'UNDETERMINED', art23Treatment: 'UNDETERMINED',
       provenance: { ...row, description: row.kind ? variableTitles[row.kind] : undefined, reason: issue } } : entry);
   });
-  if (!facts.perimeterAct?.trim()) out.push({ id: 'VAR_PERIMETER_2027', source: 'MANUAL', component: 'VARIABLE', operation: 'ADDITION',
-    competenceYear: 2027, art23Treatment: 'UNDETERMINED', status: 'UNDETERMINED', amount: null,
-    provenance: { description: 'Ricognizione delle risorse e delle riduzioni', reason: 'Acquisisci il prospetto 2027 che verifica il perimetro e le voci assenti.' } });
   const additions = new Map(out.filter(entry => entry.operation === 'ADDITION').map(entry => [entry.id, entry]));
   const reductions = (facts.reductions ?? []).map((row, index) => {
     const target = additions.get(row.target ?? '');

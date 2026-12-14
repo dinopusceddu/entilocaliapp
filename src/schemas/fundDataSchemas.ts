@@ -180,6 +180,7 @@ export const Ccnl2024SettingsSchema = z.object({
 }).passthrough();
 
 export const DocumentMetadataSchema = z.object({
+  notaGenerale: z.string().optional(),
   numeroDetermina: z.string().optional(),
   dataDetermina: z.string().optional(),
   numDeliberaGc: z.string().optional(),
@@ -216,9 +217,9 @@ export const Dl25AnnualStateSchema = z.object({
     personnelSource: z.string().optional(),
     spendingLimit: MonetarySchema,
     spendingAfter: MonetarySchema,
-    budgetReview: z.string().optional(),
+    budgetVerified: z.boolean().optional(), budgetReview: z.string().optional(),
     transferCeiling: MonetarySchema,
-    transferActs: z.string().optional(),
+    transferVerified: z.boolean().optional(), transferActs: z.string().optional(),
     donorReview: z.string().optional(),
     receiverReview: z.string().optional(),
     outgoingPrior: MonetarySchema,
@@ -314,7 +315,7 @@ export const AnnualDataSchema = z.object({
     rows: z.partialRecord(z.enum(['a', 'b', 'c', 'd', 'e', 'f', 'g']), z.object({
       amount: MonetarySchema, source: z.string().optional(), included: MonetarySchema,
       confirmed: z.boolean().optional(), absent: z.boolean().optional(),
-      treatment: z.enum(['subject', 'excluded']).optional(), exclusionSource: z.string().optional(),
+      treatment: z.enum(['subject', 'excluded']).optional(), exclusionVerified: z.boolean().optional(), exclusionSource: z.string().optional(),
     })).optional(),
     cessations: z.array(z.object({
       id: z.string(), reference: z.string().optional(), year: z.number().optional(),
@@ -323,12 +324,12 @@ export const AnnualDataSchema = z.object({
   }).optional(),
   straordinario2027: z.object({
     stable: z.object({ act: z.string().optional(), consolidated: z.boolean().optional(), ordinaryNet: z.boolean().optional(), confirmed: z.boolean().optional() }).optional(),
-    increment: z.object({ act: z.string().optional(), agreement: z.string().optional(), ordinaryIncludes: z.boolean().optional(), confirmed: z.boolean().optional() }).optional(),
+    increment: z.object({ agreementVerified: z.boolean().optional(), act: z.string().optional(), agreement: z.string().optional(), ordinaryIncludes: z.boolean().optional(), confirmed: z.boolean().optional() }).optional(),
     savings: z.object({ origin: z.number().optional(), act: z.string().optional(), used: MonetarySchema, confirmed: z.boolean().optional() }).optional(),
     specificNone: z.boolean().optional(),
     specific: z.array(z.object({
       id: z.string(), kind: z.enum(['elezioni', 'calamita', 'altro']).optional(), amount: MonetarySchema,
-      fundingTitle: z.string().optional(), treatment: z.enum(['included', 'excluded']).optional(), exclusionTitle: z.string().optional(),
+      fundingTitle: z.string().optional(), treatment: z.enum(['included', 'excluded']).optional(), exclusionVerified: z.boolean().optional(), exclusionTitle: z.string().optional(),
       confirmed: z.boolean().optional(),
     })).optional(),
   }).optional(),

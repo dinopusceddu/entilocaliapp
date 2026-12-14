@@ -1,3 +1,4 @@
+import { DocumentReference2027 } from './DocumentReference2027';
 import { useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope } from '../domain';
@@ -39,7 +40,7 @@ export function Allocation2027Section({ legacyLabels }: { legacyLabels: Record<s
     update({ rows: [...persistedRows().filter(item => item.id !== row.id), { ...row, ...patch }]
       .sort((left, right) => (view.rows.findIndex(item => item.id === left.id) - view.rows.findIndex(item => item.id === right.id))) });
   const doc = (label: string, value: string | undefined, apply: (next: string) => void) =>
-    <label>{label}<input aria-label={label} className={control} value={value ?? ''} placeholder="Da acquisire" onChange={event => apply(event.target.value)} /></label>;
+    <DocumentReference2027 label={label} value={value} onChange={apply} />;
   const numeric = (label: string, value: number | undefined, path: string, apply: (next?: number) => void) =>
     <label>{label}<MonetaryInput aria-label={label} className={control} monetaryPath={'annualData.riparto2027.' + path} acceptLocaleDecimal
       value={value ?? ''} placeholder="Da acquisire" onChange={event => apply(event.target.value === '' ? undefined : Number(event.target.value))} /></label>;
@@ -136,7 +137,7 @@ export function Allocation2027Section({ legacyLabels }: { legacyLabels: Record<s
       <p className="text-sm">Disponibile libero per fonte · stabile {money(uses.stableFree == null ? undefined : Math.round(uses.stableFree * 100))} · variabile {money(uses.variableFree == null ? undefined : Math.round(uses.variableFree * 100))} · residui {money(Math.round(uses.residueFree * 100))}.</p>
       {view.simulation && <p>Completa la costituzione e i riscontri sulle disponibilità prima di qualificare il riparto. {jump('riepilogo-disponibilita-2027', 'Verifica le disponibilità')}</p>}
       {proposal.restrictions.some(item => item.unassigned) && <p className="text-amber-900">Quote vincolate ancora da attribuire {money(proposal.restrictions.reduce((sum, item) => sum + item.unassigned, 0))}.</p>}
-      {view.hasAgreement && <p>Estremi dell’accordo · {draft.agreement}. Le modifiche alla proposta lasciano visibili gli importi concordati e liquidati.</p>}
+      {view.hasAgreement && <p>{draft.agreement && 'Estremi dell’accordo · ' + draft.agreement + '.'} Le modifiche alla proposta lasciano visibili gli importi concordati e liquidati.</p>}
     </div>
     <div className={block}>
       <h4 className="font-semibold">Art. 38, comma 3 · Base variabile e controlli della proposta</h4>
@@ -312,7 +313,7 @@ export function Allocation2027Section({ legacyLabels }: { legacyLabels: Record<s
         })}</ul>
       </div>}
       <button type="button" className={primary} onClick={save}>Salva il riparto 2027</button>
-      {rowCount > 0 && !view.hasAgreement && <p className="text-sm">Proposta salvabile anche in parte. Per registrare il concordato indica il contratto sottoscritto e gli importi per istituto.</p>}
+      {rowCount > 0 && !view.hasAgreement && <p className="text-sm">Proposta salvabile anche in parte. Per registrare il concordato indica gli importi per istituto. Gli estremi del contratto sono facoltativi.</p>}
       {notice && <p role="status">{notice}</p>}
     </fieldset>
   </section>;

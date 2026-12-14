@@ -6,7 +6,7 @@ export const overtimeFadKeys = {
 
 export interface Overtime2027Evidence {
   stable?: { act?: string; consolidated?: boolean; ordinaryNet?: boolean; confirmed?: boolean };
-  increment?: { act?: string; agreement?: string; ordinaryIncludes?: boolean; confirmed?: boolean };
+  increment?: { act?: string; agreementVerified?: boolean; agreement?: string; ordinaryIncludes?: boolean; confirmed?: boolean };
   savings?: { origin?: number; act?: string; used?: number; confirmed?: boolean };
   specificNone?: boolean;
   specific?: {
@@ -15,7 +15,7 @@ export interface Overtime2027Evidence {
     amount?: number;
     fundingTitle?: string;
     treatment?: 'included' | 'excluded';
-    exclusionTitle?: string;
+    exclusionVerified?: boolean; exclusionTitle?: string;
     confirmed?: boolean;
   }[];
 }

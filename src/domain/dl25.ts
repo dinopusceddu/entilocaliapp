@@ -21,9 +21,9 @@ export interface Dl25Instruction2027 {
   personnelSource?: string;
   spendingLimit?: number;
   spendingAfter?: number;
-  budgetReview?: string;
+  budgetVerified?: boolean; budgetReview?: string;
   transferCeiling?: number;
-  transferActs?: string;
+  transferVerified?: boolean; transferActs?: string;
   donorReview?: string;
   receiverReview?: string;
   outgoingPrior?: number;

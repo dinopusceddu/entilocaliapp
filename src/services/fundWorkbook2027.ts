@@ -2,7 +2,7 @@ import ExcelJS, { type Cell, type CellValue, type Worksheet } from 'exceljs';
 import type { FundData, NormativeData } from '../domain';
 import { monetaryLocaleDecimal, parseMonetaryValue } from '../domain/monetaryBoundary';
 import { FundDataSchema } from '../schemas/fundDataSchemas';
-import { buildFundWorkbook2027Catalog, type WorkbookField } from './fundWorkbook2027Catalog';
+import { actsSheet, collectionCatalog, secondaryReference, buildFundWorkbook2027Catalog, type WorkbookField } from './fundWorkbook2027Catalog';
 
 const signature = 'FONDO-RISORSE-DECENTRATE-2027/1';
 const instructions = 'Istruzioni';
@@ -19,7 +19,7 @@ const legacyChoiceLabels: Record<string, string> = { OTHER: 'other' };
 const essentialSheets = [
   'Dati generali e vincoli', 'Parte stabile 2026', 'Limite storico 2016 e 2018',
   'Incrementi stabili 2027', 'Risorse variabili e atto', 'Dettaglio risorse variabili',
-  'Dettaglio decurtazioni', 'Estremi e attestazioni',
+  'Dettaglio decurtazioni', actsSheet,
 ];
 const entitySheets = [
   'Quadro trattamento accessorio', 'Elevate qualificazioni', 'Dirigenza', 'Segretario', 'Straordinario',
@@ -77,7 +77,7 @@ function styleHeader(sheet: Worksheet, rowNumber: number) {
 
 export async function makeFundWorkbook2027(data: FundData | undefined, normative: NormativeData, entity = '') {
   const book = new ExcelJS.Workbook();
-  const { sections, tables } = buildFundWorkbook2027Catalog(normative);
+  const { sections, tables } = collectionCatalog(buildFundWorkbook2027Catalog(normative), !!data);
   const guide = book.addWorksheet(instructions);
   guide.getColumn(1).width = 95;
   guide.getColumn(2).width = 38;
@@ -91,7 +91,7 @@ export async function makeFundWorkbook2027(data: FundData | undefined, normative
     ['Per rimuovere una riga esistente scrivi Elimina nella colonna «Operazione» della riga.'],
     ['Per gli importi inserisci numeri con due decimali al massimo. Per le percentuali scrivi 40 per indicare 40%.'],
     ['Per incollare il risultato di una formula usa Incolla speciale → Valori.'],
-    ['Il Fondo viene ricalcolato nell’app dopo l’importazione. I riscontri devono corrispondere agli atti dell’ente.'],
+    ['Compila importi, parametri e classificazioni. Gli atti sono facoltativi per il calcolo. Nell’esportazione i riferimenti di dettaglio sono nascosti.'],
     ['Terminologia della relazione tecnico-finanziaria · Circolare RGS n. 25/2012.'],
   ]);
   guide.getCell('C1').value = signature;
@@ -126,6 +126,7 @@ export async function makeFundWorkbook2027(data: FundData | undefined, normative
       const help = field.options ? Object.values(field.options).join(' · ')
         : ({ money: 'Euro', number: 'Numero', boolean: 'Sì / No', text: 'Testo' } as const)[field.kind as 'money' | 'number' | 'boolean' | 'text'];
       const row = sheet.addRow([field.label, showValue(read(data, field.path), field), help, field.path, field.reference]);
+      if (section.name !== actsSheet && secondaryReference(field)) row.hidden = true;
       input(row.getCell(2), field);
       row.alignment = { wrapText: true, vertical: 'top' };
       row.height = Math.max(19, Math.min(120, 16 * Math.max(Math.ceil(field.label.length / 72), Math.ceil(help.length / 47),
@@ -137,7 +138,7 @@ export async function makeFundWorkbook2027(data: FundData | undefined, normative
 
   for (const table of tables) {
     const sheet = book.addWorksheet(table.name);
-    sheet.columns = [{ width: 24 }, { width: 15 }, ...table.fields.map(() => ({ width: 28 }))];
+    sheet.columns = [{ width: 24 }, { width: 15 }, ...table.fields.map(field => ({ width: 28, hidden: secondaryReference(field) }))];
     sheet.addRow(['Riferimento riga', 'Operazione', ...table.fields.map(field => field.label)]);
     const codes = sheet.addRow([table.path, 'operazione', ...table.fields.map(field => field.path)]);
     codes.hidden = true;
@@ -232,7 +233,17 @@ export async function readFundWorkbook2027(buffer: ArrayBuffer, base: FundData, 
   if (!isBlank(fileEntity) && fileEntity !== entity) {
     throw new Error('L’ente riportato nel file è diverso da quello della pratica aperta. Per un nuovo ente usare il modello vuoto.');
   }
-  const { sections, tables } = buildFundWorkbook2027Catalog(normative);
+  const full = buildFundWorkbook2027Catalog(normative);
+  const lean = collectionCatalog(full, false);
+  const sections = [...full.sections, ...lean.sections.filter(section => section.name === actsSheet)];
+  const tables = full.tables.map((table, i) => {
+    const sheet = workbook.getWorksheet(table.name);
+    const count = sheet?.getRow(2).cellCount;
+    if (count === lean.tables[i].fields.length + 2) return lean.tables[i];
+    if (table.path === 'annualData.straordinario2027.specific' && count === table.fields.length + 1)
+      return { ...table, fields: table.fields.filter(field => !field.path.endsWith('.exclusionVerified')) };
+    return table;
+  });
   const data = structuredClone(base);
   const changes: WorkbookChange[] = [];
   const errors: string[] = [];
@@ -251,12 +262,13 @@ export async function readFundWorkbook2027(buffer: ArrayBuffer, base: FundData, 
   const verifySize = (sheet: Worksheet) => {
     if (sheet.rowCount > maxRows) throw new Error(`${sheet.name} supera il massimo di ${maxRows} righe.`);
   };
+  const scalarKeys = new Set<string>();
   for (const section of sections) {
     const sheet = workbook.getWorksheet(section.name);
     if (!sheet) continue;
     verifySize(sheet);
     const lookup = new Map(section.fields.map(field => [field.path, field]));
-    const seen = new Set<string>();
+    const seen = scalarKeys;
     for (let index = 2; index <= sheet.rowCount; index++) {
       const row = sheet.getRow(index);
       if (isBlank(row.getCell(2).value)) continue;
@@ -274,7 +286,7 @@ export async function readFundWorkbook2027(buffer: ArrayBuffer, base: FundData, 
     const sheet = workbook.getWorksheet(table.name);
     if (!sheet) continue;
     verifySize(sheet);
-    if (sheet.getCell('A2').value !== table.path || table.fields.some((field, index) => sheet.getRow(2).getCell(index + 3).value !== field.path)) {
+    if (sheet.getRow(2).cellCount !== table.fields.length + 2 || sheet.getCell('A2').value !== table.path || table.fields.some((field, index) => sheet.getRow(2).getCell(index + 3).value !== field.path)) {
       errors.push(`${sheet.name} · Le colonne del prospetto non corrispondono al modello scaricato.`);
       continue;
     }

@@ -90,6 +90,19 @@ describe('Documenti della pratica guidata 2027', () => {
     delete act.enactedTotal;
     expect(output()).toMatch(/Scostamento rispetto all’atto[^\r]+Totale dell’atto da acquisire/);
   });
+  it('mantiene stampabili determina e relazione senza estremi e avvisa prima della firma', () => {
+    const { fund, result } = setup();
+    delete fund.annualData.costituzione2027!.constitutiveAct;
+    fund.annualData.documentMetadata = { notaGenerale: 'Nota istruttoria di prova' };
+    const documents = presentFundDossier2027(fund, result);
+    for (const model of [documents.DETERMINA, documents.RELAZIONE]) {
+      const text = document2027Text(model);
+      expect(text).toContain('BOZZA');
+      expect(text).toContain('Prima della firma');
+      expect(text).toContain('Nota istruttoria di prova');
+    }
+  });
+
   it('stampa in bozza il parere dirigenziale e il parere pertinente da acquisire', () => {
     const { fund } = setup();
     fund.annualData.aperturaFondo2027 = { review: 'Verbale n. 70 del 04/06/2026', area: 'management' };

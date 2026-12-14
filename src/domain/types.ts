@@ -264,6 +264,7 @@ export interface Ccnl2024Settings {
 }
 
 export interface DocumentMetadata {
+    notaGenerale?: string;
   numeroDetermina?: string;
   dataDetermina?: string;
   numDeliberaGc?: string;

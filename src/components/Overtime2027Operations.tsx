@@ -1,3 +1,4 @@
+import { confirmationAfterEdit } from '../domain/documentReferences2027';
 import { DocumentReference2027 } from './DocumentReference2027';
 import { useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
@@ -41,17 +42,17 @@ export function Overtime2027Operations() {
     withIncrement.subject, -(result.subject ?? 0), -withIncrement.fundDeduction, result.fundDeduction) : undefined;
   const ordinaryEvidence = annual.quadroRisorse2027?.evidence?.straordinario;
   const incrementCapIssue = positiveIncrement && !increment.confirmed
-    ? !ordinaryEvidence?.confirmed || !ordinaryEvidence.source?.trim()
-      ? 'Documentare l’atto e la quota ordinaria di partenza prima di confermare l’incremento.'
+    ? !ordinaryEvidence?.confirmed
+      ? 'Confermare la quota ordinaria di partenza prima di confermare l’incremento.'
       : !current?.review2027?.limitReady || totalWithIncrement == null
       ? 'Completare il limite e le altre componenti per verificare la copertura prima di confermare l’incremento.'
       : totalWithIncrement > current.limite
         ? 'L’incremento proposto supera il limite. Verificare la copertura e correggere l’importo o la quota finanziata.' : '' : '';
   const editAnnual = (patch: Partial<AnnualData>) => dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: patch });
   const edit = (patch: Partial<Overtime2027Evidence>) => editAnnual({ straordinario2027: { ...info, ...patch } });
-  const editStable = (patch: typeof stable) => edit({ stable: { ...stable, confirmed: false, ...patch } });
-  const editIncrement = (patch: typeof increment) => edit({ increment: { ...increment, confirmed: false, ...patch } });
-  const editSavings = (patch: typeof savings) => edit({ savings: { ...savings, confirmed: false, ...patch } });
+  const editStable = (patch: typeof stable) => edit({ stable: { ...stable, confirmed: confirmationAfterEdit(patch, stable?.confirmed), ...patch } });
+  const editIncrement = (patch: typeof increment) => edit({ increment: { ...increment, confirmed: confirmationAfterEdit(patch, increment?.confirmed), ...patch } });
+  const editSavings = (patch: typeof savings) => edit({ savings: { ...savings, confirmed: confirmationAfterEdit(patch, savings?.confirmed), ...patch } });
   function writeFad(key: typeof overtimeFadKeys[keyof typeof overtimeFadKeys], value?: number) {
     dispatch({ type: 'UPDATE_FONDO_ACCESSORIO_DIPENDENTE_DATA', payload: { [key]: value } });
   }
@@ -59,7 +60,7 @@ export function Overtime2027Operations() {
     <label>{label}<MonetaryInput acceptLocaleDecimal className={field} monetaryPath={path} value={value ?? ''}
       placeholder="Da acquisire" onChange={event => change(event.target.value === '' ? undefined : Number(event.target.value))} /></label>;
   const act = (label: string, value: string | undefined, change: (value: string) => void) =>
-    <label>{label}<input className={field} value={value ?? ''} placeholder="Da acquisire" onChange={event => change(event.target.value)} /></label>;
+    <DocumentReference2027 label={label} value={value} onChange={change} />;
   const choice = (label: string, value: boolean | undefined, change: (value?: boolean) => void) =>
     <label>{label}<select className={field} value={value == null ? '' : String(value)}
       onChange={event => change(event.target.value === '' ? undefined : event.target.value === 'true')}>
@@ -73,7 +74,7 @@ export function Overtime2027Operations() {
       : <button type="button" className={action} disabled={!!issue} onClick={apply}>{label}</button>}
   </>;
   const editRow = (id: string, patch: Partial<Specific>) => edit({ specific: specific.map(row =>
-    row.id === id ? { ...row, confirmed: false, ...patch } : row) });
+    row.id === id ? { ...row, confirmed: confirmationAfterEdit(patch, row?.confirmed), ...patch } : row) });
   function addSpecific() {
     const row = { id: crypto.randomUUID(), amount: specific.length === 0 && result.legacyExcluded ? result.legacyExcluded : undefined };
     editAnnual({
@@ -122,7 +123,9 @@ export function Overtime2027Operations() {
                 editAnnual({ riduzioneFondoParteStabile: undefined, straordinario2027: { ...info, increment: { ...increment, confirmed: false } } });
               })}
           {annual.hasDirigenza === false && !!result.deduction &&
-            act('Estremi della previa contrattazione integrativa', increment.agreement, value => editIncrement({ agreement: value }))}
+            <><label><input type="checkbox" checked={increment.agreementVerified ?? !!increment.agreement?.trim()}
+              onChange={e => editIncrement({ agreementVerified: e.target.checked })} /> Previa contrattazione integrativa verificata</label>
+            {act('Estremi della previa contrattazione integrativa', increment.agreement, value => editIncrement({ agreement: value }))}</>}
         </div>
         {confirmation('Conferma incremento ordinario', result.incrementIssue || incrementCapIssue, increment.confirmed,
           () => editIncrement({ confirmed: true }), () => editIncrement({}))}
@@ -169,7 +172,9 @@ export function Overtime2027Operations() {
               onChange={event => editRow(row.id, { treatment: (event.target.value || undefined) as Specific['treatment'] })}>
               <option value="">Da istruire</option><option value="included">Rilevante</option><option value="excluded">Esclusa</option>
             </select></label>
-            {row.treatment === 'excluded' && act('Titolo di esclusione dal limite', row.exclusionTitle, value => editRow(row.id, { exclusionTitle: value }))}
+            {row.treatment === 'excluded' && <label><input type="checkbox" checked={row.exclusionVerified ?? !!row.exclusionTitle?.trim()}
+                    onChange={event => editRow(row.id, { exclusionVerified: event.target.checked })} /> Titolo di esclusione dal limite verificato</label>}
+                  {row.treatment === 'excluded' && act('Titolo di esclusione dal limite', row.exclusionTitle, value => editRow(row.id, { exclusionTitle: value }))}
           </div>
           {confirmation('Conferma risorsa specifica', row.issue, row.confirmed,
             () => editRow(row.id, { confirmed: true }), () => editRow(row.id, {}))}

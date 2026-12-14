@@ -31,7 +31,7 @@ export function resolveCcnlRecoveryInstruction(i: CcnlRecoveryInstruction, year:
   }
   result = { ...result, instruction: i };
   if (i.mode === 'BOUND_RESIDUAL_CARRY') {
-    if (year <= 2026 || i.constitutedAndCertified2026 !== true || !i.qualifiedResidualReference?.trim() || !i.source?.trim()) return fail('CCNL_BOUND_RESIDUAL_EVIDENCE_MISSING');
+    if (year <= 2026 || i.constitutedAndCertified2026 !== true || (year !== 2027 && (!i.qualifiedResidualReference?.trim() || !i.source?.trim()))) return fail('CCNL_BOUND_RESIDUAL_EVIDENCE_MISSING');
     if ((i.requestedRecoveryAmount ?? 0) !== 0 || (i.requestedEqRecoveryAmount ?? 0) !== 0) return fail('CCNL_BOUND_RESIDUAL_NOT_NEW_RECOVERY', true);
     // The existing residual accounting workflow owns the use; never create a new sum.
     return { ...result, status: 'VALID', decision: 'BOUND_RESIDUAL_CARRY', route: 'BOUND_RESIDUAL_CARRY', recoveryAmount: 0, recoveryEqAmount: 0 };

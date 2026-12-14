@@ -76,7 +76,7 @@ describe('Disponibilità 2027 ex art. 38, comma 1', () => {
     review.fixed!.allowance = { ...review.fixed!.progression, cohorts: [...cohorts], includesIncrement: true };
     d.u_indennitaComparto = 4810.89;
     entries[1] = { ...entries[1], amount: 1000 };
-    expect(run()).toMatchObject({ fixed: 34810.89, allowance: { incrementEstimated: true, priorityUsed: 867.51 } });
+    expect(run()).toMatchObject({ fixed: 34810.89, allowance: { incrementEstimated: false, priorityUsed: 867.51 } });
     review.decree = 'Decreto di riparto';
     expect(run().allowance.incrementEstimated).toBe(false);
     review.fixed!.allowance.includesIncrement = false;

@@ -1,3 +1,4 @@
+import { documentReminder } from '../domain/documentReferences2027';
 // pages/CompliancePage.tsx
 import React from 'react';
 import { useAppContext } from '../contexts/AppContext';
@@ -36,6 +37,8 @@ const getStylesForGravita = (gravita: 'info' | 'warning' | 'error'): { card: str
 export const CompliancePage: React.FC = () => {
   const { state, setScopeAndTab } = useAppContext();
   const { complianceChecks, isLoading } = state;
+  const reminder = state.fundData && documentReminder(state.fundData);
+  const warning = reminder && <p role="status" className="rounded border border-amber-300 bg-amber-50 p-3 text-amber-900">{reminder}</p>;
   const isClosed = state.fundData?.metadata?.snapshotStatus === 'CLOSED';
 
   const handleRelatedPageNavigation = (relatedPage: string) => {
@@ -57,7 +60,7 @@ export const CompliancePage: React.FC = () => {
 
   if (!complianceChecks || complianceChecks.length === 0) {
     return (
-      <><ProvenancePanel result={state.calculationResult} data={state.fundData} context={{ entity: state.currentEntity, currentUser: state.currentUser }} /><Card title="Controllo dei limiti">
+      <>{warning}<ProvenancePanel result={state.calculationResult} data={state.fundData} context={{ entity: state.currentEntity, currentUser: state.currentUser }} /><Card title="Controllo dei limiti">
         <p className="text-[#1b0e0e]">{TEXTS_UI.noDataAvailable} Nessun controllo di conformità eseguito o dati non disponibili. Effettuare il calcolo del fondo.</p>
       </Card></>
     );
@@ -111,7 +114,7 @@ export const CompliancePage: React.FC = () => {
   return (
     <div className="space-y-8">
       <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">Controllo dei limiti</h2>
-      <ProvenancePanel result={state.calculationResult} data={state.fundData} context={{ entity: state.currentEntity, currentUser: state.currentUser }} />
+      {warning}<ProvenancePanel result={state.calculationResult} data={state.fundData} context={{ entity: state.currentEntity, currentUser: state.currentUser }} />
       
       {groupNames.map(groupName => {
         const checksForGroup = groupedChecks.filter(c => c.gruppo === groupName);

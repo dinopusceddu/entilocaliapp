@@ -114,7 +114,7 @@ export function FundWorkbook2027Panel() {
 
   return <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-slate-900" aria-label="Dati Excel del Fondo 2027">
     <h3 className="flex items-center gap-2 font-semibold"><FileSpreadsheet className="size-5 text-emerald-800" />Dati Excel del Fondo 2027</h3>
-    <p className="text-sm text-slate-600">Scarica il modello da compilare o i dati della pratica. L’importazione mostra le differenze prima del salvataggio.</p>
+    <p className="text-sm text-slate-600">Compila importi, parametri e classificazioni. Gli estremi degli atti sono facoltativi e raccolti nel foglio «Atti principali (facoltativi)». L’importazione mostra le differenze prima del salvataggio.</p>
     <div className="flex flex-wrap gap-2">
       {!closed && <Button variant="secondary" disabled={busy || !normativeData} leftIcon={<Download className="size-4" />} onClick={() => void exportFile(false)}>Scarica modello Excel</Button>}
       <Button variant="secondary" disabled={busy || !normativeData} leftIcon={<Download className="size-4" />} onClick={() => void exportFile(true)}>Scarica dati Excel</Button>

@@ -68,6 +68,7 @@ export const ReportsPage: React.FC = () => {
   }, [calculationResult, complianceChecks]);
 
   const [meta, setMeta] = React.useState({
+    notaGenerale: fundData.annualData.documentMetadata?.notaGenerale || '',
     numeroDetermina: fundData.annualData.documentMetadata?.numeroDetermina || '',
     dataDetermina: fundData.annualData.documentMetadata?.dataDetermina || '',
     numDeliberaGc: fundData.annualData.documentMetadata?.numDeliberaGc || '',
@@ -82,6 +83,7 @@ export const ReportsPage: React.FC = () => {
 
   React.useEffect(() => {
     setMeta({
+      notaGenerale: fundData.annualData.documentMetadata?.notaGenerale || '',
       numeroDetermina: fundData.annualData.documentMetadata?.numeroDetermina || '',
       dataDetermina: fundData.annualData.documentMetadata?.dataDetermina || '',
       numDeliberaGc: fundData.annualData.documentMetadata?.numDeliberaGc || '',
@@ -99,7 +101,7 @@ export const ReportsPage: React.FC = () => {
     if (isClosed) return;
     dispatch({
       type: 'UPDATE_ANNUAL_DATA',
-      payload: { documentMetadata: meta }
+      payload: { documentMetadata: { ...fundData.annualData.documentMetadata, ...meta } }
     });
     alert('Metadati della determina salvati nel contesto Ente/Anno.');
   };
@@ -335,6 +337,8 @@ export const ReportsPage: React.FC = () => {
 
       {calculationResult && (
         <div className="mt-8">
+          <details open={dossier ? undefined : true}>
+          <summary className="cursor-pointer font-semibold">{dossier ? 'Estremi degli atti e attestazioni (facoltativi in bozza)' : 'Metadati amministrativi'}</summary>
           <Card title="Metadati Amministrativi Determina" className="border-primary/30">
             <p className="text-sm text-[#1b0e0e] mb-4">
               {isClosed
@@ -454,10 +458,14 @@ export const ReportsPage: React.FC = () => {
                 </select>
               </div>
             </div>
+            {dossier && <label className="mb-3 block">Nota generale della pratica
+              <textarea disabled={isClosed} className="block w-full rounded border p-2" value={meta.notaGenerale}
+                onChange={event => setMeta({ ...meta, notaGenerale: event.target.value })} />
+            </label>}
             <Button variant="primary" onClick={handleSaveMeta} disabled={isClosed} size="sm">
               {isClosed ? 'Annualità Chiusa' : 'Salva Metadati Determina'}
             </Button>
-          </Card>
+          </Card></details>
         </div>
       )}
 

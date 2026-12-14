@@ -479,8 +479,7 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
   const documentedArt33 = art23Adjustment.status === 'VALID' && (
     art33Policy.action === 'APPLY'
       ? hasArt33Evidence(art33Evidence) && !!art33Evidence?.staff2027Kind
-      : art33Policy.effectiveEntityType !== 'COMUNITA_MONTANA' &&
-        (art33Policy.applicability.status !== 'NEEDS_MANUAL_REVIEW' || !!art33Evidence?.eligibilityNote?.trim())
+      : art33Policy.effectiveEntityType !== 'COMUNITA_MONTANA'
   );
   const art33 = documentedArt33 ? art23Adjustment.importo : undefined;
   const secretaryNeutralization = FinancialMath.subtractExact(limiteStorico2016Neutralizzato, limiteStorico2016);
@@ -499,7 +498,7 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
       issues2027.push({ source: 'historical', message: historicalEvidence.adjustedNotes?.trim() || 'Riconciliare i riferimenti al tetto adeguato.' });
     if (art33 == null) issues2027.push({ source: 'art33', message: art33Policy.effectiveEntityType === 'COMUNITA_MONTANA'
       ? 'Acquisire il prospetto e il riscontro sul regime di adeguamento applicabile alla Comunità Montana.'
-      : 'Completare dati, fonti e natura dell’adeguamento o documentare l’inapplicabilità.' });
+      : 'Completare dati, perimetro e natura dell’adeguamento o documentare l’inapplicabilità.' });
     if (hasDoubleNeutralizationWarning || (secretaryNeutralization !== 0 &&
       (historicalInput.risorseSegretario == null || historicalInput.risorseSegretario < -secretaryNeutralization ||
         fondoBase2016 < -secretaryNeutralization ||

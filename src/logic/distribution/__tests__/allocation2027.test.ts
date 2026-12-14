@@ -43,6 +43,17 @@ describe('Prospetto annuale di utilizzo 2027', () => {
     expect(run()).toMatchObject({ paid: 120000, outstanding: 680000, closeout: {
       budget: 5000, savingsOnAgreed: 60000, expectedSavings: 6900000, difference: 0, status: 'QUADRATO',
     } });
+    delete a.costituzione2027!.constitutiveAct;
+    delete a.utilizzi2027!.residuesReview;
+    for (const fixed of Object.values(a.utilizzi2027!.fixed!)) delete fixed!.source;
+    delete a.riparto2027.agreement;
+    delete a.riparto2027.closeout!.act;
+    for (const row of a.riparto2027.rows!) {
+      delete row.act;
+      delete row.paymentAct;
+    }
+    expect(run()).toMatchObject({ paid: 120000, outstanding: 680000,
+      closeout: { expectedSavings: 6900000, difference: 0, status: 'QUADRATO' } });
     a.riparto2027.closeout!.savings = 68999.99;
     expect(run().closeout).toMatchObject({ status: 'SCOSTAMENTO', difference: 1 });
     a.riparto2027.rows![0].savings = 1801;

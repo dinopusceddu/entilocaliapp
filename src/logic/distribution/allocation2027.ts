@@ -8,7 +8,6 @@ import { formatCurrency } from '../../utils/formatters';
 const cents = (amount?: number | null) => Math.round((amount ?? 0) * 100);
 const total = (amounts: number[]) => amounts.reduce((sum, amount) => sum + amount, 0);
 const amount = (value: number) => value / 100;
-const text = (value?: string) => !!value?.trim();
 const euro = (value: number) => formatCurrency(amount(value));
 
 const legacyRestrictedSources: Record<string, string> = {
@@ -101,7 +100,7 @@ export function resolveAllocation2027(fund: Pick<FundData, 'annualData' | 'distr
       reserved: true, destination: row.destination, act: row.act, allowed });
   }
   for (const row of uses.residues.filter(item => !item.issue && item.origin)) sources.push({
-    id: 'residue:' + row.id, name: 'Residuo ' + row.year + ' · ' + row.reference, component: row.origin!,
+    id: 'residue:' + row.id, name: 'Residuo ' + row.year + (row.reference ? ' · ' + row.reference : ''), component: row.origin!,
     capacity: cents(row.amount), counted: false, reserved: !!row.restriction?.trim(),
     destination: row.restriction, act: row.act, year: row.year,
   });
@@ -120,17 +119,16 @@ export function resolveAllocation2027(fund: Pick<FundData, 'annualData' | 'distr
   const sourceById = new Map(sources.map(source => [source.id, source]));
   const issues: { target: string; message: string }[] = [];
   const issue = (target: string, message: string) => issues.push({ target, message });
-  const closeoutAct = text(draft?.closeout?.act);
   const rowSavings = (row: AllocationRow2027) => {
     const saved = cents(row.savings);
     const remaining = cents(row.agreed) - cents(row.paid);
-    return closeoutAct && saved > 0 && saved <= remaining ? saved : 0;
+    return saved > 0 && saved <= remaining ? saved : 0;
   };
   const outstandingFor = (row: AllocationRow2027) => Math.max(0, cents(row.agreed) - cents(row.paid) - rowSavings(row));
   for (const row of rows) {
     const source = sourceById.get(row.source ?? '');
-    if (cents(row.savings) > 0 && (!closeoutAct || cents(row.savings) > cents(row.agreed) - cents(row.paid)))
-      issue(row.id, 'Per acquisire l’economia indica il prospetto di consuntivo e verifica che la quota rientri nel concordato ancora da liquidare.');
+    if (cents(row.savings) > 0 && (cents(row.savings) > cents(row.agreed) - cents(row.paid)))
+      issue(row.id, 'Per acquisire l’economia verifica che la quota rientri nel concordato ancora da liquidare.');
     const active = cents(row.proposed) > 0 || cents(row.agreed) > 0 || cents(row.paid) > 0;
     if (!active && !source?.reserved) continue;
     if (!row.institute || row.institute === 'legacy') issue(row.id, 'Individua l’istituto applicabile e acquisisci il titolo che consente questa destinazione.');
@@ -145,12 +143,7 @@ export function resolveAllocation2027(fund: Pick<FundData, 'annualData' | 'distr
       issue(row.id, 'Mantieni ' + euro(source.capacity!) + ' per «' + source.destination + '». Cambia l’istituto o la fonte.');
     if (source?.reserved && !source.allowed && !row.restrictionVerified)
       issue(row.id, 'Verifica nell’atto che l’istituto rispetti la destinazione «' + source.destination + '».');
-    if ((!source?.reserved || !source.allowed) && !text(row.act))
-      issue(row.id, source?.destination ? 'Indica l’atto che collega questo istituto al vincolo «' + source.destination + '».'
-        : 'Indica il prospetto, la proposta o l’atto di questa destinazione.');
-    if (row.agreed != null && !text(draft?.agreement)) issue(row.id, 'Indica gli estremi del contratto integrativo per qualificare l’importo concordato.');
     if (cents(row.paid) > cents(row.agreed)) issue(row.id, 'La liquidazione supera il concordato di ' + euro(cents(row.paid) - cents(row.agreed)) + '. Verifica entrambi gli atti.');
-    if (cents(row.paid) > 0 && !text(row.paymentAct)) issue(row.id, 'Acquisisci gli estremi dell’atto di liquidazione per ' + euro(cents(row.paid)) + '.');
     for (const [topUp, allocation] of [[row.topUp, row.proposed], [row.agreedTopUp, row.agreed]]) {
       if (cents(topUp) > 0 && ((!allowanceAllocationKinds.some(kind => kind === row.institute)) || cents(topUp) > cents(allocation)))
         issue(row.id, 'La quota per raggiungere € 2,00 deve essere compresa nello stanziamento di questa indennità.');
@@ -175,7 +168,7 @@ export function resolveAllocation2027(fund: Pick<FundData, 'annualData' | 'distr
         difference: sumSource('priority') - (priorityCapacity ?? 0) });
     }
     const eligible = values.filter(item => item.source?.counted && (!item.source.reserved
-      || (item.source.allowed ? item.source.allowed === item.row.institute : item.row.restrictionVerified && text(item.row.act))));
+      || (item.source.allowed ? item.source.allowed === item.row.institute : item.row.restrictionVerified)));
     const group = total(eligible.filter(item => item.row.institute && ['a','b','c','d','e','f']
       .some(letter => letter === allocationInstitutes[item.row.institute!].ref)).map(item => item.value));
     const performance = total(eligible.filter(item => item.row.institute && performanceInstitutes.has(item.row.institute))
@@ -193,7 +186,7 @@ export function resolveAllocation2027(fund: Pick<FundData, 'annualData' | 'distr
   };
   const proposal = checkPhase('proposed');
   const agreed = checkPhase('agreed');
-  const hasAgreement = text(draft?.agreement) && rows.some(row => row.agreed != null);
+  const hasAgreement = rows.some(row => row.agreed != null);
   const paid = total(rows.map(row => cents(row.paid)));
   const outstanding = total(rows.map(outstandingFor));
   for (const check of [proposal, ...(hasAgreement ? [agreed] : [])]) {
@@ -212,7 +205,7 @@ export function resolveAllocation2027(fund: Pick<FundData, 'annualData' | 'distr
     const agreedPledged = total(selected.map(row => cents(row.agreedTopUp)));
     const agreedPriority = total(selected.filter(row => row.source === 'priority').map(row => cents(row.agreedTopUp)));
     const id = 'adeg-' + kind;
-    if (active && (input?.applicable == null || required == null || !text(input.act))) issue(id, 'Acquisisci il prospetto del personale con misura giornaliera e giornate pertinenti o documenta l’inapplicabilità.');
+    if (active && (input?.applicable == null || required == null)) issue(id, 'Acquisisci il prospetto del personale con misura giornaliera e giornate pertinenti o documenta l’inapplicabilità.');
     if (active && (required ?? 0) > pledged) issue(id, 'Assegna ancora ' + euro(required! - pledged) + ' per raggiungere € 2,00 al giorno.');
     if (hasAgreement && input?.applicable && (required ?? 0) > agreedPledged)
       issue(id, 'Nell’accordo mancano ' + euro(required! - agreedPledged) + ' per raggiungere € 2,00 al giorno.');
@@ -233,7 +226,7 @@ export function resolveAllocation2027(fund: Pick<FundData, 'annualData' | 'distr
   const expectedSavings = unallocated == null ? undefined : unallocated + savingsOnAgreed;
   const declaredSavings = draft?.closeout?.savings == null ? undefined : cents(draft.closeout.savings);
   const difference = expectedSavings == null || declaredSavings == null ? undefined : expectedSavings - declaredSavings;
-  const closeoutReady = !simulation && hasAgreement && closeoutAct && declaredSavings != null && unallocated != null
+  const closeoutReady = !simulation && hasAgreement && declaredSavings != null && unallocated != null
     && unallocated >= 0 && !issues.length && !agreed.majorityGap && !agreed.performanceGap
     && agreed.restrictions.every(item => !item.unassigned);
   const closeout = { act: draft?.closeout?.act, budget, savingsOnAgreed, unallocated, expectedSavings, declaredSavings, difference,

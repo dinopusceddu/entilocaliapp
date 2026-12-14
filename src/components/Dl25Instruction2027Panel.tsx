@@ -1,3 +1,4 @@
+import { confirmationAfterEdit } from '../domain/documentReferences2027';
 import { DocumentReference2027 } from './DocumentReference2027';
 import { useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
@@ -50,7 +51,7 @@ export function Dl25Instruction2027Panel({ read2026, legacyQualified }: {
   const legacyNone = !facts.instruction2027 && legacyQualified && priorEvidence?.absent;
   const change = (patch: Partial<Dl25AnnualState>, detail: Partial<Dl25Instruction2027> = {}, source?: string) =>
     dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: {
-      dl25: { ...facts, ...patch, instruction2027: { ...instruction, confirmed: false, ...detail } },
+      dl25: { ...facts, ...patch, instruction2027: { ...instruction, confirmed: confirmationAfterEdit({ ...patch, ...detail, ...(source !== undefined ? { source } : {}) }, instruction.confirmed), ...detail } },
       ...(source !== undefined ? { risorseStabili2027: { ...stable, rows: { ...stable.rows, d: { ...priorEvidence, source } } } } : {}),
     } });
 
@@ -139,6 +140,7 @@ export function Dl25Instruction2027Panel({ read2026, legacyQualified }: {
         </details>}
         {transfer && <div className="grid gap-2 sm:grid-cols-2">
           {amount('Totale cumulativo trasferibile documentato (€)', instruction.transferCeiling, path + 'instruction2027.transferCeiling', transferCeiling => change({}, { transferCeiling }))}
+          <label><input type="checkbox" checked={instruction.transferVerified ?? !!(instruction.transferActs?.trim() && instruction.donorReview?.trim() && instruction.receiverReview?.trim())} onChange={e => change({}, { transferVerified: e.target.checked })} /> Cessione, riduzione permanente e riscontro del ricevente verificati</label>
           {text('Atti di cessione dei Comuni aderenti e importi', instruction.transferActs, transferActs => change({}, { transferActs }))}
           {text('Certificazioni dei Comuni sulla riduzione permanente', instruction.donorReview, donorReview => change({}, { donorReview }))}
           {text('Riscontro dell’ente ricevente', instruction.receiverReview, receiverReview => change({}, { receiverReview }))}
@@ -166,7 +168,8 @@ export function Dl25Instruction2027Panel({ read2026, legacyQualified }: {
               {amount('Spesa di personale dopo l’incremento (€)', instruction.spendingAfter, path + 'instruction2027.spendingAfter', spendingAfter => change({}, { spendingAfter }))}
               {text('Prospetto e verifica dei vincoli di spesa di personale', instruction.personnelSource, personnelSource => change({}, { personnelSource }))}
             </>}
-            {text('Asseverazione dell’equilibrio pluriennale', instruction.budgetReview, budgetReview => change({}, { budgetReview }))}
+            <label><input type="checkbox" checked={instruction.budgetVerified ?? !!instruction.budgetReview?.trim()} onChange={e => change({}, { budgetVerified: e.target.checked })} /> Equilibrio pluriennale asseverato dal revisore</label>
+          {text('Asseverazione dell’equilibrio pluriennale', instruction.budgetReview, budgetReview => change({}, { budgetReview }))}
           </div>
         </details>
         <div className="space-y-2">

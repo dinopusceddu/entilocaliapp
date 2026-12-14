@@ -38,10 +38,20 @@ describe('Costituzione del comparto 2027', () => {
     expect(calculate()).toMatchObject({ verifiedStableTotal: 100000, verifiedVariableTotal: 7000,
       total: 107000, art23Subject: 105000, art23Excluded: 2000 });
   });
-  it('lascia provvisorio il totale se manca un atto per una risorsa esclusa', () => {
-    const { facts, calculate } = fixture();
-    delete facts.resources![1].act;
-    expect(calculate()).toMatchObject({ total: null, art23Subject: 105000, verifiedTotal: 105000 });
+  it('calcola il netto e il limite con stanziamenti confermati senza estremi', () => {
+    const { annual, facts, calculate } = fixture();
+    delete facts.perimeterAct;
+    delete facts.split2018!.act;
+    delete facts.split2021!.act;
+    delete annual.straordinario2027!.savings!.act;
+    for (const row of facts.resources!) {
+      delete row.act;
+      row.amountStatus = 'allocated';
+    }
+    delete facts.reductions![0].act;
+    expect(calculate()).toMatchObject({ total: 107000, art23Subject: 105000, art23Excluded: 2000 });
+    facts.resources![1].amountStatus = 'estimated';
+    expect(calculate().total).toBeNull();
   });
   it('ripartisce le due disponibilità al centesimo senza duplicare le quote del catalogo EQ', () => {
     const { annual, facts, calculate } = fixture();

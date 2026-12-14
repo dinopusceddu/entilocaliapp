@@ -1,3 +1,4 @@
+import { confirmationAfterEdit } from '../domain/documentReferences2027';
 import { fund2027Surface, fund2027Panel } from './fund2027Appearance';
 import { DocumentReference2027 } from './DocumentReference2027';
 import { useState } from 'react';
@@ -54,21 +55,21 @@ export function Stable2027Section({ read2026 }: { read2026: () => Promise<FundDa
   const edit = (patch: Partial<Stable2027Evidence>) =>
     dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { risorseStabili2027: { ...info, ...patch } } });
   function editRow(letter: keyof NonNullable<Stable2027Evidence['rows']>, patch: Stable2027RowEvidence) {
-    edit({ rows: { ...info.rows, [letter]: { ...info.rows?.[letter], confirmed: false, ...patch } } });
+    edit({ rows: { ...info.rows, [letter]: { ...info.rows?.[letter], confirmed: confirmationAfterEdit(patch, info.rows?.[letter]?.confirmed), ...patch } } });
   }
   function writeFad(key: keyof typeof fad, value?: number) {
     dispatch({ type: 'UPDATE_FONDO_ACCESSORIO_DIPENDENTE_DATA', payload: { [key]: value } });
   }
-  function editCessations(rows: Stable2027Cessation[]) {
-    edit({ cessations: rows, rows: { ...info.rows, e: { ...info.rows?.e, confirmed: false } } });
+  function editCessations(rows: Stable2027Cessation[], confirmed = false) {
+    edit({ cessations: rows, rows: { ...info.rows, e: { ...info.rows?.e, confirmed } } });
   }
   const changeCessation = (id: string, patch: Partial<Stable2027Cessation>) =>
-    editCessations(cessations.map(row => row.id === id ? { ...row, ...patch } : row));
+    editCessations(cessations.map(row => row.id === id ? { ...row, ...patch } : row), confirmationAfterEdit(patch, info.rows?.e?.confirmed));
   const amount = (label: string, value: number | undefined, path: string, change: (value?: number) => void) =>
     <label>{label}<MonetaryInput acceptLocaleDecimal className={field} monetaryPath={path} value={value ?? ''}
       placeholder="Da acquisire" onChange={event => change(event.target.value === '' ? undefined : Number(event.target.value))} /></label>;
   const act = (label: string, value: string | undefined, change: (value: string) => void) =>
-    <label>{label}<input className={field} value={value ?? ''} placeholder="Da acquisire" onChange={event => change(event.target.value)} /></label>;
+    <DocumentReference2027 label={label} value={value} onChange={change} />;
 
   return <details id="risorse-stabili-2027" className={fund2027Surface}>
     <summary className="cursor-pointer text-lg font-semibold">Risorse stabili 2027</summary>
@@ -104,15 +105,13 @@ export function Stable2027Section({ read2026 }: { read2026: () => Promise<FundDa
                 } });
               }} />
           </label>
-          {act('Fonte della consistenza al 31 dicembre 2023', info.censusSource, censusSource => edit({ censusSource,
-            rows: { ...info.rows, a: { ...info.rows?.a, confirmed: false }, c: { ...info.rows?.c, confirmed: false } } }))}
+          {act('Fonte della consistenza al 31 dicembre 2023', info.censusSource, censusSource => edit({ censusSource }))}
           {annual.entityClassification?.entityType !== 'ASP' && <label className="flex items-start gap-2">
             <input type="checkbox" checked={info.assimilated === true} onChange={event => edit({
               assimilated: event.target.checked, rows: { ...info.rows, a: { ...info.rows?.a, confirmed: false } },
             })} /> Ente assimilato alle ASP ai sensi del CCNQ
           </label>}
-          {info.assimilated && act('Riscontro dell’assimilazione ad ASP', info.assimilationSource, assimilationSource => edit({ assimilationSource,
-            rows: { ...info.rows, a: { ...info.rows?.a, confirmed: false } } }))}
+          {info.assimilated && act('Riscontro dell’assimilazione ad ASP', info.assimilationSource, assimilationSource => edit({ assimilationSource }))}
         </div>
         <section className="space-y-2 rounded border p-3" aria-label="Applicabilità delle lettere b) e c)">
           <h3 className="font-semibold">Riparto ex art. 43 · lettere b) e c)</h3>
@@ -124,8 +123,7 @@ export function Stable2027Section({ read2026 }: { read2026: () => Promise<FundDa
               <option value="" disabled>Seleziona un esito</option>
               {Object.entries(ripartoLabels).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
             </select></label>
-            {act('Fonte del riscontro sul riparto', info.ripartoSource, ripartoSource => edit({ ripartoSource,
-              rows: { ...info.rows, b: { ...info.rows?.b, confirmed: false }, c: { ...info.rows?.c, confirmed: false } } }))}
+            {act('Fonte del riscontro sul riparto', info.ripartoSource, ripartoSource => edit({ ripartoSource }))}
             <p>Se il provvedimento o l’elenco non è disponibile, lascia «Da verificare». Registra «Non destinatario» quando il riscontro documenta l’esclusione.</p>
           </>}
         </section>
@@ -189,6 +187,8 @@ export function Stable2027Section({ read2026 }: { read2026: () => Promise<FundDa
                     onChange={event => editRow(letter, { treatment: (event.target.value || undefined) as Stable2027RowEvidence['treatment'] })}>
                     <option value="">Da verificare</option><option value="subject">Rilevante</option><option value="excluded">Esclusa per legge</option>
                   </select></label>
+                  {e.treatment === 'excluded' && <label><input type="checkbox" checked={e.exclusionVerified ?? !!e.exclusionSource?.trim()}
+                    onChange={event => editRow(letter, { exclusionVerified: event.target.checked })} /> Titolo di esclusione dal limite verificato</label>}
                   {e.treatment === 'excluded' && act('Titolo di esclusione dal limite', e.exclusionSource, exclusionSource => editRow(letter, { exclusionSource }))}
                 </div>}
                 {!e.absent && amount('Quota già compresa nella base 2026 (€)', row.included, basePath + 'included', included => editRow(letter, { included }))}

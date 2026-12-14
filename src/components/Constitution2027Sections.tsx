@@ -1,3 +1,4 @@
+import { confirmationAfterEdit } from '../domain/documentReferences2027';
 import { useState } from 'react';
 import { reconcileCompartmentOpening } from '../domain/compartmentOpening2027';
 import { constitutionAdoptionLabel, isAdoptedConstitution, isDocumentedConstitution } from '../logic/distribution/uses2027';
@@ -74,7 +75,7 @@ export function Constitution2027Sections() {
     const name = prior ? 'split2018' : 'split2021';
     const current = resolveSplit2027(annual, year);
     const edit = (value: Partial<SplitEvidence2027>, patch?: Partial<typeof annual>) => dispatch({
-      type: 'UPDATE_ANNUAL_DATA', payload: { ...patch, costituzione2027: { ...data, [name]: { ...current.evidence, confirmed: false, ...value } } },
+      type: 'UPDATE_ANNUAL_DATA', payload: { ...patch, costituzione2027: { ...data, [name]: { ...current.evidence, confirmed: confirmationAfterEdit(value, current.evidence?.confirmed), ...value } } },
     });
     const fad = fund.fondoAccessorioDipendenteData;
     const previousEq = prior ? fund.fondoElevateQualificazioniData.ris_incremento022MonteSalari2018
@@ -96,7 +97,7 @@ export function Constitution2027Sections() {
           value => prior ? edit({ staffBase: value }) : edit({}, { ccnlRecovery: { ...annual.ccnlRecovery, fondoRisorseDecentrate2024: value } }))}
         {amount('Base di riparto EQ ' + (prior ? 2021 : 2024), current.eqBase, prior ? path + name + '.eqBase' : 'annualData.ccnlRecovery.risorseEQ2024',
           value => prior ? edit({ eqBase: value }) : edit({}, { ccnlRecovery: { ...annual.ccnlRecovery, risorseEQ2024: value } }))}
-        {text('Fonti dei prospetti di riparto e monte salari', current.evidence.source, source => edit({ source }))}
+        <DocumentReference2027 label="Fonti dei prospetti di riparto e monte salari" value={current.evidence.source} onChange={source => edit({ source })} />
         {amount('Stanziamento effettivo 2027', current.amount, path + name + '.amount', value => edit({ amount: value }))}
         <DocumentReference2027 label="Atto di stanziamento o riscontro di zero" value={current.evidence.act} onChange={act => edit({ act })} />
       </div>
@@ -111,8 +112,7 @@ export function Constitution2027Sections() {
         <option value="">Da verificare</option>{statutoryKinds.map(kind => <option key={kind} value={kind}>{variableTitles[kind]}</option>)}
       </select></label>}
       {text('Titolo giuridico o descrizione del presupposto', row.title, title => edit({ title }))}
-      <DocumentReference2027 label="Atto 2027 e riferimento contabile" value={row.act} onChange={act => edit({ act })} />
-      <label>Stato dell’importo<select className={input} value={row.amountStatus ?? (row.confirmed && row.act?.trim() ? 'allocated' : '')}
+      <label>Stato dell’importo<select className={input} value={row.amountStatus ?? (row.confirmed ? 'allocated' : '')}
         onChange={event => edit({ amountStatus: (event.target.value || undefined) as VariableEvidence2027['amountStatus'] })}>
         <option value="">Da verificare</option><option value="estimated">Stimato</option><option value="allocated">Effettivamente stanziato</option>
       </select></label>
@@ -122,6 +122,7 @@ export function Constitution2027Sections() {
         edit({ treatment: (event.target.value || undefined) as VariableEvidence2027['treatment'] })}>
         <option value="">Da verificare</option><option value="SUBJECT">Rilevante</option><option value="EXCLUDED">Esclusa</option>
       </select></label>{text('Motivo o titolo normativo di esclusione', row.reason, reason => edit({ reason }))}</>}
+      <DocumentReference2027 label="Atto 2027 e riferimento contabile" value={row.act} onChange={act => edit({ act })} />
     </div>;
   }
   const legacyRows = report.rows.filter(row => row.id.startsWith('LEGACY_FAD_RESOURCE:') && row.component === 'VARIABLE' && !!row.amount && row.id !== savingsId);
@@ -140,7 +141,7 @@ export function Constitution2027Sections() {
           {split(2021)}
           <section className={block}>
             <h3 className="font-semibold">d) {variableTitles.d}</h3>
-            <p>Esercizio di provenienza {annual.straordinario2027?.savings?.origin ?? 'Da acquisire'} · destinazione 2027 · atto {annual.straordinario2027?.savings?.act || 'Da acquisire'}.</p>
+            <p>Esercizio di provenienza {annual.straordinario2027?.savings?.origin ?? 'Da acquisire'} · destinazione 2027{annual.straordinario2027?.savings?.act && ' · ' + annual.straordinario2027.savings.act}.</p>
             <p>Quota iscritta ed esclusa dal limite {money(annual.straordinario2027?.savings?.confirmed && !overtime.savingsIssue ? overtime.variableAddition : undefined)}.</p>
             {sourceButton('Correggi nella scheda straordinario', 'risorse2027-straordinario')}
             <p>I residui dei Fondi precedenti e le somme che tornano disponibili si trattano all’utilizzo ai sensi dell’art. 38.</p>
@@ -148,7 +149,7 @@ export function Constitution2027Sections() {
           {legacyRows.map(row => {
             const key = row.id.split(':')[1];
             const current = { kind: legacyVariableKinds[key], ...data.existing?.[row.id] };
-            const edit = (patch: VariableEvidence2027) => update({ existing: { ...data.existing, [row.id]: { ...current, confirmed: false, ...patch } } });
+            const edit = (patch: VariableEvidence2027) => update({ existing: { ...data.existing, [row.id]: { ...current, confirmed: confirmationAfterEdit(patch, current?.confirmed), ...patch } } });
             return <details key={row.id} id={'variabile-' + key} className={block}>
               <summary className="cursor-pointer font-semibold">{row.description} · {money(row.amount)}</summary>
               <p>Importo dalla voce esistente 2027.</p>
@@ -157,7 +158,7 @@ export function Constitution2027Sections() {
                 edit({});
               })}
               {evidence(current, edit, true)}
-              <button type="button" className={btn} onClick={() => edit({ confirmed: true })}>Conferma riscontro</button>
+              <button type="button" className={btn} disabled={row.operation !== 'DEDUCTION' && !current.confirmed && current.amountStatus !== 'allocated'} onClick={() => edit({ confirmed: true })}>Conferma riscontro</button>
               {' '}{sourceButton('Torna al prospetto', 'prospetto-costituzione-2027')}
             </details>;
           })}
@@ -168,7 +169,7 @@ export function Constitution2027Sections() {
             {kind === 'regione' && <p>Indica la quota ancora ammissibile e mai confluita nel consolidato regionale.</p>}
             {data.resources?.map((row, index) => {
               if (row.kind !== kind) return null;
-              const edit = (patch: Partial<typeof row>) => update({ resources: data.resources?.map(item => item.id === row.id ? { ...item, confirmed: false, ...patch } : item) });
+              const edit = (patch: Partial<typeof row>) => update({ resources: data.resources?.map(item => item.id === row.id ? { ...item, confirmed: confirmationAfterEdit(patch, item?.confirmed), ...patch } : item) });
               return <details key={row.id} id={'risorsa-' + row.id} className={block} data-testid={'variable-resource-' + kind}>
                 <summary className="cursor-pointer font-semibold">{row.title || 'Nuova voce'} · 2027 · {money(row.amount)}</summary>
                 {amount('Importo 2027', row.amount, path + 'resources.' + index + '.amount', value => edit({ amount: value }))}
@@ -181,8 +182,9 @@ export function Constitution2027Sections() {
                 {report.rows.find(item => item.id === 'ART37_VAR:' + row.id || item.id.startsWith('ART37_VAR:' + row.id + ':check:'))?.status !== 'VALID'
                   && <p className="text-sm text-amber-900">{report.rows.find(item => item.id === 'ART37_VAR:' + row.id || item.id.startsWith('ART37_VAR:' + row.id + ':check:'))?.reason}</p>}
                 <div className="flex flex-wrap gap-3">
+                  {!row.confirmed && row.amountStatus !== 'allocated' && <p>Per confermare seleziona «Effettivamente stanziato». Puoi salvare la stima in bozza.</p>}
                   {row.confirmed ? <span className="self-center text-sm font-semibold">Riscontro registrato</span>
-                    : <button type="button" className={btn} onClick={() => edit({ confirmed: true })}>Conferma risorsa</button>}
+                    : <button type="button" className={btn} disabled={row.amountStatus !== 'allocated'} onClick={() => edit({ confirmed: true })}>Conferma risorsa</button>}
                   <button type="button" className={link} onClick={() => update({ resources: data.resources?.filter(item => item.id !== row.id) })}>Rimuovi dalla bozza</button>
                   {sourceButton('Torna al prospetto', 'prospetto-costituzione-2027')}
                 </div>
@@ -196,7 +198,7 @@ export function Constitution2027Sections() {
             {data.reductions?.map((row, index) => {
               const target = targets.find(item => item.id === row.target);
               const preview = resolveReduction2027(row, target);
-              const edit = (patch: Partial<typeof row>) => update({ reductions: data.reductions?.map(item => item.id === row.id ? { ...item, confirmed: false, ...patch } : item) });
+              const edit = (patch: Partial<typeof row>) => update({ reductions: data.reductions?.map(item => item.id === row.id ? { ...item, confirmed: confirmationAfterEdit(patch, item?.confirmed), ...patch } : item) });
               return <fieldset key={row.id} id={'costituzione-riduzione-' + index} tabIndex={-1} className={block} data-testid="fund-reduction">
                 <legend>Riduzione {index + 1}</legend>
                 <div className="grid gap-2 sm:grid-cols-2">

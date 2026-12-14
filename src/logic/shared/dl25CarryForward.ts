@@ -38,7 +38,7 @@ export function resolveDl25TotalCeiling(base: Dl25AnnualState): number | undefin
 
 /** Big.js comparisons precede final cent rounding: no tolerance permits overspending. */
 export function resolveDl25CarryForward(input: Dl25CarryForwardState & {
-  referenceYear?: number; totalCeiling?: number;
+  referenceYear?: number; totalCeiling?: number; use2027Inputs?: boolean;
 }): Dl25CarryForwardResult {
   const out: Dl25CarryForwardResult = { state: 'UNDETERMINED', issues: [], totalCeiling: input.totalCeiling };
   const fail = (state: Dl25State, issue: string) => ({ ...out, state, issues: [issue] });
@@ -51,7 +51,7 @@ export function resolveDl25CarryForward(input: Dl25CarryForwardState & {
   if (prior === undefined) return fail('UNDETERMINED', 'PRIOR_DL25_STOCK_MISSING');
   if (!amount(prior) || (input.referenceYear === 2025 && prior !== 0)) return fail('INVALID', 'PRIOR_DL25_STOCK_INVALID');
   if (new Big(prior).gt(input.totalCeiling)) return fail('INVALID', 'PRIOR_DL25_STOCK_EXCEEDS_CEILING');
-  if (input.referenceYear > 2025 && !input.priorStockProvenance?.trim()) return fail('UNDETERMINED', 'PRIOR_DL25_STOCK_PROVENANCE_MISSING');
+  if (input.referenceYear > 2025 && !(input.referenceYear === 2027 && input.use2027Inputs) && !input.priorStockProvenance?.trim()) return fail('UNDETERMINED', 'PRIOR_DL25_STOCK_PROVENANCE_MISSING');
   out.priorCumulativeApplied = prior;
   out.remainingCapacity = money(new Big(input.totalCeiling).minus(prior));
   let delta = input.currentYearDelta;
@@ -89,7 +89,7 @@ export function resolveAnnualDl25(data: Partial<FundData>): Dl25CarryForwardResu
   const facts = data.annualData?.dl25;
   const fad = data.fondoAccessorioDipendenteData;
   const hasStoredAmount = fad?.st_incrementoDL25_2025 != null || fad?.st_incrementoDecretoPA != null;
-  return resolveDl25CarryForward({ ...facts, referenceYear: data.annualData?.annoRiferimento,
+  return resolveDl25CarryForward({ ...facts, use2027Inputs: !!facts?.instruction2027, referenceYear: data.annualData?.annoRiferimento,
     totalCeiling: facts ? resolveDl25TotalCeiling(facts) : undefined,
     legacyStoredAmount: facts?.legacyStoredAmount ?? (facts?.version === 1 || !hasStoredAmount ? undefined : resolveDL25IncrementValue(fad!)),
   });

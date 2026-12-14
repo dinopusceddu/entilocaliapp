@@ -1,3 +1,4 @@
+import { isDocumentPath } from '../domain/documentReferences2027';
 import { z } from 'zod';
 import type { NormativeData } from '../domain';
 import { allocationInstitutes } from '../domain/allocation2027';
@@ -208,5 +209,35 @@ export function buildFundWorkbook2027Catalog(normativeData: NormativeData): Work
   });
   section('Destinazioni pregresse', 'distribuzioneRisorseData', DistribuzioneRisorseDataSchema.shape);
   section('Estremi e attestazioni', 'annualData', { documentMetadata });
+  return { sections, tables };
+}
+
+export const actsSheet = 'Atti principali (facoltativi)';
+const principal: Record<string, string> = {
+  'annualData.aperturaFondo2027.determination': '1 · Costituzione del Fondo 2026',
+  'annualData.aperturaFondo2027.review': '1 · Certificazione della parte stabile 2026',
+  'annualData.documentMetadata.numDeliberaGc': '2 · Delibera di bilancio / PEG 2027 · numero',
+  'annualData.documentMetadata.dataDeliberaGc': '2 · Delibera di bilancio / PEG 2027 · data',
+  'annualData.costituzione2027.constitutiveAct': '3 · Determina di costituzione 2027 · riferimento completo',
+  'annualData.documentMetadata.numeroDetermina': '3 · Determina di costituzione 2027 · numero',
+  'annualData.documentMetadata.dataDetermina': '3 · Determina di costituzione 2027 · data',
+  'annualData.documentMetadata.numVerbaleRevisori': '4 · Parere dell’organo di revisione · numero del verbale',
+  'annualData.documentMetadata.dataVerbaleRevisori': '4 · Parere dell’organo di revisione · data',
+  'annualData.documentMetadata.opinionOutcome': '4 · Esito del parere',
+  'annualData.documentMetadata.notaGenerale': 'Nota generale (facoltativa)',
+};
+
+export function secondaryReference(field: WorkbookField) {
+  return isDocumentPath(field.path) || /\.(?:missingEvidence|fundNotes|limitNotes|adjustedNotes|eligibilityNote|notes|firmaDigitale)$/.test(field.path);
+}
+
+// Il catalogo completo rimane la lista dei percorsi ammessi anche per i file 31e5d93.
+export function collectionCatalog(full: WorkbookCatalog, preserveDetails: boolean): WorkbookCatalog {
+  const byPath = new Map(full.sections.flatMap(section => section.fields.map(field => [field.path, field] as const)));
+  const acts = Object.entries(principal).map(([path, label]) => ({ ...byPath.get(path)!, label }));
+  const sections = full.sections.map(section => ({ ...section, fields: section.fields.filter(field =>
+    !principal[field.path] && (preserveDetails || !secondaryReference(field))) }));
+  sections.push({ name: actsSheet, fields: acts });
+  const tables = full.tables.map(table => ({ ...table, fields: table.fields.filter(field => preserveDetails || !secondaryReference(field)) }));
   return { sections, tables };
 }

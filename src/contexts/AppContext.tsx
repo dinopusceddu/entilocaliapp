@@ -1,3 +1,4 @@
+import { PracticeReferences } from '../components/DocumentReference2027';
 import { markArt23ResultStale } from '../domain/art23Verification';
 // contexts/AppContext.tsx
 import React, { createContext, useReducer, Dispatch, useContext, useCallback, useEffect, useMemo } from 'react';
@@ -1718,7 +1719,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   return (
     <AppContext.Provider value={contextValue}>
       <MonetaryDraftIssuesContext.Provider value={visibleMonetaryDraftIssues}>
-        <MonetaryDraftContext.Provider key={`${state.currentEntity?.id}:${state.currentYear}`} value={registerMonetaryDraft}>{children}</MonetaryDraftContext.Provider>
+        <MonetaryDraftContext.Provider key={`${state.currentEntity?.id}:${state.currentYear}`} value={registerMonetaryDraft}><PracticeReferences data={state.fundData}>{children}</PracticeReferences></MonetaryDraftContext.Provider>
       </MonetaryDraftIssuesContext.Provider>
     </AppContext.Provider>
   );

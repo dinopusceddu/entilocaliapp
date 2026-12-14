@@ -1,3 +1,4 @@
+import { DocumentReference2027 } from './DocumentReference2027';
 import { fund2027Surface, fund2027Panel } from './fund2027Appearance';
 import { useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
@@ -44,6 +45,8 @@ export function Uses2027Section() {
   };
   const text = (label: string, value: string | undefined, edit: (value: string) => void) =>
     <label>{label}<input className={input} value={value ?? ''} placeholder="Da acquisire" onChange={event => edit(event.target.value)} /></label>;
+  const doc = (label: string, value: string | undefined, edit: (value: string) => void) =>
+    <DocumentReference2027 label={label} value={value} onChange={edit} />;
   const amount = (label: string, value: number | undefined, policy: string, edit: (value?: number) => void) =>
     <label>{label}<MonetaryInput className={input} monetaryPath={policy} acceptLocaleDecimal value={value ?? ''} placeholder="Da acquisire"
       onChange={event => edit(event.target.value === '' ? undefined : Number(event.target.value))} /></label>;
@@ -159,7 +162,7 @@ export function Uses2027Section() {
               {(kind === 'allowance' || kind === 'progression') && <option value="personnel">Calcolo da Personale in servizio</option>}
               <option value="notApplicable">Inapplicabilità attestata</option>
             </select></label>
-            {text('Fonte del servizio personale', e.source, source => editFixed(kind, { source }))}
+            {doc('Fonte del servizio personale', e.source, source => editFixed(kind, { source }))}
             {text('Periodo di competenza', e.period, period => editFixed(kind, { period }))}
             {amount('Quota a bilancio, separata dal Fondo', e.budget, p + '.budget', budget => editFixed(kind, { budget }))}
             {amount('Importo documentato a carico del Fondo', row.document, 'distribuzioneRisorseData.' + legacyPaths[kind], value => {
@@ -194,7 +197,7 @@ export function Uses2027Section() {
               {view.allowance.priorityUsed != null && <p>Incremento da coprire con altre risorse stabili <strong>{money(Math.max(0, view.allowance.increment - view.allowance.priorityUsed))}</strong>.</p>}
               {view.allowance.incrementEstimated && <p className="sm:col-span-2 text-amber-900">Incremento stimato. {view.allowance.needed ? 'Per applicarlo al Comune acquisisci il decreto di riparto ex art. 43 e verifica la quota b).' : 'Verifica l’ente e il finanziamento prioritario nelle risorse stabili.'}</p>}
             </div>
-            {view.allowance.needed && text('Estremi del decreto di riparto ex art. 43', data.decree, decree => update({ decree }))}
+            {view.allowance.needed && doc('Estremi del decreto di riparto ex art. 43', data.decree, decree => update({ decree }))}
             <button type="button" className={link} onClick={() => openFund(view.allowance.needed ? 'stabile-lettera-b' : 'stabile-lettera-c')}>Apri la risorsa stabile prioritaria</button>
             <p className="text-sm">Per assunzioni, cessazioni o cambi d’orario separa i periodi in gruppi con le mensilità spettanti risultanti dai paghe.</p>
           </>}
@@ -204,7 +207,7 @@ export function Uses2027Section() {
             {row.difference != null && ' · differenza a perimetro omogeneo ' + money(row.difference)} · base scelta {row.mode === 'personnel' ? 'elenco del personale 2027' : row.mode === 'aggregate' ? 'calcolo aggregato' : row.mode === 'document' ? 'prospetto documentato' : row.mode === 'notApplicable' ? 'inapplicabilità attestata' : 'da acquisire'}.</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {amount('Somma liberata per eventi 2026', e.releaseAmount, p + '.releaseAmount', releaseAmount => editFixed(kind, { releaseAmount }))}
-            {text('Prospetto cessazioni o passaggi 2026', e.releaseSource, releaseSource => editFixed(kind, { releaseSource }))}
+            {doc('Prospetto cessazioni o passaggi 2026', e.releaseSource, releaseSource => editFixed(kind, { releaseSource }))}
             <label>Evento del 2026<select className={input} value={e.releaseCause ?? ''} onChange={event =>
               editFixed(kind, { releaseCause: (event.target.value || undefined) as FixedUseEvidence2027['releaseCause'] })}>
               <option value="">Da individuare</option><option value="cessation">Cessazione</option><option value="higherArea">Acquisizione di area superiore</option><option value="both">Entrambe, da prospetto</option>
@@ -222,7 +225,7 @@ export function Uses2027Section() {
       <section id="uses-residues-2027" tabIndex={-1} className={block}>
         <h4 className="font-semibold">Residui contabili di Fondi precedenti</h4>
         <p>Registra la quota residua riutilizzabile ai sensi dell’art. 38. Le economie dello straordinario fanno già parte della costituzione 2027.</p>
-        {text('Attestazione contabile sulle disponibilità o sulla loro assenza', data.residuesReview, residuesReview => update({ residuesReview }))}
+        {doc('Attestazione contabile sulle disponibilità o sulla loro assenza', data.residuesReview, residuesReview => update({ residuesReview }))}
         {view.residues.map((row, index) => {
           const edit = (patch: Partial<UsableResidue2027>) => update({ residues: data.residues?.map(item => item.id === row.id ? { ...item, ...patch } : item) });
           return <fieldset key={row.id} id={'uses-residue-' + row.id} tabIndex={-1} className={block} data-testid="uses-residue">
@@ -230,8 +233,8 @@ export function Uses2027Section() {
             <div className="grid gap-2 sm:grid-cols-2">
               {number('Esercizio di provenienza', row.year, 2026, '1', year => edit({ year }))}
               {amount('Importo ancora utilizzabile', row.amount, path + 'residues.' + index + '.amount', value => edit({ amount: value }))}
-              {text('Riscontro contabile', row.act, act => edit({ act }))}
-              {text('Riferimento univoco a capitolo e riga', row.reference, reference => edit({ reference }))}
+              {doc('Riscontro contabile', row.act, act => edit({ act }))}
+              {doc('Riferimento univoco a capitolo e riga', row.reference, reference => edit({ reference }))}
               <label>Provenienza<select className={input} value={row.origin ?? ''} onChange={event =>
                 edit({ origin: (event.target.value || undefined) as UsableResidue2027['origin'] })}>
                 <option value="">Da acquisire</option><option value="STABLE">Stabile di un Fondo precedente</option><option value="VARIABLE">Variabile di un Fondo precedente</option>

@@ -29,7 +29,6 @@ export function openingRequirements(draft: FundOpening2027): string[] {
   if (draft.area !== 'employees') missing.push('Riscontro per il personale non dirigente');
   if (draft.outcome !== 'favorable') missing.push(draft.outcome === 'conditional'
     ? 'Conferma delle condizioni poste dal revisore' : 'Parere favorevole sulla parte stabile');
-  if (draft.missingEvidence?.trim()) missing.push(draft.missingEvidence.trim());
   if (draft.compartment60) missing.push(...reconcileCompartmentOpening(draft).blocking);
   return missing;
 }

@@ -14,22 +14,19 @@ export function resolveOvertime2027(annual: AnnualData, fad: FondoAccessorioDipe
   const legacyExcluded = annual.quadroRisorse2027?.overtimeExcluded;
 
   const stableIssue = cut == null ? 'Indicare l’importo della riduzione stabile.'
-    : !stable?.act?.trim() ? 'Indicare l’atto che dispone la riduzione stabile.'
-    : stable.consolidated == null || stable.ordinaryNet == null ? 'Verificare il consolidato e se lo stanziamento di partenza è già al netto.'
+    : stable?.consolidated == null || stable.ordinaryNet == null ? 'Verificare il consolidato e se lo stanziamento di partenza è già al netto.'
     : start == null || (!stable.ordinaryNet && cut > start) ? 'Verificare che lo stanziamento di partenza copra la riduzione.' : '';
   const incrementIssue = increase == null ? 'Indicare l’importo dell’incremento.'
     : start == null ? 'Acquisire lo stanziamento di partenza.'
-    : !increment?.act?.trim() ? 'Indicare l’atto di finanziamento e la copertura di bilancio.'
-    : increment.ordinaryIncludes == null ? 'Indicare se lo stanziamento di partenza comprende già l’incremento.'
+    : increment?.ordinaryIncludes == null ? 'Indicare se lo stanziamento di partenza comprende già l’incremento.'
     : increment.ordinaryIncludes && increase > start ? 'L’incremento già compreso supera lo stanziamento di partenza.'
     : annual.hasDirigenza == null ? 'Indicare nel quadro delle risorse se l’ente ha dirigenza.'
     : annual.hasDirigenza === false && deduction == null ? 'Indicare la quota finanziata da riduzione del Fondo, anche se attestata a zero.'
     : (deduction ?? 0) > increase ? 'La riduzione del Fondo supera l’incremento da finanziare.'
     : annual.hasDirigenza === true && deduction ? 'Per un ente con dirigenza la riduzione del Fondo deve essere pari a zero.'
-    : deduction && !increment.agreement?.trim() ? 'Acquisire la previa contrattazione integrativa e inserirne gli estremi in questa scheda.' : '';
+    : deduction && !(increment.agreementVerified ?? increment.agreement?.trim()) ? 'Conferma la previa contrattazione integrativa.' : '';
   const savingsIssue = economy == null ? 'Indicare le economie accertate a consuntivo.'
     : savings?.origin !== annual.annoRiferimento - 1 ? 'Indicare l’esercizio precedente come anno di provenienza.'
-    : !savings.act?.trim() ? 'Acquisire l’atto di accertamento a consuntivo e inserirne gli estremi.'
     : savings.used == null ? 'Indicare la quota già utilizzata, anche se attestata a zero.'
     : savings.used > economy ? 'La quota già utilizzata supera le economie accertate.' : '';
   const applyStable = !stableIssue && (preview || stable?.confirmed);
@@ -59,9 +56,10 @@ export function resolveOvertime2027(annual: AnnualData, fad: FondoAccessorioDipe
   const specificRows = (specific ?? []).map(row => {
     const issue = duplicateIds.has(row.id) ? 'Risorsa ripetuta. Riconciliare la registrazione.'
       : !row.kind || row.amount == null ? 'Indicare la fattispecie e l’importo documentato.'
-      : !row.fundingTitle?.trim() ? 'Indicare la norma di finanziamento e l’atto di assegnazione.'
-      : !row.treatment || (row.treatment === 'excluded' && !row.exclusionTitle?.trim())
-        ? 'Acquisire il titolo di esclusione dal limite oppure qualificare la quota come rilevante.' : '';
+      : row.treatment === 'excluded' && !(row.exclusionVerified ?? row.exclusionTitle?.trim())
+        ? 'Verificare il titolo di esclusione dal limite.'
+      : !row.treatment
+        ? 'Indicare se la quota è esclusa o rilevante ai fini del limite.' : '';
     if (issue || !row.confirmed) issues.push(issue || 'Confermare la risorsa per disposizione di legge.');
     return { ...row, issue, applied: !issue && (preview || row.confirmed === true) };
   });

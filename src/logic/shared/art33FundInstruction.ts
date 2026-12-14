@@ -3,8 +3,7 @@ import { calculateArt23c2Adjustment } from '../calculation/fundCalculations';
 import { resolveArt33AnnualDataPolicy } from './art33ApplicationPolicy';
 
 export function hasArt33Evidence(evidence: NormalizedInput['annualData']['art33Evidence']) {
-  return !!evidence && [evidence.fundSource, evidence.poSource, evidence.perimeter,
-    evidence.staff2018Source, evidence.staff2027Source, evidence.staff2027Period].every(value => value?.trim());
+  return !!evidence && [evidence.perimeter, evidence.staff2027Period].every(value => value?.trim());
 }
 
 export function resolveFundArt33Instruction(input: NormalizedInput, references: Record<string, string>) {

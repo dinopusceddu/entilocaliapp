@@ -72,7 +72,6 @@ export function Art33Instruction2027({ normative }: { normative: NormativeData }
         <option value="">Da istruire</option><option value="APPLY">Applicare secondo la verifica dell’ente</option><option value="DO_NOT_APPLY">Non applicare secondo la verifica dell’ente</option>
       </select></label>}
       {annual.art33ManualDecision && <p>Decisione manuale registrata · {annual.art33ManualDecision === 'APPLY' ? 'Applicare' : 'Non applicare'}. {policy.reason}</p>}
-      {note('Riferimento o verifica del regime', evidence.eligibilityNote, eligibilityNote => edit({ eligibilityNote }))}
       {policy.action === 'APPLY' && <>
         <h3 className="font-semibold">Risorse 2018 pertinenti</h3>
         <p>Indica le risorse pertinenti del Fondo del comparto e le quote per posizione e risultato delle PO, escludendo le poste estranee al limite. Usa la stessa platea nel Fondo e nelle consistenze.</p>
@@ -80,8 +79,6 @@ export function Art33Instruction2027({ normative }: { normative: NormativeData }
         <div className="grid gap-3 md:grid-cols-2">
           {amount('Fondo 2018 pertinente (€)', 'fondoPersonaleNonDirEQ2018_Art23')}
           {amount('Posizioni organizzative 2018 (€)', 'fondoEQ2018_Art23')}
-          <DocumentReference2027 label="Fonte Fondo 2018" value={evidence.fundSource} onChange={fundSource => edit({ fundSource })} />
-          <DocumentReference2027 label="Fonte posizioni organizzative 2018" value={evidence.poSource} onChange={poSource => edit({ poSource })} />
           {note('Perimetro delle risorse e del personale', evidence.perimeter, perimeter => edit({ perimeter }))}
         </div>
         <h3 className="font-semibold">Personale di riferimento</h3>
@@ -96,8 +93,6 @@ export function Art33Instruction2027({ normative }: { normative: NormativeData }
             <p>Personale al 31 dicembre 2018 · {annual.personale2018PerArt23?.length && !analytic2018.issues.length && annual.personale2018PerArt23.every(row => row.partTimePercentage != null) ? fte.format(analytic2018.totalFte) : 'Da acquisire o verificare'}</p>
             <p>Personale equivalente 2027 · {annual.personaleAnnoRifPerArt23?.length && !analyticCurrent.issues.length && annual.personaleAnnoRifPerArt23.every(row => row.partTimePercentage != null && row.cedoliniEmessi != null) ? fte.format(analyticCurrent.totalFte) : 'Da acquisire o verificare'}</p>
           </>}
-          <DocumentReference2027 label="Fonte personale 2018" value={evidence.staff2018Source} onChange={staff2018Source => edit({ staff2018Source })} />
-          <DocumentReference2027 label="Fonte personale 2027" value={evidence.staff2027Source} onChange={staff2027Source => edit({ staff2027Source })} />
           {note('Periodo e criterio del prospetto 2027', evidence.staff2027Period, staff2027Period => edit({ staff2027Period }))}
           <label>Natura dei dati 2027<select className={field} value={evidence.staff2027Kind ?? ''} onChange={event =>
             edit({ staff2027Kind: (event.target.value || undefined) as NonNullable<AnnualData['art33Evidence']>['staff2027Kind'] })}>
@@ -108,16 +103,23 @@ export function Art33Instruction2027({ normative }: { normative: NormativeData }
         {(diff2018 || diffCurrent) && <p>Scostamento del prospetto aggregato dal dettaglio · {diff2018 && '2018 ' + diff2018 + ' unità. '}{diffCurrent && '2027 ' + diffCurrent + ' unità.'} Verifica quale consistenza è documentata.</p>}
         {annual.manualDipendentiEquivalenti2018 != null && !manual && <p>Il dato aggregato 2018 resta disponibile passando alla modalità da prospetto.</p>}
       </>}
+      <details className="space-y-2"><summary className="cursor-pointer">Fonti e riscontri art. 33 (facoltativi)</summary>
+        {note('Riferimento o verifica del regime', evidence.eligibilityNote, eligibilityNote => edit({ eligibilityNote }))}
+        <DocumentReference2027 label="Fonte Fondo 2018" value={evidence.fundSource} onChange={fundSource => edit({ fundSource })} />
+        <DocumentReference2027 label="Fonte posizioni organizzative 2018" value={evidence.poSource} onChange={poSource => edit({ poSource })} />
+        <DocumentReference2027 label="Fonte personale 2018" value={evidence.staff2018Source} onChange={staff2018Source => edit({ staff2018Source })} />
+        <DocumentReference2027 label="Fonte personale 2027" value={evidence.staff2027Source} onChange={staff2027Source => edit({ staff2027Source })} />
+      </details>
       <div className="rounded bg-slate-50 p-4" aria-live="polite">
         {evidence.staff2027Kind === 'forecast' && policy.action === 'APPLY' && <p className="font-semibold">Stima 2027 da verificare a consuntivo</p>}
-        {evidence.staff2027Kind === 'actual' && details && <p className="font-semibold">{documented ? 'Consuntivo 2027' : 'Consuntivo 2027 · Fonti da completare'}</p>}
+        {evidence.staff2027Kind === 'actual' && details && <p className="font-semibold">{documented ? 'Consuntivo 2027' : 'Consuntivo 2027 · Dati da completare'}</p>}
         {details && <>
           <p>Base 2018 {formatCurrency(details.base)} ÷ {fte.format(details.fte2018)} unità = {formatCurrency(details.mean)} pro capite.</p>
           <p>Consistenza 2027 {fte.format(details.fteCurrent)} unità. Variazione {fte.format(details.variation)} unità.</p>
           <p data-testid="art33-2027-outcome">Adeguamento massimo del limite · <strong>{formatCurrency(adjustment.importo)}</strong></p>
           {town && details.variation < 0 && <p>Il personale è diminuito. Per il Comune opera la salvaguardia del limite iniziale.</p>}
           {details.variation === 0 && <p>La consistenza è invariata. L’adeguamento è pari a zero.</p>}
-          {(!documented || !evidence.staff2027Kind) && <p>Completa fonti, periodo, perimetro e natura dei dati prima di utilizzare l’esito.</p>}
+          {(!documented || !evidence.staff2027Kind) && <p>Completa periodo, perimetro e natura dei dati prima di utilizzare l’esito.</p>}
         </>}
         {!details && <p data-testid="art33-2027-outcome">{policy.action === 'SKIP' ? 'Adeguamento ordinario non applicato' : 'Adeguamento non determinabile'}</p>}
         {adjustment.missingPrerequisites.length > 0 && <ul className="list-disc pl-5">{adjustment.missingPrerequisites.map(code => <li key={code}>{missing[code] ?? policy.reason}</li>)}</ul>}

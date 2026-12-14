@@ -33,13 +33,13 @@ export function readHistorical2016(data: HistoricalData, year: number):
     const row = evidence?.components?.[key];
     const treatment = row?.treatment;
     // Explicit, documented exclusions and already-counted items contribute no second amount.
-    const zeroContribution = treatment && treatment !== 'included' && row.source?.trim() && row.reason?.trim();
-    const requiresEvidence = evidence && (!row?.source?.trim() || !row.reason?.trim() || !treatment);
+    const zeroContribution = treatment && treatment !== 'included' && row?.reason?.trim();
+    const requiresEvidence = evidence && (!row?.reason?.trim() || !treatment);
     return [target, zeroContribution ? 0 : requiresEvidence ? undefined : data[key]];
   }));
   return {
     ...components,
-    certificato: evidence?.scope === 'partial' || (evidence && (evidence.scope !== 'entity' || !evidence.source?.trim() || !evidence.perimeter?.trim()))
+    certificato: evidence?.scope === 'partial' || (evidence && (evidence.scope !== 'entity' || !evidence.perimeter?.trim()))
       ? undefined : data.manualPersonalFundLimit2016,
   };
 }
