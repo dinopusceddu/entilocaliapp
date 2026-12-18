@@ -302,7 +302,12 @@ describe('React closure and DELETE integration; economic functions and persisten
   f.stateRepo.getState.mockImplementation(async(_user:any,entityId:string,year:number)=>({data:{
    entity_id:entityId,current_year:year,user_id:'historical-owner',email:'owner@b1.invalid',role:'USER',
    fund_data:openFund(year),b1i4_version:version,b1i4_expected:null},error:null}));
-  const h=await boot();allowWrites();edit(h,'Operazione ADMIN');
+  const h=renderHook(()=>useAppContext(),{wrapper:Wrapper});
+  await waitFor(()=>expect(h.result.current.state.entities).toContainEqual(f.entity));
+  expect(h.result.current.state.currentEntity).toBeUndefined();
+  await act(async()=>{await h.result.current.switchYearAtomic(2026,f.entity);});
+  await waitFor(()=>expect(h.result.current.state.hydratedSnapshotKey).toBe(f.entity.id+':2026'));
+  allowWrites();edit(h,'Operazione ADMIN');
   let result:any;await act(async()=>{result=await h.result.current.saveState();});
   expect(result.success).toBe(true);
   expect(f.stateRepo.upsertState.mock.calls[0][0]).toMatchObject({user_id:'historical-owner',email:'owner@b1.invalid',role:'USER',b1i4_expected:version});

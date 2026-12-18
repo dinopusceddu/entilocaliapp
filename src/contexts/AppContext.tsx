@@ -1049,8 +1049,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await loadAvailableYearsForEntity();
   }, [loadAvailableYearsForEntity]);
 
-  // Load user role on user change
+  // Il ruolo provvisorio GUEST non deve avviare un cambio anno con un elenco parziale.
+  const [roleReadyFor, setRoleReadyFor] = React.useState<string | null>(null);
   useEffect(() => {
+    let active = true;
+    setRoleReadyFor(previous => previous === user?.id ? previous : null);
     if (user) {
       const authUser = {
         id: user.id,
@@ -1058,8 +1061,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         email: user.email || '',
         role: state.currentUser.role
       };
-      fetchUserRoleWorkflow(deps, authUser, dispatch);
+      void fetchUserRoleWorkflow(deps, authUser, action => {
+        if (!active || authRef.current?.id !== authUser.id) return;
+        dispatch(action);
+        setRoleReadyFor(authUser.id);
+      });
     }
+    return () => { active = false; };
   }, [deps, user, dispatch]);
 
 
@@ -1402,10 +1410,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [deps, state.currentUser, state.isYearSwitching, dispatch, switchYearAtomic, isContextSwitchRequestCurrent]);
 
   useEffect(() => {
-    if (user) {
-      loadEntities();
+    if (user && roleReadyFor === user.id && state.currentUser.id === user.id) {
+      void loadEntities();
     }
-  }, [user?.id, state.currentUser?.id, state.currentUser?.role]);
+  }, [user?.id, roleReadyFor, state.currentUser?.id, state.currentUser?.role]);
 
   // AG-122 FIX: Usare contextKey (ente) come chiave del flag invece di un booleano globale.
   // Così il load iniziale viene eseguito ogni volta che cambia l'ente attivo.
