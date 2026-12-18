@@ -263,8 +263,9 @@ Deno.serve(async (req) => {
 
     const payload = (await req.json()) as RequestPayload;
     const inputMode = payload.inputMode === "description" ? "description" : "pdf";
-    const modelId =
-      payload.model === "pro" ? "gemini-2.5-pro" : "gemini-2.5-flash";
+    const modelId = "gemini-3.8-flash";
+    // Keep the existing request values compatible with clients already open.
+    const thinkingLevel = payload.model === "pro" ? "HIGH" : "LOW";
     const compactCatalog = formatCompactCatalog(payload.catalog);
 
     let systemInstructionText = SYSTEM_INSTRUCTION;
@@ -429,11 +430,8 @@ Deno.serve(async (req) => {
             },
             contents: [{ role: "user", parts }],
             generationConfig: {
-              temperature: 0.1,
               maxOutputTokens: 32768,
-              thinkingConfig: {
-                thinkingBudget: modelId === "gemini-2.5-flash" ? 2048 : 4096,
-              },
+              thinkingConfig: { thinkingLevel },
               responseMimeType: "application/json",
               responseSchema: GEMINI_RESPONSE_SCHEMA,
             },
@@ -460,6 +458,11 @@ Deno.serve(async (req) => {
       }
       console.error(`extract-fondo-2027 Gemini error (${geminiRes.status}): ${detail}`);
 
+      if (geminiRes.status === 404) {
+        return json({
+          error: "Il modello AI per l’importazione non è disponibile. Avvisa l’amministratore. Non occorre modificare i documenti.",
+        }, 503);
+      }
       if (geminiRes.status === 429) {
         return json(
           {
@@ -473,7 +476,7 @@ Deno.serve(async (req) => {
         return json(
           {
             error:
-              "Chiave Gemini API non valida o priva di autorizzazione sul server staging. Verifica GEMINI_PDF_API_KEY nei secrets Supabase.",
+              "Il servizio AI non è autorizzato per questa operazione. Avvisa l’amministratore.",
           },
           502
         );

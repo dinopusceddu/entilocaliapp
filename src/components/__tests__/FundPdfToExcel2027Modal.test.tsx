@@ -113,7 +113,7 @@ describe('FundPdfToExcel2027Modal — flusso multi-PDF, scansioni e importazione
       ],
       tableRows: [],
       ambiguities: ['Verificare se esiste scorporo art. 60'],
-      modelUsed: 'gemini-2.5-flash',
+      modelUsed: 'gemini-3.8-flash',
       visualModeUsed: false,
     });
 
@@ -142,6 +142,9 @@ describe('FundPdfToExcel2027Modal — flusso multi-PDF, scansioni e importazione
       expect(screen.getByText('Testo digitale')).toBeInTheDocument();
     });
 
+    const mode = screen.getByLabelText(/Analisi AI · Gemini 3.8 Flash/i);
+    expect(mode).toHaveValue('flash');
+    fireEvent.change(mode, { target: { value: 'pro' } });
     fireEvent.click(screen.getByRole('button', { name: /Analizza PDF con AI/i }));
 
     await waitFor(() => {
@@ -149,6 +152,7 @@ describe('FundPdfToExcel2027Modal — flusso multi-PDF, scansioni e importazione
     });
     expect(screen.getByText(/Verificare se esiste scorporo art\. 60/i)).toBeInTheDocument();
 
+    expect(mockExtract.mock.calls[0][0].model).toBe('pro');
     // Modifica inline dell'importo prima di importare
     const valueInput = screen.getByLabelText(/^Valore .*Parte stabile netta del Fondo 2026/i);
     fireEvent.change(valueInput, { target: { value: '105000' } });
@@ -208,7 +212,7 @@ describe('FundPdfToExcel2027Modal — flusso multi-PDF, scansioni e importazione
       scalars: [],
       tableRows: [],
       ambiguities: [],
-      modelUsed: 'gemini-2.5-flash',
+      modelUsed: 'gemini-3.8-flash',
       visualModeUsed: true,
     });
 
@@ -274,7 +278,7 @@ describe('FundPdfToExcel2027Modal — flusso multi-PDF, scansioni e importazione
       ],
       tableRows: [],
       ambiguities: [],
-      modelUsed: 'gemini-2.5-flash',
+      modelUsed: 'gemini-3.8-flash',
       visualModeUsed: false,
     });
     const onApplyDirectImport = vi.fn();

@@ -826,7 +826,7 @@ export const FundPdfToExcel2027Modal: React.FC<FundPdfToExcel2027ModalProps> = (
                       htmlFor="pdf-ai-model"
                       className="block text-xs font-semibold text-slate-700 mb-1"
                     >
-                      Modello di analisi AI
+                      Analisi AI · Gemini 3.8 Flash
                     </label>
                     <select
                       id="pdf-ai-model"
@@ -834,8 +834,8 @@ export const FundPdfToExcel2027Modal: React.FC<FundPdfToExcel2027ModalProps> = (
                       onChange={(e) => setModel(e.target.value as PdfExtractionModel)}
                       className="w-full rounded-[6px] border border-slate-300 bg-white px-3 py-2 text-sm"
                     >
-                      <option value="flash">Veloce · Gemini 2.5 Flash (consigliato)</option>
-                      <option value="pro">Alta precisione · Gemini 2.5 Pro (atti complessi)</option>
+                      <option value="flash">Veloce (consigliata)</option>
+                      <option value="pro">Approfondita (atti complessi)</option>
                     </select>
                   </div>
 
