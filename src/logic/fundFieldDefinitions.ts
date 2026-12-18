@@ -1050,25 +1050,25 @@ export const getEqFieldDefinitions = (): Array<{
     { 
       key: 'st_art16c2_retribuzionePosizione', 
       description: "Retribuzione di Posizione EQ", 
-      riferimento: "Art. 16 c. 2 CCNL Funzioni Locali 23.02.2026", 
+      riferimento: "Art. 20, cc. 1-3, CCNL 28.10.2026 · Art. 16 c. 2 CCNL 23.02.2026", 
       section: 'Utilizzi EQ',
       titoloGuida: "Posizione EQ",
-      descrizioneFunzionale: "Quota delle risorse EQ destinata alla retribuzione di posizione dei titolari di Elevata Qualificazione.",
-      quandoSiUsa: "Sempre, per la remunerazione della graduazione della posizione ricoperta.",
-      fonteDato: "Sistema di pesatura dell'ente.",
-      effettoLimiti: "Soggetta al limite ex Art. 23 c. 2 (per la quota consolidata).",
+      descrizioneFunzionale: "Quota complessiva delle risorse EQ destinata alla retribuzione di posizione dei titolari di Elevata Qualificazione (comprensiva di eventuali maggiorazioni per gravosità sedi convenzionate ex art. 18, c. 5, CCNL 23.02.2026).",
+      quandoSiUsa: "Sempre, nella destinazione integrale delle risorse EQ nette disponibili.",
+      fonteDato: "Sistema di graduazione delle posizioni e bilancio dell'ente.",
+      effettoLimiti: "Il trattamento rispetto al limite ex Art. 23 c. 2 dipende dalle fonti che finanziano lo stanziamento EQ.",
       tipoDato: 'manuale'
     },
     { 
       key: 'va_art16c3_retribuzioneRisultato', 
       description: "Retribuzione di Risultato EQ", 
-      riferimento: "Art. 16 c. 3 CCNL Funzioni Locali 23.02.2026", 
+      riferimento: "Art. 20, cc. 4-5, CCNL 28.10.2026 · Art. 16 c. 3 CCNL 23.02.2026", 
       section: 'Utilizzi EQ',
       titoloGuida: "Risultato EQ",
-      descrizioneFunzionale: "Quota delle risorse EQ destinata a remunerare i risultati raggiunti dai titolari di Elevata Qualificazione (minimo 15% del fondo EQ).",
-      quandoSiUsa: "In sede di consuntivazione e valutazione della performance.",
-      fonteDato: "Sistema di valutazione dell'ente.",
-      effettoLimiti: "La quota di risultato è soggetta al limite Art. 23 c. 2.",
+      descrizioneFunzionale: "Quota complessiva delle risorse EQ destinata alla retribuzione di risultato (minimo 15% delle risorse complessive EQ, comprensiva degli eventuali compensi per incarichi ad interim dal 15% al 25%).",
+      quandoSiUsa: "Sempre, garantendo almeno il 15% dello stanziamento complessivo EQ.",
+      fonteDato: "Sistema di valutazione e atti di destinazione dell'ente.",
+      effettoLimiti: "Il trattamento rispetto al limite ex Art. 23 c. 2 dipende dalle fonti che finanziano lo stanziamento EQ.",
       tipoDato: 'manuale'
     }
 ];

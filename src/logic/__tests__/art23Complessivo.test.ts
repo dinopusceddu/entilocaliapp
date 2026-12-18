@@ -329,4 +329,53 @@ describe('MOD-031A - Central Art. 23 Compliance Engine Tests', () => {
       resBaseline.compliance.art23Compliance?.risorseRilevantiArt23
     );
   });
+
+  it('Segretario: retribuzione aggiuntiva di convenzione e galleggiamento rilevano pro-quota anche con D.L. 19/2026 attivo', () => {
+    // 1) Regime ordinario con copertura al 40%: (10.000 pos + 2.000 gall + 1.500 conv + 1.000 ris) * 40% = 5.800
+    const inputOrdinario = createMockInput({
+      annualData: {
+        numeroAbitanti: 2500,
+        tipologiaEnte: TipologiaEnte.COMUNE,
+      },
+      fondi: {
+        segretario: {
+          segretarioDerogaMode: 'ordinario',
+          fin_percentualeCoperturaPostoSegretario: 40,
+          st_art3c6_CCNL2011_retribuzionePosizione: 10000,
+          st_art60c1_CCNL2024_retribuzionePosizioneClassi: 0,
+          st_art60c5_CCNL2024_allineamentoDirigEQ: 2000,
+          st_art56c1g_CCNL2024_retribuzioneAggiuntivaConvenzioni: 1500,
+          va_art61c2_CCNL2024_retribuzioneRisultato10: 1000,
+        },
+      },
+    });
+    const resOrd = calculateFundCompletely(inputOrdinario, mockNormativeData);
+    expect(resOrd.compliance.art23Compliance?.art23Componenti?.segretario).toBe(5800);
+    expect(resOrd.compliance.art23Compliance?.art23Componenti?.segretarioQuotaEsclusaDL19_2026).toBe(0);
+
+    // 2) Deroga D.L. 19/2026 solo corrente con 40%:
+    //    Esclusi ex D.L. 19/2026 = (10.000 + 1.000) * 40% = 4.400
+    //    Rilevanti residui (galleggiamento + convenzione) = (2.000 + 1.500) * 40% = 1.400
+    const inputDl19 = createMockInput({
+      annualData: {
+        numeroAbitanti: 2500,
+        tipologiaEnte: undefined as any,
+        entityClassification: { entityType: 'COMUNE', territorialContext: 'ORDINARY_REGIME' },
+      },
+      fondi: {
+        segretario: {
+          segretarioDerogaMode: 'dl19_2026_solo_corrente',
+          fin_percentualeCoperturaPostoSegretario: 40,
+          st_art3c6_CCNL2011_retribuzionePosizione: 10000,
+          st_art60c1_CCNL2024_retribuzionePosizioneClassi: 0,
+          st_art60c5_CCNL2024_allineamentoDirigEQ: 2000,
+          st_art56c1g_CCNL2024_retribuzioneAggiuntivaConvenzioni: 1500,
+          va_art61c2_CCNL2024_retribuzioneRisultato10: 1000,
+        },
+      },
+    });
+    const resDl19 = calculateFundCompletely(inputDl19, mockNormativeData);
+    expect(resDl19.compliance.art23Compliance?.art23Componenti?.segretarioQuotaEsclusaDL19_2026).toBe(4400);
+    expect(resDl19.compliance.art23Compliance?.art23Componenti?.segretario).toBe(1400);
+  });
 });

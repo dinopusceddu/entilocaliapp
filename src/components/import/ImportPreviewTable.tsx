@@ -42,38 +42,38 @@ export const ImportPreviewTable: React.FC<ImportPreviewTableProps> = ({ rows }) 
     };
 
     return (
-        <div className="overflow-x-auto border border-gray-200 rounded-lg shadow-sm">
-            <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
+        <div className="overflow-x-auto border border-slate-200 rounded-[8px]">
+            <table className="min-w-full divide-y divide-slate-200">
+                <thead className="bg-[#F8F9FA]">
                     <tr>
-                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Dato</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Valore Attuale</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Valore CSV</th>
-                        <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider">Stato</th>
+                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Dato</th>
+                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Valore Attuale</th>
+                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Valore CSV</th>
+                        <th className="px-4 py-2.5 text-center text-xs font-semibold text-slate-600 uppercase tracking-wider">Stato</th>
                     </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
+                <tbody className="bg-white divide-y divide-slate-200">
                     {rows.map((row, idx) => (
-                        <tr key={idx} className={row.status !== 'invariato' ? 'bg-amber-50/20' : ''}>
-                            <td className="px-4 py-3 whitespace-nowrap">
-                                <div className="text-sm font-medium text-gray-900">{row.field}</div>
-                                <div className="text-[10px] text-gray-400 font-mono">{row.path}</div>
+                        <tr key={idx} className={row.status !== 'invariato' ? 'bg-amber-50/30' : ''}>
+                            <td className="px-4 py-2.5 whitespace-nowrap">
+                                <div className="text-sm font-medium text-slate-900">{row.field}</div>
+                                <div className="text-[11px] text-slate-400 font-mono">{row.path}</div>
                             </td>
-                            <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
+                            <td className="px-4 py-2.5 whitespace-nowrap text-sm text-slate-500 fp-tabular">
                                 {formatValue(row.currentValue)}
                             </td>
-                            <td className="px-4 py-3 whitespace-nowrap">
-                                <div className={`text-sm font-semibold ${row.status === 'modificato' ? 'text-blue-600' : 'text-gray-900'}`}>
+                            <td className="px-4 py-2.5 whitespace-nowrap">
+                                <div className={`text-sm font-semibold fp-tabular ${row.status === 'modificato' ? 'text-[#C8102E]' : 'text-slate-900'}`}>
                                     {formatValue(row.importedValue)}
                                 </div>
                             </td>
-                            <td className="px-4 py-3 whitespace-nowrap text-center">
-                                <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${getStatusStyles(row.status)}`}>
+                            <td className="px-4 py-2.5 whitespace-nowrap text-center">
+                                <div className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[6px] text-xs font-medium border ${getStatusStyles(row.status)}`}>
                                     {getStatusIcon(row.status)}
                                     <span className="capitalize">{row.status}</span>
                                 </div>
                                 {row.message && (
-                                    <div className="mt-1 text-[10px] text-orange-600 italic">{row.message}</div>
+                                    <div className="mt-1 text-[11px] text-amber-800">{row.message}</div>
                                 )}
                             </td>
                         </tr>

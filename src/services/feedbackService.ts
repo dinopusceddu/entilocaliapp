@@ -1,6 +1,8 @@
 import { supabase } from './supabase';
 import { AppFeedback, FeedbackType, FeedbackStatus } from '../types';
 
+const reporterFields = 'id,created_at,user_id,user_name,type,title,description,status';
+
 export const submitFeedback = async (feedback: {
     type: FeedbackType;
     title: string;
@@ -17,7 +19,7 @@ export const submitFeedback = async (feedback: {
                 created_at: new Date().toISOString(),
             },
         ])
-        .select()
+        .select(reporterFields)
         .single();
 
     if (error) {
@@ -29,10 +31,7 @@ export const submitFeedback = async (feedback: {
 };
 
 export const getAllFeedback = async () => {
-    const { data, error } = await supabase
-        .from('app_feedback')
-        .select('*')
-        .order('created_at', { ascending: false });
+    const { data, error } = await supabase.rpc('list_app_feedback_admin');
 
     if (error) {
         console.error('Error fetching feedback:', error);
@@ -45,7 +44,7 @@ export const getAllFeedback = async () => {
 export const getUserFeedback = async (userId: string) => {
     const { data, error } = await supabase
         .from('app_feedback')
-        .select('*')
+        .select(reporterFields)
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
 
@@ -58,19 +57,22 @@ export const getUserFeedback = async (userId: string) => {
 };
 
 export const updateFeedbackStatus = async (id: string, status: FeedbackStatus, adminNotes?: string) => {
-    const { data, error } = await supabase
-        .from('app_feedback')
-        .update({ status, admin_notes: adminNotes })
-        .eq('id', id)
-        .select()
-        .single();
+    const { error } = await supabase.rpc('update_app_feedback_admin', {
+        feedback_id: id,
+        new_status: status,
+        new_notes: adminNotes ?? null,
+    });
 
     if (error) {
         console.error('Error updating feedback status:', error);
         throw error;
     }
 
-    return data as AppFeedback;
+};
+
+export const deleteFeedbackAsAdmin = async (id: string) => {
+    const { error } = await supabase.rpc('delete_app_feedback_admin', { feedback_id: id });
+    if (error) throw error;
 };
 
 export const deleteFeedback = async (id: string) => {

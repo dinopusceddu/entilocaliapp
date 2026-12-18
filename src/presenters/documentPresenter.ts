@@ -128,6 +128,8 @@ export const createDocumentViewModel = (
   const dirigenza = fondi.dirigenza || { label: 'Fondo Dirigenza', summary: { totaleFondo: 0 } };
   const art23 = result.compliance?.art23c2 ?? { limite: 0, valoreSoggetto: 0, delta: 0, isCompliant: false };
   const art23View = presentArt23Verification(result);
+  const art23RequiresDraft = art23View.status === 'STALE' ||
+    (!!art23.review2027 && (!art23View.isCompliant || art23View.forecast));
   const year = result.metadata?.annoRiferimento || new Date().getFullYear();
 
   const projection = projectFundDocument(result, denominazioneEnte, docMeta);
@@ -314,10 +316,10 @@ export const createDocumentViewModel = (
         limite: art23.limite,
         formattedLimite: art23View.formattedLimit,
         valoreSoggetto: art23.valoreSoggetto,
-        formattedValoreSoggetto: formatCurrency(art23.valoreSoggetto),
+        formattedValoreSoggetto: art23.review2027 ? art23View.formattedCurrent : formatCurrency(art23.valoreSoggetto),
         delta: art23.delta,
         formattedDelta: art23View.formattedMargin,
-        isCompliant: art23View.isCompliant,
+        isCompliant: art23View.isCompliant && !art23View.forecast,
         esitoLabel: art23View.label, guidance: art23View.guidance
       }
     },
@@ -350,10 +352,10 @@ export const createDocumentViewModel = (
       hasRevisoriParere: projection.hasRevisoriParere,
       hasDeliberaGC: projection.hasDeliberaGC,
       hasArt60: year >= 2026 && art60ReductionAmount > 0,
-      exportReadiness: art23View.status === 'STALE' ? 'DOCUMENT_DRAFT' : projection.exportReadiness
+      exportReadiness: art23RequiresDraft ? 'DOCUMENT_DRAFT' : projection.exportReadiness
     },
     projection,
-    isDraft: art23View.status === 'STALE' || projection.isDraft,
+    isDraft: art23RequiresDraft || projection.isDraft,
     unresolvedItems: projection.unresolvedItems
   };
 };

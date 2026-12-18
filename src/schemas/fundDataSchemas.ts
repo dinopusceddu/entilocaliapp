@@ -1,5 +1,22 @@
 // src/schemas/fundDataSchemas.ts
 import { z } from 'zod';
+import { allocationKeys } from '../domain/allocation2027';
+import { reductionCodeValues, statutoryLawSelectionValues } from '../domain/constitution2027';
+import {
+  overtimeListReductionCodeValues,
+  overtimeSpecialSourceCodeValues,
+} from '../domain/overtime2027';
+import {
+  dirigenzaConditionalCodeValues,
+  dirigenzaConditionalStatusValues,
+} from '../domain/dirigenza2027';
+import {
+  segretarioConditionalCodeValues,
+  segretarioConditionalStatusValues,
+  segretarioGraduazioneCriterioValues,
+  segretarioRisultatoSogliaValues,
+  segretarioScavalcoStatusValues,
+} from '../domain/segretario2027';
 import { parseMonetaryValue, validateMonetaryData, defaultMonetaryPolicy, type MonetaryPolicy } from '../domain/monetaryBoundary';
 import { AreaQualifica, EmployeeCategory, LivelloPeo, TipologiaEnte, TipoMaggiorazione, UserRole } from '../enums.ts';
 
@@ -179,6 +196,7 @@ export const Ccnl2024SettingsSchema = z.object({
 }).passthrough();
 
 export const DocumentMetadataSchema = z.object({
+  notaGenerale: z.string().optional(),
   numeroDetermina: z.string().optional(),
   dataDetermina: z.string().optional(),
   numDeliberaGc: z.string().optional(),
@@ -204,6 +222,25 @@ export const Dl25AnnualStateSchema = z.object({
   legacyQualification: z.enum(['CUMULATIVE_STOCK', 'CURRENT_YEAR_DELTA', 'UNKNOWN']).optional(),
   legacyAppliedProvenance: z.string().optional(),
   regimeDate: z.string().optional(),
+  instruction2027: z.object({
+    importedBasis: z.array(z.string()).optional(),
+    decision: z.enum(['NOT_EXERCISED', 'ADDITIONAL', 'TOTAL']).optional(),
+    confirmed: z.boolean().optional(),
+    salarySource: z.string().optional(),
+    stableSource: z.string().optional(),
+    eqSource: z.string().optional(),
+    adjustmentsSource: z.string().optional(),
+    personnelSource: z.string().optional(),
+    spendingLimit: MonetarySchema,
+    spendingAfter: MonetarySchema,
+    budgetVerified: z.boolean().optional(), budgetReview: z.string().optional(),
+    transferCeiling: MonetarySchema,
+    transferVerified: z.boolean().optional(), transferActs: z.string().optional(),
+    donorReview: z.string().optional(),
+    receiverReview: z.string().optional(),
+    outgoingPrior: MonetarySchema,
+    outgoingSource: z.string().optional(),
+  }).optional(),
 }).passthrough();
 
 export const CcnlRecoveryInstructionSchema = z.object({
@@ -226,19 +263,262 @@ export const CcnlRecoveryInstructionSchema = z.object({
   constitutedAndCertified2026: z.boolean().optional(),
 }).passthrough();
 
+const VariableEvidence2027Schema = z.object({
+  kind: z.enum(['a', 'e', 'f', 'messi', 'gioco', 'regione']).optional(),
+  statutoryCode: z.enum(statutoryLawSelectionValues).optional(),
+  title: z.string().optional(), act: z.string().optional(), destination: z.string().optional(),
+  duration: z.string().optional(), treatment: z.enum(['SUBJECT', 'EXCLUDED']).optional(),
+  managementPayroll: MonetarySchema, managementSaving: MonetarySchema, consolidated: MonetarySchema,
+  reason: z.string().optional(), confirmed: z.boolean().optional(),
+});
+const Split2027Schema = z.object({
+  salary: MonetarySchema, staffBase: MonetarySchema, eqBase: MonetarySchema, amount: MonetarySchema,
+  source: z.string().optional(), act: z.string().optional(), confirmed: z.boolean().optional(),
+  derogationArt23c8: z.boolean().optional(),
+  derogationEqAmount: MonetarySchema,
+  derogationAboveMinimaVerified: z.boolean().optional(),
+  derogationArt23c9: z.boolean().optional(),
+  derogationNeverFundedEq: z.boolean().optional(),
+  derogationFirstArt23c1: z.boolean().optional(),
+  derogationReason: z.string().optional(),
+});
+const FixedUse2027Schema = z.object({
+  mode: z.enum(['document', 'aggregate', 'personnel', 'notApplicable']).optional(), source: z.string().optional(), period: z.string().optional(),
+  budget: MonetarySchema, cohorts: z.array(z.object({
+    id: z.string().min(1), units: z.number().int().nonnegative().optional(), percent: z.number().min(0).max(100).optional(),
+    months: z.number().min(0).max(12).optional(), fundMonthly: MonetarySchema,
+    area: z.enum(['officials', 'instructors', 'experts', 'operators']).optional(),
+    firstMonths: z.number().min(0).max(6).optional(), secondMonths: z.number().min(0).max(6).optional(),
+  })).optional(), includesIncrement: z.boolean().optional(), releaseMode: z.enum(['before', 'after']).optional(),
+  releaseAmount: MonetarySchema, releaseSource: z.string().optional(), releaseCause: z.enum(['cessation', 'higherArea', 'both']).optional(),
+  imported: z.boolean().optional(),
+});
+const AllocationInstituteSchema = z.enum(allocationKeys);
+const allowanceAllocationSchema = z.object({
+  applicable: z.boolean().optional(), daily: MonetarySchema, days: z.number().int().nonnegative().optional(), act: z.string().optional(),
+});
 export const AnnualDataSchema = z.object({
+  riparto2027: z.object({
+    phase: z.enum(['planning', 'distribution']).optional(),
+    zeroParticipantsReason: z.string().optional(),
+    performanceParticipants: z.number().int().nonnegative().optional(),
+    rows: z.array(z.object({
+      id: z.string().min(1), institute: AllocationInstituteSchema.optional(), source: z.string().optional(),
+      proposed: MonetarySchema, agreed: MonetarySchema, paid: MonetarySchema, savings: MonetarySchema, budget: MonetarySchema,
+      topUp: MonetarySchema, agreedTopUp: MonetarySchema,
+      vacation: z.object({
+        previousYearCombinedTotal: MonetarySchema,
+        previousYearShift: MonetarySchema,
+        previousYearExternalService: MonetarySchema,
+        previousYearWorkingConditions: MonetarySchema,
+        vacationDays: z.number().int().nonnegative().optional(),
+      }).optional(),
+      act: z.string().optional(), paymentAct: z.string().optional(), restrictionVerified: z.boolean().optional(), recovered: z.string().optional(),
+    })).optional(),
+    organisationalProjects: z.array(z.object({
+      id: z.string().min(1),
+      title: z.string().optional(),
+      amount: MonetarySchema,
+      paid: MonetarySchema,
+      savings: MonetarySchema,
+    })).optional(),
+    performanceConsuntivo: z.object({
+      individualPaid: MonetarySchema,
+      individualSavings: MonetarySchema,
+      premiumPaid: MonetarySchema,
+      premiumSavings: MonetarySchema,
+      organisationalPaid: MonetarySchema,
+      organisationalSavings: MonetarySchema,
+    }).optional(),
+    agreement: z.string().optional(),
+    closeout: z.object({ savings: MonetarySchema, act: z.string().optional() }).optional(),
+    allowances: z.object({ conditions: allowanceAllocationSchema.optional(), external: allowanceAllocationSchema.optional() }).optional(),
+  }).optional(),
+  utilizzi2027: z.object({
+    fixed: z.partialRecord(z.enum(['progression', 'allowance', 'nursery', 'formerVIII', 'school']), FixedUse2027Schema).optional(),
+    decree: z.string().optional(), residuesReview: z.string().optional(),
+    residues: z.array(z.object({
+      id: z.string().min(1), year: z.number().int().optional(), amount: MonetarySchema, act: z.string().optional(),
+      reference: z.string().optional(), origin: z.enum(['STABLE', 'VARIABLE']).optional(), restriction: z.string().optional(),
+    })).optional(),
+  }).optional(),
+  costituzione2027: z.object({
+    resources: z.array(VariableEvidence2027Schema.extend({ id: z.string().min(1), amount: MonetarySchema,
+      amountStatus: z.enum(['estimated', 'allocated']).optional() })).optional(),
+    existing: z.record(z.string(), VariableEvidence2027Schema.extend({ amountStatus: z.enum(['estimated', 'allocated']).optional() })).optional(),
+    split2018: Split2027Schema.optional(),
+    split2021: Split2027Schema.optional(),
+    reductions: z.array(z.object({
+      id: z.string().min(1), code: z.enum(reductionCodeValues).optional(), target: z.string().optional(),
+      amount: MonetarySchema, absorbed: MonetarySchema, endYear: z.number().int().min(2026).max(2099).optional(),
+      title: z.string().optional(), act: z.string().optional(), reason: z.string().optional(), confirmed: z.boolean().optional(),
+    })).optional(),
+    perimeterAct: z.string().optional(), constitutiveAct: z.string().optional(), enactedTotal: MonetarySchema,
+    adoption: z.enum(['draft', 'adopted']).optional(),
+  }).optional(),
+  risorseStabili2027: z.object({
+    baseSubject: MonetarySchema,
+    baseExcludedBreakdown: z.object({
+      incr8320: MonetarySchema,
+      diff2018: MonetarySchema,
+      incr8450: MonetarySchema,
+      diff2022: MonetarySchema,
+      diffB3D3: MonetarySchema,
+      incr014Ms2021: MonetarySchema,
+      dl25UpTo2026: MonetarySchema,
+      otherExcluded: MonetarySchema,
+      otherNote: z.string().optional(),
+    }).optional(),
+    baseSource: z.string().optional(), census: z.number().optional(), censusSource: z.string().optional(),
+    assimilated: z.boolean().optional(), assimilationSource: z.string().optional(),
+    ripartoStatus: z.enum(['recipient', 'nonRecipient', 'pending']).optional(), ripartoSource: z.string().optional(),
+    rows: z.partialRecord(z.enum(['a', 'b', 'c', 'd', 'e', 'f', 'g']), z.object({
+      amount: MonetarySchema, source: z.string().optional(), included: MonetarySchema,
+      confirmed: z.boolean().optional(), absent: z.boolean().optional(),
+      treatment: z.enum(['subject', 'excluded']).optional(), exclusionVerified: z.boolean().optional(), exclusionSource: z.string().optional(),
+    })).optional(),
+    cessations: z.array(z.object({
+      id: z.string(), reference: z.string().optional(), year: z.number().optional(),
+      ria: MonetarySchema, personal: MonetarySchema, thirteenth: MonetarySchema,
+    })).optional(),
+  }).optional(),
+  straordinario2027: z.object({
+    stable: z.object({ act: z.string().optional(), consolidated: z.boolean().optional(), ordinaryNet: z.boolean().optional(), confirmed: z.boolean().optional() }).optional(),
+    increment: z.object({ agreementVerified: z.boolean().optional(), act: z.string().optional(), agreement: z.string().optional(), ordinaryIncludes: z.boolean().optional(), confirmed: z.boolean().optional() }).optional(),
+    savings: z.object({ origin: z.number().optional(), act: z.string().optional(), used: MonetarySchema, confirmed: z.boolean().optional() }).optional(),
+    specificNone: z.boolean().optional(),
+    specific: z.array(z.object({
+      id: z.string(),
+      sourceCode: z.enum(overtimeSpecialSourceCodeValues).optional(),
+      kind: z.enum(['elezioni', 'calamita', 'altro']).optional(),
+      title: z.string().optional(),
+      amount: MonetarySchema,
+      fundingTitle: z.string().optional(), treatment: z.enum(['included', 'excluded']).optional(), exclusionVerified: z.boolean().optional(), exclusionTitle: z.string().optional(),
+      confirmed: z.boolean().optional(),
+    })).optional(),
+    reductions: z.array(z.object({
+      id: z.string(),
+      code: z.enum(overtimeListReductionCodeValues).optional(),
+      amount: MonetarySchema,
+      absorbed: MonetarySchema,
+      treatment: z.enum(['included', 'excluded']).optional(),
+      endYear: z.number().int().min(2026).max(2099).optional(),
+      title: z.string().optional(),
+      act: z.string().optional(),
+      confirmed: z.boolean().optional(),
+    })).optional(),
+  }).optional(),
+  quadroRisorse2027: z.object({
+    secretaryMode: z.enum(['entity', 'shared', 'scavalco', 'none']).optional(),
+    overtimeExcluded: MonetarySchema,
+    evidence: z.record(z.string(), z.object({ source: z.string().optional(), reason: z.string().optional(), confirmed: z.boolean().optional(), forecast: z.boolean().optional() })).optional(),
+  }).optional(),
+  aperturaFondo2027: z.object({
+    source: z.enum(['internal', 'external']).optional(),
+    stableAmount: monetarySchema(), fundTotal: monetarySchema(), limitAmount: monetarySchema(),
+    compartment60: z.object({
+      actAmount: MonetarySchema, included: MonetarySchema, gross: MonetarySchema, deductions: MonetarySchema,
+      archivedAmount: MonetarySchema, originalBase: MonetarySchema,
+      actSource: z.string().optional(), stockSource: z.string().optional(), rosterSource: z.string().optional(), rosterComplete: z.boolean().optional(),
+      population: z.array(z.object({
+        id: z.string().min(1), area: z.enum(['FUNZIONARIO_EQ', 'ISTRUTTORE', 'OPERATORE_ESPERTO', 'OPERATORE']).optional(),
+        units: z.number().int().nonnegative().optional(), percentage: z.number().min(0).max(100).optional(),
+        eligibility: z.enum(['inScope', 'afterDate', 'notEligible']).optional(),
+        term: z.enum(['permanent', 'fixed', 'archived']).optional(),
+        hours: z.enum(['full', 'native', 'converted', 'archivedWhole']).optional(),
+      })).optional(),
+      corrections: z.array(z.object({ from: z.number().nonnegative(), to: z.number().nonnegative(), act: z.string(), reason: z.string() })).optional(),
+    }).optional(),
+    determination: z.string().optional(), schedule: z.string().optional(), previousAct: z.string().optional(),
+    review: z.string().optional(), area: z.enum(['employees', 'management']).optional(),
+    outcome: z.enum(['favorable', 'conditional', 'unfavorable', 'other']).optional(),
+    conditions: z.string().optional(), missingEvidence: z.string().optional(),
+    fundNotes: z.string().optional(), limitNotes: z.string().optional(), confirmed: z.boolean().optional(), actsVerified: z.boolean().optional(),
+  }).optional(),
   ccnlRecovery: z.object({
     instructions: z.array(CcnlRecoveryInstructionSchema).optional(),
     fondoRisorseDecentrate2024: MonetarySchema,
     risorseEQ2024: MonetarySchema,
   }).passthrough().optional(),
   dl25: Dl25AnnualStateSchema.optional(),
+  dirigenza2027: z.object({
+    base2020IncludesRia: z.boolean().optional(),
+    base2020Includes153: z.boolean().optional(),
+    ms2015: MonetarySchema,
+    ms2018: MonetarySchema,
+    ms2021: MonetarySchema,
+    primaIstituzione: MonetarySchema,
+    rateiRiaAnnoPrecedente: MonetarySchema,
+    avvocaturaSpeseCompensate: MonetarySchema,
+    incentiviImuTari: MonetarySchema,
+    incentiviFunzioniTecniche: MonetarySchema,
+    incentiviFunzioniTecnichePnrr: MonetarySchema,
+    avvocaturaSpeseRecuperate: MonetarySchema,
+    pnrrExtensionConfirmed: z.boolean().optional(),
+    arretrati153Ms2015: MonetarySchema,
+    arretrati305Ms2021: MonetarySchema,
+    arretrati022Ms2018: MonetarySchema,
+    arretrati022Ms2021: MonetarySchema,
+    welfareIntegrativo: MonetarySchema,
+    conditionalItems: z.array(z.object({
+      id: z.string(),
+      code: z.enum(dirigenzaConditionalCodeValues),
+      title: z.string().optional(),
+      amount: MonetarySchema,
+      status: z.enum(dirigenzaConditionalStatusValues).optional(),
+      subjectAmount: MonetarySchema,
+      excludedAmount: MonetarySchema,
+      exclusionReference: z.string().optional(),
+      notes: z.string().optional(),
+    })).optional(),
+  }).optional(),
+  segretario2027: z.object({
+    ms2018: MonetarySchema,
+    ms2021: MonetarySchema,
+    welfareAlternativo080: MonetarySchema,
+    graduazioneCriterio: z.enum(segretarioGraduazioneCriterioValues).optional(),
+    maggiorazioneCapoluogo15: MonetarySchema,
+    maggiorazioneMetropolitana20: MonetarySchema,
+    maggiorazioneUnione: MonetarySchema,
+    clausolaSalvaguardia: MonetarySchema,
+    posizioneDisponibilita30gg: MonetarySchema,
+    indennitaDirettoreGenerale: MonetarySchema,
+    risultatoSoglia: z.enum(segretarioRisultatoSogliaValues).optional(),
+    incrementoPosizioneCCNL2020: MonetarySchema,
+    effettiDisapplicazioneArt107c3: MonetarySchema,
+    pnrrExtensionConfirmed: z.boolean().optional(),
+    scavalcoStatus: z.enum(segretarioScavalcoStatusValues).optional(),
+    scavalcoMotivation: z.string().optional(),
+    quotaRimborsataMinistero: MonetarySchema,
+    quotaEnteSuRimborsoMinistero: MonetarySchema,
+    contributoStatalePnrrPiccoliComuni: MonetarySchema,
+    dl19PosizioneBaseArt58c1: MonetarySchema,
+    dl44ExtensionConfirmed: z.boolean().optional(),
+    conditionalItems: z.array(z.object({
+      id: z.string(),
+      code: z.enum(segretarioConditionalCodeValues),
+      title: z.string().optional(),
+      amount: MonetarySchema,
+      status: z.enum(segretarioConditionalStatusValues).optional(),
+      subjectAmount: MonetarySchema,
+      excludedAmount: MonetarySchema,
+      exclusionReference: z.string().optional(),
+      notes: z.string().optional(),
+    })).optional(),
+    simulatoreLimite2016Convenzione: MonetarySchema,
+    simulatorePercentualeEnte2016: numberOrUndefined,
+  }).optional(),
   annoRiferimento: z.number(),
   denominazioneEnte: z.string().optional(),
   tipologiaEnte: TipologiaEnteSchema.optional(),
   altroTipologiaEnte: z.string().optional(),
   entityClassification: EntityClassificationSchema.optional(),
   art33ManualDecision: Art33ManualDecisionSchema.optional(),
+  art33Evidence: z.object({
+    fundSource: z.string().optional(), poSource: z.string().optional(), perimeter: z.string().optional(),
+    staff2018Source: z.string().optional(), staff2027Source: z.string().optional(), staff2027Period: z.string().optional(),
+    staff2027Kind: z.enum(['forecast', 'actual']).optional(), eligibilityNote: z.string().optional(),
+  }).optional(),
   numeroAbitanti: numberOrUndefined,
   isEnteDissestato: z.boolean().optional(),
   isEnteStrutturalmenteDeficitario: z.boolean().optional(),
@@ -257,7 +537,7 @@ export const AnnualDataSchema = z.object({
   personaleAnnoRifPerArt23: z.array(Art23EmployeeDetailSchema),
 
   manualDipendentiEquivalenti2018: numberOrUndefined,
-  manualDipendentiEquivalentiAnnoRif: numberOrUndefined,
+  manualDipendentiEquivalentiAnnoRif: numberOrUndefined.nullable(),
   isArt23FteManualMode: z.boolean().optional(),
 
   simulatoreInput: SimulatoreIncrementoInputSchema,
@@ -442,12 +722,16 @@ export const PersonaleServizioDettaglioSchema = z.object({
   id: z.string(),
   partTimePercentage: numberOrUndefined,
   fullYearService: z.boolean(),
+  compartmentOutsideFund: z.boolean().optional(),
+  progressionOutsideFund: z.boolean().optional(),
   assunzioneDate: z.string().optional(),
   cessazioneDate: z.string().optional(),
   livelloPeoStoriche: LivelloPeoSchema.optional(),
   numeroDifferenziali: numberOrUndefined,
   tipoMaggiorazione: TipoMaggiorazioneSchema.optional(),
   areaQualifica: AreaQualificaSchema.optional(),
+  previousYearAllowancesTotal: MonetarySchema,
+  vacationDays2027: z.number().int().nonnegative().optional(),
 }).passthrough();
 
 export const FundDataSchema = z.object({

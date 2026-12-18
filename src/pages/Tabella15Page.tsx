@@ -7,6 +7,9 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '.
 import { LoadingSpinner } from '../components/shared/LoadingSpinner';
 import { Alert } from '../components/shared/Alert';
 import { HelpCircle } from 'lucide-react';
+import { projectFadReport } from '../domain/documentProjection';
+import type { Tabella15Result } from '../domain';
+import { formatCurrency } from '../utils/formatters';
 
 export const Tabella15Page: React.FC = () => {
   const { state } = useAppContext();
@@ -19,6 +22,12 @@ export const Tabella15Page: React.FC = () => {
     }
     return null;
   }, [calculationResult, normativeData]);
+  const fundLabels = useMemo(() => new Map(
+    projectFadReport(calculationResult?.canonicalFund).rows.map(row => {
+      const provenance = row.provenance as { title?: string } | undefined;
+      return [row.id, provenance?.title || row.description];
+    }),
+  ), [calculationResult?.canonicalFund]);
 
   if (isAppLoading || isNormativeLoading) {
     return <LoadingSpinner text="Generazione anteprima Tabella 15..." />;
@@ -34,38 +43,40 @@ export const Tabella15Page: React.FC = () => {
     );
   }
 
-  const renderSection = (section: any) => (
-    <div className="space-y-4 mb-8">
-      <h3 className="text-xl font-bold text-primary flex items-center gap-2">
-        {section.title}
-        <span className="text-sm font-normal text-gray-400">(Totale: € {section.total.toLocaleString('it-IT', { minimumFractionDigits: 2 })})</span>
+  const renderSection = (section: Tabella15Result['sections']['stabile']) => (
+    <div className="space-y-3 mb-6">
+      <h3 className="text-base font-semibold text-slate-900 flex flex-wrap items-center gap-2">
+        <span>{section.title}</span>
+        <span className="text-sm font-medium text-[#C8102E] fp-tabular">({formatCurrency(section.total)})</span>
       </h3>
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead className="w-24">Colonna</TableHead>
             <TableHead>Descrizione Voce</TableHead>
-            <TableHead className="text-right">Importo (€)</TableHead>
+            <TableHead className="text-right">Importo</TableHead>
             <TableHead className="hidden md:table-cell">Provenienza</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {section.entries.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={4} className="text-center py-8 text-gray-400 italic">
+              <TableCell colSpan={4} className="text-center py-8 text-slate-400">
                 Nessuna voce mappata per questa sezione.
               </TableCell>
             </TableRow>
           ) : (
-            section.entries.map((entry: any) => (
-              <TableRow key={entry.key} className="hover:bg-gray-50 transition-colors">
-                <TableCell className="font-bold text-primary">{entry.columnCode}</TableCell>
-                <TableCell>{entry.description}</TableCell>
-                <TableCell className="text-right font-mono">
-                  {entry.amount.toLocaleString('it-IT', { minimumFractionDigits: 2 })}
+            section.entries.map(entry => (
+              <TableRow key={entry.key} className="hover:bg-[#F8F9FA] transition-colors">
+                <TableCell className="font-semibold text-[#C8102E] fp-tabular">{entry.columnCode}</TableCell>
+                <TableCell>{entry.description === entry.key ? fundLabels.get(entry.key) ?? entry.description : entry.description}</TableCell>
+                <TableCell className="text-right font-semibold text-slate-900 fp-tabular whitespace-nowrap">
+                  {formatCurrency(entry.amount)}
                 </TableCell>
-                <TableCell className="hidden md:table-cell text-xs text-gray-500 italic">
-                  {entry.source}
+                <TableCell className="hidden md:table-cell text-xs text-slate-500">
+                  {entry.source.startsWith('CanonicalLedger/')
+                    ? <span title={entry.source}>Registro di costituzione</span>
+                    : entry.source}
                 </TableCell>
               </TableRow>
             ))
@@ -76,11 +87,11 @@ export const Tabella15Page: React.FC = () => {
   );
 
   return (
-    <div className="space-y-8 animate-fade-in">
-      <div className="border-b pb-4">
-        <h1 className="text-3xl font-bold text-[#1b0e0e]">Anteprima Tabella 15</h1>
-        <p className="text-gray-500 mt-2">
-          Mapping istituzionale delle voci del fondo verso il Conto Annuale per l'anno {tabella15Res.year}.
+    <div className="space-y-6 animate-fade-in">
+      <div className="border-b border-slate-200 pb-4">
+        <h1 className="text-xl font-bold text-slate-900 tracking-tight">Anteprima Tabella 15</h1>
+        <p className="text-sm text-slate-600 mt-1">
+          Mapping istituzionale delle voci del fondo verso il Conto Annuale per l&apos;anno <span className="fp-tabular font-medium">{tabella15Res.year}</span>.
         </p>
       </div>
 
@@ -96,28 +107,26 @@ export const Tabella15Page: React.FC = () => {
         message={`Questa Tabella 15 non è stata validata con lo schema ministeriale annuale RGS/SICO. ${tabella15Res.isArithmeticExportReady ? 'La quadratura aritmetica è completa.' : 'La quadratura aritmetica non è completa.'} Il CSV/XLSX non deve essere caricato su SICO finché lo schema non è verificato su fonte ufficiale annuale.`}
       />
 
-      <div className="grid grid-cols-1 gap-8">
-        <Card className="p-6">
+      <div className="grid grid-cols-1 gap-6">
+        <Card className="p-0 overflow-hidden">
           {renderSection(tabella15Res.sections.stabile)}
           {renderSection(tabella15Res.sections.variabile)}
           
-          <div className="mt-8 pt-6 border-t flex justify-between items-center bg-gray-50 -m-6 p-6 rounded-b-xl">
-            <div className="flex items-center gap-2 text-gray-600">
-              <HelpCircle className="w-4 h-4" />
-              <span className="text-sm italic">
+          <div className="mt-6 pt-5 border-t border-slate-200 flex flex-col sm:flex-row justify-between sm:items-center gap-4 bg-[#F8F9FA] -mx-5 -mb-5 px-5 py-4 rounded-b-[8px]">
+            <div className="flex items-center gap-2 text-slate-600">
+              <HelpCircle className="w-4 h-4 shrink-0" />
+              <span className="text-sm">
                 {tabella15Res.grandTotal !== null
                   ? "Il totale Tabella 15 deve coincidere con il totale della costituzione del fondo."
                   : "Annualità in istruttoria: totale complessivo non ancora determinabile. Esposto il subtotale verificato."}
               </span>
             </div>
             <div className="text-right">
-              <p className="text-sm text-gray-500 uppercase tracking-wider font-semibold">
+              <p className="text-xs text-slate-500 uppercase tracking-wider font-semibold">
                 {tabella15Res.grandTotal !== null ? "Totale Generale Tabella 15" : "Subtotale Risorse Verificate"}
               </p>
-              <p className="text-4xl font-bold text-primary">
-                {tabella15Res.grandTotal !== null
-                  ? `€ ${tabella15Res.grandTotal.toLocaleString('it-IT', { minimumFractionDigits: 2 })}`
-                  : `€ ${tabella15Res.verifiedSubtotal.toLocaleString('it-IT', { minimumFractionDigits: 2 })}`}
+              <p className="text-2xl font-bold text-[#C8102E] fp-tabular">
+                {formatCurrency(tabella15Res.grandTotal ?? tabella15Res.verifiedSubtotal)}
               </p>
             </div>
           </div>

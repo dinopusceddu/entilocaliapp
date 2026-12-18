@@ -8,7 +8,22 @@ interface FundConfigurationPreviewEntryPageProps {
   onNavigateToWizard: () => void;
 }
 
-export const FundConfigurationPreviewEntryPage: React.FC<FundConfigurationPreviewEntryPageProps> = ({
+export const FundConfigurationPreviewEntryPage: React.FC<FundConfigurationPreviewEntryPageProps> = (props) => {
+  const { state, setScopeAndTab } = useAppContext();
+  const is2027 = Number(state.currentYear) === 2027;
+
+  React.useEffect(() => {
+    if (!is2027) return;
+    window.history.replaceState(null, '', appPath('/'));
+    void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti');
+  }, [is2027, setScopeAndTab]);
+
+  if (!is2027) return <LegacyFundConfigurationEntry {...props} />;
+
+  return null;
+};
+
+const LegacyFundConfigurationEntry: React.FC<FundConfigurationPreviewEntryPageProps> = ({
   onNavigateToWizard
 }) => {
   const { state, setScopeAndTab } = useAppContext();

@@ -1,3 +1,5 @@
+import Big from 'big.js';
+import { resolveAllocation2027 } from '../distribution/allocation2027';
 import { qualifyCcnl022AnnualAllocation } from '../wizard2026/ccnl2026Increments';
 import { resolve022LegacyValue } from '../calculation/canonicalFundLedger';
 import FinancialMath from '../../utils/financialMath';
@@ -153,7 +155,19 @@ export const runAllComplianceChecks = (
 
   const art23View = presentArt23Verification(calculationResult);
   const dirigenzaArt23 = calculationResult.compliance.dirigenzaArt23;
-  if (!art23View.ready) {
+  if (calculationResult.compliance.art23c2.review2027) {
+    checks.push({
+      id: 'limite_art23_c2', descrizione: art23View.label, isCompliant: art23View.isCompliant,
+      valoreAttuale: art23View.ready ? formatCurrency(valoreSoggetto) : art23View.label,
+      limite: art23View.formattedLimit,
+      messaggio: !art23View.ready ? art23View.guidance : art23View.isOverLimit
+        ? `Eccedenza di ${formatCurrency(superamento)}. Riesaminare le componenti nella verifica complessiva.`
+        : `Margine entro il limite ${art23View.formattedMargin}.`,
+      riferimentoNormativo: String(riferimenti_normativi.art23_dlgs75_2017),
+      gravita: art23View.isOverLimit ? 'error' : art23View.ready ? 'info' : 'warning',
+      relatedPage: 'fondoDipendenti',
+    });
+  } else if (!art23View.ready) {
     checks.push({ id: 'limite_art23_c2', descrizione: art23View.status === 'STALE' ? 'Verifica Art. 23 da ricalcolare' : 'Verifica limite Art. 23 non determinabile',
       isCompliant: false, valoreAttuale: art23View.label, limite: 'Non determinabile',
       messaggio: art23View.guidance,
@@ -208,17 +222,40 @@ export const runAllComplianceChecks = (
     });
   }
 
-  // Controlli che si attivano solo in modalità distribuzione
-  if (annualData.isDistributionMode) {
+  const guidedAllocation = annualData.annoRiferimento === 2027 && !!annualData.costituzione2027;
+  if (guidedAllocation) {
+    const allocation = resolveAllocation2027({
+      annualData,
+      distribuzioneRisorseData: distribuzione,
+      personaleServizio: { dettagli: input.personaleDettaglio },
+    }, calculationResult);
+    const addIssue = (id: string, title: string, message: string, rule: string) => checks.push({
+      id, descrizione: title, isCompliant: false, messaggio: message,
+      riferimentoNormativo: 'Art. 38, comma ' + rule + ', CCNL 28.10.2026',
+      gravita: 'warning', relatedPage: 'distribuzioneRisorse',
+    });
+    if (allocation.uses.stableGap) addIssue('distribuzione_copertura_stabile_2027', 'Oneri fissi senza copertura stabile',
+      'Quota scoperta ' + formatCurrency(allocation.uses.stableGap) + '. Verifica oneri fissi e risorse stabili.', '1');
+    const phases = [['proposta', allocation.proposal], ...(allocation.hasAgreement ? [['accordo', allocation.agreed] as const] : [])] as const;
+    for (const [phase, check] of phases) {
+      if (check.performanceGap && (allocation.hasAgreement || annualData.riparto2027?.rows?.length))
+        addIssue('riparto_performance_' + phase, 'Quota minima alla performance', 'Mancano ' + formatCurrency(check.performanceGap / 100) + ' nel riparto (' + phase + ').', '3');
+      if (check.majorityGap && (allocation.hasAgreement || annualData.riparto2027?.rows?.length))
+        addIssue('riparto_prevalenza_' + phase, 'Parte prevalente alle lettere a)–f)', 'Mancano ' + formatCurrency(check.majorityGap / 100) + ' nel riparto (' + phase + ').', '3');
+    }
+    allocation.issues.forEach((issue, index) => addIssue('riparto_2027_' + index, 'Destinazione da riesaminare', issue.message, '2–4'));
+  }
+
+  if (annualData.isDistributionMode || guidedAllocation) {
     const risorseDaDistribuire = calculationResult.fondi.dipendente.summary.totaleFondo;
-    if (risorseDaDistribuire > 0) {
+    if (!guidedAllocation && risorseDaDistribuire > 0) {
       const data = distribuzione;
-      const utilizziParteStabile =
+      const utilizziParteStabile = (
         (data.u_diffProgressioniStoriche || 0) +
         (data.u_indennitaComparto || 0) +
         (data.u_incrIndennitaEducatori?.stanziate || 0) +
         (data.u_incrIndennitaScolastico?.stanziate || 0) +
-        (data.u_indennitaEx8QF?.stanziate || 0);
+        (data.u_indennitaEx8QF?.stanziate || 0));
 
       const utilizziParteVariabile = Object.keys(data)
         .filter(key => key.startsWith('p_'))
@@ -359,7 +396,7 @@ export const runAllComplianceChecks = (
       }
 
       const budgetDisponibilePosRes = totaleFondoEQ;
-      const minimoRisultatoEQ = budgetDisponibilePosRes * 0.15;
+      const minimoRisultatoEQ = Number(new Big(budgetDisponibilePosRes).times(0.15).round(2, Big.roundUp).toString());
 
       if (risultatoStanziatoEQ < minimoRisultatoEQ && budgetDisponibilePosRes > 0) {
         checks.push({
@@ -369,20 +406,23 @@ export const runAllComplianceChecks = (
           valoreAttuale: formatCurrency(risultatoStanziatoEQ),
           limite: `≥ ${formatCurrency(minimoRisultatoEQ)}`,
           messaggio: "La quota destinata alla retribuzione di risultato è inferiore al 15% delle risorse destinate complessivamente a posizione e risultato.",
-          riferimentoNormativo: "CCNL Funzioni Locali 23.02.2026",
+          riferimentoNormativo: "Art. 20, comma 4, CCNL Funzioni Locali 28.10.2026",
           gravita: 'warning',
-          relatedPage: 'distribuzioneRisorse',
+          relatedPage: 'fondoEQ',
         });
       }
     }
 
-    checks = [...checks, ...verificaCorrispondenzaRisorseVincolate(input)];
+    if (!guidedAllocation) checks = [...checks, ...verificaCorrispondenzaRisorseVincolate(input)];
   }
 
   // 3. Verifica Limite 48% (D.L. 25/2025) - Risorse Stabili / Tabellari 2023
   const tabellari2023 = historicalData.spesaStipendiTabellari2023 || 0;
   if (tabellari2023 > 0) {
-    const risorseStabiliGlobali = calculationResult.fondi.dipendente.summary.totaleStabile + calculationResult.fondi.eq.summary.totaleStabile;
+    const computoArt60 = annualData.annoRiferimento === 2027 && annualData.risorseStabili2027
+      ? calculationResult.canonicalFund?.entries.find(row => row.id === 'ART60_ART23_FIGURATIVE' && row.status === 'VALID')?.amount : 0;
+    const risorseStabiliGlobali = FinancialMath.sumAll(calculationResult.fondi.dipendente.summary.totaleStabile,
+      calculationResult.fondi.eq.summary.totaleStabile, computoArt60);
     const rapporto = (risorseStabiliGlobali / tabellari2023) * 100;
     
     const isCompliant48 = rapporto <= 48.005; // Tolleranza arrotondamento

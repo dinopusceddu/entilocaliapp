@@ -62,7 +62,7 @@ export const createReportViewModel = (
       utilizzi: getSectionsArray(dipendente, 'utilization'),
       limiteArt23: {
         limite: art23View.formattedLimit,
-        valoreSoggetto: formatCurrency(art23.valoreSoggetto),
+        valoreSoggetto: art23.review2027 ? art23View.formattedCurrent : formatCurrency(art23.valoreSoggetto),
         delta: art23View.formattedMargin,
         isCompliant: art23View.isCompliant,
         esitoLabel: art23View.label

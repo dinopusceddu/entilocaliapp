@@ -123,6 +123,17 @@ export interface CalculationResult {
       /** Absent on older cached results: never sufficient evidence of compliance. */
       readonly status?: Art23VerificationStatus;
       readonly comparisonReady?: boolean;
+      readonly review2027?: {
+        readonly initialLimit?: number;
+        readonly art33?: number;
+        readonly forecast: boolean;
+        readonly documentedSubtotal?: number;
+        readonly rows: readonly import('./current2027').Current2027Row[];
+        readonly issues: readonly { source: 'historical' | 'art33' | 'segretario'; message: string }[];
+        readonly secretaryNeutralization?: number;
+        readonly secretaryHistoricalSource?: string;
+        readonly limitReady: boolean;
+      };
       readonly missingPrerequisites?: readonly string[];
       /** Legacy diagnostic scalar; consumable as a ceiling only when comparisonReady is true. */
       readonly limite: number;

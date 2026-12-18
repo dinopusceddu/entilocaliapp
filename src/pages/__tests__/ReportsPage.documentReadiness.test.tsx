@@ -5,8 +5,8 @@ import * as reports from '../../services/reportService';
 import { documentCheck, documentResult, documentUser } from '../../services/__tests__/documentReadinessFixture';
 import { DocumentFactory } from '../../services/documents/documentFactory';
 
-const boundary = vi.hoisted(() => ({ state: {} as any, dispatch: vi.fn(), downloads: vi.fn(), buttons: new Map<string, Function>() }));
-vi.mock('../../contexts/AppContext.tsx', () => ({ useAppContext: () => ({ state: boundary.state, dispatch: boundary.dispatch }) }));
+const boundary = vi.hoisted(() => ({ state: {} as any, dispatch: vi.fn(), downloads: vi.fn(), performLocalCalculation: vi.fn(), buttons: new Map<string, Function>() }));
+vi.mock('../../contexts/AppContext.tsx', () => ({ useAppContext: () => boundary }));
 vi.mock('../../hooks/useNormativeData.ts', () => ({ useNormativeData: () => ({ data: { riferimenti_normativi: {} }, isLoading: false }) }));
 vi.mock('file-saver', () => ({ saveAs: (...args: any[]) => boundary.downloads(...args) }));
 vi.mock('jspdf', async original => {
@@ -35,6 +35,14 @@ beforeEach(() => {
 });
 
 describe('ReportsPage real integration with document-kind readiness', () => {
+  it('offers the local calculation directly when a new 2026 has no result', () => {
+    const { rerender } = setup();
+    boundary.state.calculationResult = undefined;
+    rerender(<ReportsPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Calcola il Fondo' }));
+    expect(boundary.performLocalCalculation).toHaveBeenCalledOnce();
+    expect(boundary.downloads).not.toHaveBeenCalled();
+  });
   it('VALID without optional act metadata permits final, each preview remains available', async () => {
     const pdf = vi.spyOn(reports, 'generateFullSummaryPDF').mockResolvedValue(undefined);
     const xls = vi.spyOn(reports, 'generateFADXLS').mockResolvedValue(undefined);

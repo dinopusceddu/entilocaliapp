@@ -15,6 +15,7 @@
  *   3. Overlap parole chiave Jaccard (soglia 25%)
  *   4. Lista istituti canonici con sinonimi
  */
+import { rinviiCcnl } from '../../src/utils/rinviiCcnl.mjs';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -35,175 +36,37 @@ function loadJSON(filename) {
     return JSON.parse(fs.readFileSync(p, 'utf8'));
 }
 
+const soloRaccolta = process.argv.includes('--solo-raccolta');
 const pareri = loadJSON('aran.pareri.json');
 const articoli = loadJSON('raccolta.articles.json');
 const schede = loadJSON('guida.schede.json');
 const indice = loadJSON('normativa.indiceAnalitico.json');
 
-// === DIZIONARIO ISTITUTI CON SINONIMI ===
-const ISTITUTI_SINONIMI = {
-    'buono pasto': ['buoni pasto', 'ticket restaurant', 'ticket pasto', 'buono mensa'],
-    'straordinario': ['lavoro straordinario', 'ore straordinarie', 'maggiorazione straordinario'],
-    'ferie': ['riposo annuo', 'congedo ordinario'],
-    'malattia': ['assenza per malattia', 'permesso malattia'],
-    'maternità': ['congedo di maternità', 'astensione obbligatoria'],
-    'paternità': ['congedo di paternità', 'astensione obbligatoria paternità'],
-    'part-time': ['orario ridotto', 'tempo parziale', 'part time'],
-    'distacco sindacale': ['distacco', 'diritti sindacali', 'prerogative sindacali'],
-    'retribuzione': ['stipendio', 'paga', 'compenso', 'emolumento'],
-    'progressione economica': ['progressione orizzontale', 'progressioni economiche', 'PEO'],
-    'incarico dirigente': ['elevate qualificazioni', 'EQ', 'posizione organizzativa'],
-    'fondo risorse decentrate': ['fondo salario accessorio', 'fondo decentrato', 'risorse decentrate'],
-    'telelavoro': ['lavoro agile', 'smart working', 'lavoro a distanza'],
-    'aspettativa': ['aspettative', 'sospensione rapporto'],
-    'permesso retribuito': ['permessi retribuiti', 'permesso per studio', 'permesso sindacale'],
+// Collegamenti diretti, mai inferiti dalla sola posizione della scheda.
+const ids = new Set(articoli.map(a => a.id));
+const matchingStats = { totaleLink:0, pareriConArticoli:0, pareriConSchede:0 };
+const normalize = s => s.replace(/\s/g,'').toUpperCase();
+const extractCitedCodes = (scheda) => {
+    const source = [scheda.testoCompleto || '', ...(scheda.pareriInterni || []).map(pi => pi.codice || '')].join('\n');
+    const alphaCodes = (source.match(/\b(?:RAL|CFL)\s*\d+\b/gi) || []).map(normalize);
+    const idCodes = [...source.matchAll(/\bId[:\s]+(\d{4,6})\b/gi)].map(m => m[1]);
+    return new Set([...alphaCodes, ...idCodes]);
 };
-
-// Espandi: dato un sinonimo, trova il termine canonico
-const SINONIMI_REVERSE = {};
-Object.entries(ISTITUTI_SINONIMI).forEach(([canonical, syns]) => {
-    syns.forEach(s => {
-        SINONIMI_REVERSE[s.toLowerCase()] = canonical;
-    });
-    SINONIMI_REVERSE[canonical.toLowerCase()] = canonical;
-});
-
-function normalizzaTermine(term) {
-    const lower = term.toLowerCase().trim();
-    return SINONIMI_REVERSE[lower] || lower;
+const codes = schede.map(extractCitedCodes);
+const owners = new Map();
+for (const p of pareri) {
+    for (const code of new Set([p.id, ...(p.codiciSecondari || [])].map(normalize)))
+        owners.set(code, (owners.get(code) || 0) + 1);
 }
-
-// === TOKENIZER PER JACCARD ===
-const STOPWORDS = new Set(['il', 'lo', 'la', 'i', 'gli', 'le', 'di', 'a', 'da', 'in', 'con', 'su', 'per', 'tra', 'fra', 'e', 'o', 'ma', 'se', 'che', 'non', 'un', 'una', 'del', 'della', 'dei', 'al', 'alla', 'ai', 'alle', 'nel', 'nella', 'nei', 'nelle', 'del', 'questo', 'questa', 'questi', 'queste', 'è', 'ha', 'hanno', 'sono', 'essere', 'avere', 'fare']);
-
-function tokenize(text) {
-    return text
-        .toLowerCase()
-        .replace(/[^a-zàáèéìíòóùú\s]/gi, ' ')
-        .split(/\s+/)
-        .filter(w => w.length > 3 && !STOPWORDS.has(w));
+for (const s of schede) s.articoliCollegati = rinviiCcnl(s.testoCompleto, ids);
+for (const p of pareri) {
+    p.articoliCollegati = rinviiCcnl(p.quesito + ' ' + p.risposta, ids);
+    const valid = [p.id, ...(p.codiciSecondari || [])].map(normalize).filter(c => owners.get(c) === 1);
+    p.schedeCollegate = schede.filter((_, i) => valid.some(c => codes[i].has(c))).map(s => s.id);
+    if (p.articoliCollegati.length) matchingStats.pareriConArticoli++;
+    if (p.schedeCollegate.length) matchingStats.pareriConSchede++;
+    matchingStats.totaleLink += p.articoliCollegati.length + p.schedeCollegate.length;
 }
-
-function jaccard(setA, setB) {
-    if (setA.size === 0 || setB.size === 0) return 0;
-    const intersection = new Set([...setA].filter(x => setB.has(x)));
-    const union = new Set([...setA, ...setB]);
-    return intersection.size / union.size;
-}
-
-// === PRE-PROCESSING ===
-// Crea mappe per lookup veloce
-const articoliByNum = {};
-articoli.forEach(art => {
-    const numMatch = art.label.match(/Art\.\s*(\d+[a-z]?\s*(?:bis|ter|quater|quinquies)?)/i);
-    if (numMatch) {
-        const num = numMatch[1].toLowerCase().trim();
-        if (!articoliByNum[num]) articoliByNum[num] = [];
-        articoliByNum[num].push(art.id);
-        // Aggiungi anche varianti senza spazio (es. "71bis" vs "71 bis")
-        const noSpace = num.replace(/\s/g, '');
-        if (!articoliByNum[noSpace]) articoliByNum[noSpace] = [];
-        if (!articoliByNum[noSpace].includes(art.id)) articoliByNum[noSpace].push(art.id);
-    }
-});
-
-// Token per le schede
-const schedeTokens = schede.map(s => ({
-    id: s.id,
-    titolo: s.titolo,
-    tokens: new Set(tokenize(s.titolo + ' ' + s.testoCompleto))
-}));
-
-// Token per gli articoli
-const articoliTokens = articoli.map(a => ({
-    id: a.id,
-    label: a.label,
-    tokens: new Set(tokenize(a.titolo + ' ' + a.testoIntegrale))
-}));
-
-// === MATCHING FUNZIONE PRINCIPALE ===
-const matchingStats = { totaleLink: 0, pareriConArticoli: 0, pareriConSchede: 0 };
-
-pareri.forEach(parere => {
-    const articoliMatch = new Set();
-    const schedeMatch = new Set();
-
-    const testoCompleto = parere.quesito + ' ' + parere.risposta;
-    const tokensParere = new Set(tokenize(testoCompleto));
-
-    // === DIMENSIONE 1: Riferimenti normativi espliciti ===
-    parere.riferimentiNormativiEstratti.forEach(ref => {
-        const numMatch = ref.match(/Art(?:icolo)?\.?\s*(\d+[a-z]?\s*(?:bis|ter|quater|quinquies)?)/i);
-        if (numMatch) {
-            const num = numMatch[1].toLowerCase().trim();
-            // Cerca prima con spazio, poi senza
-            const candidati = articoliByNum[num] || articoliByNum[num.replace(/\s/g, '')] || [];
-            candidati.forEach(id => articoliMatch.add(id));
-        }
-    });
-
-    // Ricerca inline nel testo completo (più aggressiva)
-    const artInlineRegex = /\bart(?:icolo)?\.?\s*(\d+[a-z]?\s*(?:bis|ter|quater|quinquies)?)/gi;
-    let m;
-    while ((m = artInlineRegex.exec(testoCompleto)) !== null) {
-        const num = m[1].toLowerCase().trim();
-        const candidati = articoliByNum[num] || articoliByNum[num.replace(/\s/g, '')] || [];
-        candidati.forEach(id => articoliMatch.add(id));
-    }
-
-    // === DIMENSIONE 2: Hashtag argomento vs tag schede ===
-    // I pareri non hanno tag sulle schede direttamente, ma gli hashtag matchano 
-    // con i titoli delle schede tramite normalizzazione
-    parere.argomenti.forEach(arg => {
-        const canonical = normalizzaTermine(arg);
-        schede.forEach(s => {
-            const titoloNorm = normalizzaTermine(s.titolo);
-            if (titoloNorm.includes(canonical) || canonical.includes(titoloNorm)) {
-                schedeMatch.add(s.id);
-            }
-        });
-    });
-
-    // === DIMENSIONE 3: Jaccard overlap ===
-    const JACCARD_SOGLIA = 0.08; // soglia abbassata per più match
-
-    schedeTokens.forEach(({ id, tokens }) => {
-        const score = jaccard(tokensParere, tokens);
-        if (score >= JACCARD_SOGLIA) {
-            schedeMatch.add(id);
-        }
-    });
-
-    articoliTokens.forEach(({ id, tokens }) => {
-        const score = jaccard(tokensParere, tokens);
-        if (score >= 0.1) {  // soglia leggermente più alta per gli articoli
-            articoliMatch.add(id);
-        }
-    });
-
-    // === DIMENSIONE 4: Istituti canonici ===
-    Object.entries(ISTITUTI_SINONIMI).forEach(([canonical, syns]) => {
-        const allTerms = [canonical, ...syns];
-        const testoLower = testoCompleto.toLowerCase();
-        const trovato = allTerms.some(t => testoLower.includes(t.toLowerCase()));
-        if (trovato) {
-            schede.forEach(s => {
-                const titoloLower = s.titolo.toLowerCase();
-                if (allTerms.some(t => titoloLower.includes(t.toLowerCase()))) {
-                    schedeMatch.add(s.id);
-                }
-            });
-        }
-    });
-
-    // Limita a massimo 10 articoli e 5 schede per parere (evita over-matching)
-    parere.articoliCollegati = [...articoliMatch].slice(0, 10);
-    parere.schedeCollegate = [...schedeMatch].slice(0, 5);
-
-    if (parere.articoliCollegati.length > 0) matchingStats.pareriConArticoli++;
-    if (parere.schedeCollegate.length > 0) matchingStats.pareriConSchede++;
-    matchingStats.totaleLink += parere.articoliCollegati.length + parere.schedeCollegate.length;
-});
 
 // === REVERSE MATCHING: Articoli e Schede prendono i pareri che li citano ===
 articoli.forEach(art => {
@@ -252,13 +115,17 @@ indice.forEach(voce => {
         termini = [label, subLabel].filter(Boolean);
     }
 
+    voce.relatedArticleIds = [];
     // Cerca negli articoli
     articoli.forEach(art => {
-        if (termini.some(t => art.testoIntegrale.toLowerCase().includes(t) || art.titolo.toLowerCase().includes(t))) {
+        if (termini.some(t => (art.label + ' ' + art.testoIntegrale).toLowerCase().includes(t) || art.titolo.toLowerCase().includes(t))) {
             if (!voce.relatedArticleIds.includes(art.id)) voce.relatedArticleIds.push(art.id);
         }
     });
 
+    if (soloRaccolta) return;
+    voce.relatedSchedaIds = [];
+    voce.relatedParereIds = [];
     // Cerca nelle schede
     schede.forEach(s => {
         if (termini.some(t => s.testoCompleto.toLowerCase().includes(t) || s.titolo.toLowerCase().includes(t))) {

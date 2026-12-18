@@ -134,4 +134,44 @@ describe('COR-02 real report writers preserve qualified Art23 outcomes', () => {
       expect(r.compliance.art23c2.isCompliant).toBe(false);
     }
   });
+
+  it('2027 exports keep the qualified limit, the documented subtotal and the Art. 33 adjustment distinct', async () => {
+    const fund = cor02Scenarios[2].make();
+    const baseline = calculateFundCompletely(normalizeInput(fund), normative);
+    const result = { ...baseline, compliance: { ...baseline.compliance, art23c2: {
+      status: 'UNDETERMINED' as const, comparisonReady: false, isCompliant: false,
+      limite: 220000, valoreSoggetto: 221000, delta: -1000,
+      review2027: { limitReady: true, initialLimit: 200000, art33: 20000, forecast: true,
+        documentedSubtotal: 216000, rows: [], issues: [] },
+    } } };
+    const vm = createDocumentViewModel(result, 'Comune sintetico', user);
+    expect(vm.isDraft).toBe(true);
+    const report = createReportViewModel(result, 'Comune sintetico');
+    expect(report.fondoDipendenti.limiteArt23).toMatchObject({
+      limite: '€ 220.000,00', valoreSoggetto: '€ 216.000,00', delta: 'Non determinabile',
+      esitoLabel: 'Verifica da completare · Previsionale',
+    });
+    const determination = buildDetermina(result, fund, user);
+    expect(determination).toContain('subtotale delle risorse documentate € 216.000,00');
+    await generateFondoDipendenteXLS(result, 'Comune sintetico', fund.distribuzioneRisorseData, normative);
+    const blob = vi.mocked(saveAs).mock.calls[0][0] as Blob;
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(Buffer.from(await blob.arrayBuffer()) as any);
+    const comparison: Record<string, ExcelJS.CellValue> = {};
+    workbook.worksheets[0].eachRow(row => { comparison[String(row.getCell(2).value)] = row.getCell(4).value; });
+    expect(comparison['Subtotale delle risorse documentate']).toBe('€ 216.000,00');
+    expect(comparison['CAPIENZA (+) / SUPERAMENTO (-)']).toBe('Non determinabile');
+    const legacyPdf = new jsPDF();
+    buildRisultati(legacyPdf, result, fund);
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.js');
+    const pdf = await pdfjs.getDocument({ data: new Uint8Array(legacyPdf.output('arraybuffer')), useSystemFonts: true }).promise;
+    let text = '';
+    for (let page = 1; page <= pdf.numPages; page++) text += (await (await pdf.getPage(page)).getTextContent()).items.map((item: any) => item.str).join(' ');
+    expect(text).toContain('200.000,00');
+    expect(text).toContain('20.000,00');
+    expect(text).toContain('220.000,00');
+    expect(text).toContain('216.000,00');
+    expect(text).toContain('Verifica da completare');
+    await pdf.destroy();
+  });
 });

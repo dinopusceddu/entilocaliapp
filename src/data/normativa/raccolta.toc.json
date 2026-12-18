@@ -1,1016 +1,2151 @@
-[
-  {
-    "id": "ccnl-23022026-art-1",
-    "label": "Art. 1 — Campo di applicazione",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-2",
-    "label": "Art. 2 — Durata, decorrenza, tempi e procedure di applicazione del contratto",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-3",
-    "label": "Art. 3 — Obiettivi e strumenti",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-4",
-    "label": "Art. 4 — Informazione",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-5",
-    "label": "Art. 5 — Confronto",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-6",
-    "label": "Art. 6 — Organismo paritetico per l’innovazione",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-7",
-    "label": "Art. 7 — Contrattazione collettiva integrativa: soggetti e materie",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-8",
-    "label": "Art. 8 — Contrattazione collettiva integrativa: tempi e procedure",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-9",
-    "label": "Art. 9 — Contrattazione collettiva integrativa di livello territoriale",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-10",
-    "label": "Art. 10 — Clausole di raffreddamento",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-11",
-    "label": "Art. 11 — Diritto di assemblea",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-06071995-art-12-bis",
-    "label": "Art. 12 bis – Contributi Sindacali",
-    "titolo": "",
-    "fonte": "CCNL 6.7.1995"
-  },
-  {
-    "id": "ccnl-16112022-art-11",
-    "label": "Art. 11 – Obiettivi e finalità",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-12",
-    "label": "Art. 12 – Classificazione",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-13",
-    "label": "Art. 13 – Norme di prima applicazione",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-23022026-art-13",
-    "label": "Art. 13 — Progressioni tra le aree",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-14",
-    "label": "Art. 14 — Progressioni economiche all’interno delle aree",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-15",
-    "label": "Art. 15 — Incarichi di Elevata Qualificazione",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-16112022-art-18",
-    "label": "Art. 18 – Conferimento e revoca degli incarichi di EQ",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-23022026-art-16",
-    "label": "Art. 16 — Retribuzione di posizione e retribuzione di risultato",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-17",
-    "label": "Art. 17 — Compensi aggiuntivi ai titolari di incarichi di EQ",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-18",
-    "label": "Art. 18 — Personale utilizzato a tempo parziale mediante convenzione",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-16112022-art-22",
-    "label": "Art. 22 – Gestione delle risorse umane nelle Unioni dei Comuni",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-23022026-art-19",
-    "label": "Art. 19 — Disposizioni particolari sugli incarichi di EQ",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-20",
-    "label": "Art. 20 — Disposizioni particolari per enti senza la dirigenza",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-21052018-art-18",
-    "label": "Art. 18",
-    "titolo": "bis CCNL 21.5.2018 – Istituzione nuovi profili per le attività di comunicazione e informazione",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-16112022-art-24",
-    "label": "Art. 24 – Contratto individuale di lavoro",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-23022026-art-21",
-    "label": "Art. 21 — Periodo di prova",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-16112022-art-26",
-    "label": "Art. 26 – Ricostituzione del rapporto di lavoro",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-27",
-    "label": "Art. 27 – Fascicolo personale",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-28",
-    "label": "Art. 28 – Identità alias in percorsi di affermazione di genere",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-29",
-    "label": "Art. 29 – Orario di lavoro",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-23022026-art-22",
-    "label": "Art. 22 — Articolazione dell’orario di lavoro",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-01041999-art-22",
-    "label": "Art. 22 – Riduzione dell’orario di lavoro",
-    "titolo": "",
-    "fonte": "CCNL 1.4.1999"
-  },
-  {
-    "id": "ccnl-23022026-art-23",
-    "label": "Art. 23 — Orario multiperiodale",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-16112022-art-32",
-    "label": "Art. 32 – Lavoro straordinario",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-01041999-art-14",
-    "label": "Art. 14 – Lavoro straordinario",
-    "titolo": "",
-    "fonte": "CCNL 1.4.1999"
-  },
-  {
-    "id": "ccnl-14092000-art-39",
-    "label": "Art. 39 – Lavoro straordinario elettorale, per eventi straordinari e calamità nazionali (come integrato dall’art.16)",
-    "titolo": "",
-    "fonte": "CCNL 14.9.2000"
-  },
-  {
-    "id": "ccnl-05102001-art-16",
-    "label": "Art. 16 – Integrazione della disciplina del lavoro straordinario elettorale",
-    "titolo": "",
-    "fonte": "CCNL 5.10.2001"
-  },
-  {
-    "id": "ccnl-22012004-art-40",
-    "label": "Art. 40 – Straordinario per calamità naturali",
-    "titolo": "",
-    "fonte": "CCNL 22.1.2004"
-  },
-  {
-    "id": "ccnl-23022026-art-24",
-    "label": "Art. 24 — Orario di lavoro flessibile",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-25",
-    "label": "Art. 25 — Turnazioni",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-26",
-    "label": "Art. 26 — Trattamento per attività prestata in giorno festivo, festivo infrasettimanale, feriale non lavorativo",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-21052018-art-24",
-    "label": "Art. 24 – Reperibilità",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-16112022-art-33",
-    "label": "Art. 33 – Banca delle ore",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-34",
-    "label": "Art. 34 – Pausa",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-23022026-art-27",
-    "label": "Art. 27 — Servizio mensa e buono pasto",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-16112022-art-37",
-    "label": "Art. 37 – Tempi di vestizione e svestizione del personale sanitario, socio",
-    "titolo": "assistenziale e socio — sanitario",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-23022026-art-28",
-    "label": "Art. 28 — Ferie, recupero festività soppresse e festività del santo patrono",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-16112022-art-39",
-    "label": "Art. 39 – Disciplina delle ferie fruibili ad ore",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-21052018-art-30",
-    "label": "Art. 30 – Ferie e riposi solidali",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-23022026-art-29",
-    "label": "Art. 29 — Infortuni sul lavoro, malattie professionali e malattie dovute a causa di servizio",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-30",
-    "label": "Art. 30 — Assenze per malattia in caso di gravi patologie richiedenti terapie salvavita",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-31",
-    "label": "Art. 31 — Permessi retribuiti",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-32",
-    "label": "Art. 32 — Permessi orari retribuiti per particolari motivi personali o familiari",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-33",
-    "label": "Art. 33 — Assenze e permessi per l’espletamento di visite, terapie, prestazioni specialistiche od esami diagnostici",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-16112022-art-42",
-    "label": "Art. 42 – Permessi brevi",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-43",
-    "label": "Art. 43 – Congedi per le donne vittime di violenza",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-23022026-art-34",
-    "label": "Art. 34 — Diritto allo studio",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-35",
-    "label": "Art. 35 — Congedi dei genitori",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-16112022-art-47",
-    "label": "Art. 47 – Congedi per la formazione",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-23022026-art-36",
-    "label": "Art. 36 — Assenze per malattia",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-21052018-art-44",
-    "label": "Art. 44 – Tutela dei dipendenti in particolari condizioni psicofisiche",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-23022026-art-51",
-    "label": "Art. 51 – Altre aspettative previste da disposizioni di legge",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-52",
-    "label": "Art. 52 – Norme comuni sulle aspettative",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-53",
-    "label": "Art. 53 – Servizio militare",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-21052018-art-33",
-    "label": "Art. 33 – Permessi e congedi previsti da particolari disposizioni di legge",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-21052018-art-39",
-    "label": "Art. 39 – Aspettativa per motivi familiari e personali",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-21052018-art-41",
-    "label": "Art. 41 – Aspettativa per ricongiungimento con il coniuge che presti servizi all’estero",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-22012004-art-20",
-    "label": "Art. 20 – Assenze per l’esercizio delle funzioni di giudice onorario o di vice procuratore onorario",
-    "titolo": "",
-    "fonte": "CCNL 22.1.2004"
-  },
-  {
-    "id": "ccnl-22012004-art-18",
-    "label": "Art. 18 – Permessi per l’espletamento di funzioni di pubblico ministero (art. 18)",
-    "titolo": "",
-    "fonte": "CCNL 22.1.2004"
-  },
-  {
-    "id": "ccnl-21052018-art-48",
-    "label": "Art. 48 – Unioni civili",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-16112022-art-54",
-    "label": "Art. 54 – Principi generali e finalità della formazione",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-23022026-art-37",
-    "label": "Art. 37 — Destinatari e processi della formazione",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-16112022-art-56",
-    "label": "Art. 56 – Pianificazione strategica di conoscenze e saperi",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-23022026-art-38",
-    "label": "Art. 38 — Obiettivi e strumenti di age management",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-39",
-    "label": "Art. 39 — Termini del preavviso",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-16112022-art-63",
-    "label": "Art. 63 – Definizione e principi generali",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-23022026-art-40",
-    "label": "Art. 40 — Accesso al lavoro agile",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-41",
-    "label": "Art. 41 — Articolazione della prestazione in modalità agile e diritto alla disconnessione",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-16112022-art-65",
-    "label": "Art. 65 – Accordo individuale",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-67",
-    "label": "Art. 67 – Formazione lavoro agile",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-23022026-art-42",
-    "label": "Art. 42 — Lavoro da remoto",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-16112022-art-69",
-    "label": "Art. 69 – Formazione lavoro da remoto",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-70",
-    "label": "Art. 70 – Disapplicazione della disciplina sperimentale del telelavoro",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-57",
-    "label": "Art. 57 – Trattamento di trasferta",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-14092000-art-42",
-    "label": "Art. 42 – Trattamento di trasferimento",
-    "titolo": "",
-    "fonte": "CCNL 14.9.2000"
-  },
-  {
-    "id": "ccnl-16112022-art-58",
-    "label": "Art. 58 – Copertura Assicurativa",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-23022026-art-43",
-    "label": "Art. 43 — Patrocinio legale",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-44",
-    "label": "Art. 44 — Patrocinio legale in caso di aggressioni",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-45",
-    "label": "Art. 45 — Welfare integrativo",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-21052018-art-73",
-    "label": "Art. 73 – Previdenza complementare",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-23022026-art-46",
-    "label": "Art. 46 — Trattamento economico del personale in distacco sindacale",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-16112022-art-84",
-    "label": "Art. 84 – Indennità per specifiche responsabilità",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-21052018-art-70",
-    "label": "Art. 70",
-    "titolo": "bis CCNL 21.5.2018 – Indennità condizioni di lavoro",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-21052018-art-79",
-    "label": "Art. 79",
-    "titolo": "ter CCNL 21.5.2018 – Compensi ISTAT",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-21052018-art-70-v2",
-    "label": "Art. 70",
-    "titolo": "quater CCNL 21.5.2018 – Indennità per il personale addetto alle case da gioco",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-21052018-art-70-v3",
-    "label": "Art. 70",
-    "titolo": "septies CCNL 21.5.2018 – Disposizioni per il personale delle categorie A e B",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-09052006-art-11",
-    "label": "Art. 11 – Incarico di vice",
-    "titolo": "segretario",
-    "fonte": "CCNL 9.5.2006"
-  },
-  {
-    "id": "ccnl-14092000-art-54",
-    "label": "Art. 54 – Messi notificatori",
-    "titolo": "",
-    "fonte": "CCNL 14.9.2000"
-  },
-  {
-    "id": "ccnl-06071995-art-37",
-    "label": "Art. 37 – Indennità",
-    "titolo": "",
-    "fonte": "CCNL 6.7.1995"
-  },
-  {
-    "id": "ccnl-14092000-art-27",
-    "label": "Art. 27 – Norma per gli enti provvisti di Avvocatura",
-    "titolo": "",
-    "fonte": "CCNL 14.9.2000"
-  },
-  {
-    "id": "ccnl-23022026-art-48",
-    "label": "Art. 48 — Differenziazione del premio individuale",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-49",
-    "label": "Art. 49 — Indennità per centralinisti non vedenti",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-16112022-art-71",
-    "label": "Art. 71 – Obblighi del dipendente",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-21052018-art-58",
-    "label": "Art. 58 – Sanzioni disciplinari",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-16112022-art-72",
-    "label": "Art. 72 – Codice disciplinare",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-21052018-art-60",
-    "label": "Art. 60 – Sospensione cautelare in corso di procedimento disciplinare",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-23022026-art-50",
-    "label": "Art. 50 — Sospensione cautelare in caso di procedimento penale",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-21052018-art-62",
-    "label": "Art. 62 – Rapporto tra procedimento disciplinare e procedimento penale",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-21052018-art-63",
-    "label": "Art. 63 – Determinazione concordata della sanzione",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-23022026-art-51-v2",
-    "label": "Art. 51 — Contratto di lavoro a tempo determinato",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-52-v2",
-    "label": "Art. 52 — Trattamento economico",
-    "titolo": "normativo del personale con contratto a tempo determinato",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-53-v2",
-    "label": "Art. 53 — Rapporto di lavoro a tempo parziale",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-54",
-    "label": "Art. 54 — Orario di lavoro del personale con rapporto di lavoro a tempo parziale",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-55",
-    "label": "Art. 55 — Trattamento economico",
-    "titolo": "normativo del personale con rapporto di lavoro a tempo parziale",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-21052018-art-52",
-    "label": "Art. 52 — Contratto di somministrazione",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-14092000-art-3",
-    "label": "Art. 3 – Contratto di formazione e lavoro",
-    "titolo": "",
-    "fonte": "CCNL 14.9.2000"
-  },
-  {
-    "id": "ccnl-16112022-art-73",
-    "label": "Art. 73 – Struttura della retribuzione",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-74",
-    "label": "Art. 74 – Nozione di retribuzione",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-75",
-    "label": "Art. 75 – Tredicesima mensilità",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-14092000-art-49",
-    "label": "Art. 49 – Trattamento di fine rapporto di lavoro",
-    "titolo": "",
-    "fonte": "CCNL 14.9.2000"
-  },
-  {
-    "id": "ccnl-16112022-art-83",
-    "label": "Art. 83 – Trattenute per scioperi brevi",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-23022026-art-56",
-    "label": "Art. 56 — Incrementi degli stipendi tabellari",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-16112022-art-76",
-    "label": "Art. 76 – Incrementi degli stipendi tabellari",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-21052018-art-64",
-    "label": "Art. 64 – Incrementi degli stipendi tabellari",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-23022026-art-57",
-    "label": "Art. 57 — Effetti dei nuovi stipendi",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-16112022-art-77",
-    "label": "Art. 77 – Effetti dei nuovi stipendi",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-21052018-art-65",
-    "label": "Art. 65 – Effetti dei nuovi stipendi",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-21052018-art-66",
-    "label": "Art. 66 – Elemento perequativo",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-16112022-art-78",
-    "label": "Art. 78 – Trattamento economico nell’ambito del nuovo sistema di classificazione professionale",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-21052018-art-67",
-    "label": "Art. 67 – Fondo risorse decentrate: costituzione",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-16112022-art-79",
-    "label": "Art. 79 – Fondo risorse decentrate: costituzione",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-21052018-art-70-v4",
-    "label": "Art. 70",
-    "titolo": "sexies CCNL 21.5.2018 – Fondo risorse decentrate presso le Unioni di Comuni",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-23022026-art-58",
-    "label": "Art. 58 — Fondo risorse decentrate: integrazione alla disciplina dei precedenti CCNL",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-23022026-art-59",
-    "label": "Art. 59 — Fondo risorse decentrate: utilizzo",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-22012004-art-33",
-    "label": "Art. 33 – Istituzione e disciplina della indennità di comparto",
-    "titolo": "",
-    "fonte": "CCNL 22.1.2004"
-  },
-  {
-    "id": "ccnl-23022026-art-60",
-    "label": "Art. 60 — Parziale conglobamento nello stipendio tabellare della indennità di comparto di cui all’art. 33 del CCNL del 22 gennaio 2004",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-22012004-art-29",
-    "label": "Art. 29 – Conglobamento Indennità integrativa speciale",
-    "titolo": "",
-    "fonte": "CCNL 22.1.2004"
-  },
-  {
-    "id": "ccnl-21052018-art-70-v5",
-    "label": "Art. 70 – Misure per disincentivare elevati tassi di assenza del personale",
-    "titolo": "",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-16112022-art-85",
-    "label": "Art. 85 – Classificazione del personale destinatario delle disposizioni della presente Sezione",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-86",
-    "label": "Art. 86 – Personale docente delle scuole dell’infanzia",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-87",
-    "label": "Art. 87 – Personale educativo dei servizi educativi per l’infanzia",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-88",
-    "label": "Art. 88 – Personale insegnante delle scuole gestite dagli enti locali",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-89",
-    "label": "Art. 89 – Personale addetto al sostegno operante nelle scuole statali",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-90",
-    "label": "Art. 90 – Personale docente dei centri di formazione professionale",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-91",
-    "label": "Art. 91 – Formazione continua",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-92",
-    "label": "Art. 92 – Progressioni economiche per il personale educativo, docente ed insegnante inquadrato nell’Area Istruttori",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112026-art-93",
-    "label": "Art. 93 – Progressioni all’Area Funzionari ed EQ per il personale educativo, docente ed insegnante inquadrato nell’Area Istruttori, nella fase di prima applicazione.",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2026"
-  },
-  {
-    "id": "ccnl-05102001-art-6",
-    "label": "Art. 6 – Indennità per il personale educativo e docente scolastico",
-    "titolo": "",
-    "fonte": "CCNL 5.10.2001"
-  },
-  {
-    "id": "ccnl-16112022-art-94",
-    "label": "Art. 94 – Indennità per il personale educativo, docente ed insegnante",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-94-bis",
-    "label": "Art. 94 bis – Il Coordinatore pedagogico",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-21052018-art-56",
-    "label": "Art. 56",
-    "titolo": "bis CCNL 21.5.2018 – Personale destinatario delle disposizioni della presente Sezione",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-21052018-art-56-v2",
-    "label": "Art. 56",
-    "titolo": "ter CCNL 21.5.2018 – Prestazioni del personale in occasione di svolgimento di attività ed iniziative di carattere privato",
-    "fonte": "CCNL 21.5.2018"
-  },
-  {
-    "id": "ccnl-16112022-art-95",
-    "label": "Art. 95 – Personale destinatario delle disposizioni della presente sezione",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-96",
-    "label": "Art. 96 – Progressione economica per gli operatori addetti a funzioni di coordinamento",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-97",
-    "label": "Art. 97 – Indennità di funzione",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-98",
-    "label": "Art. 98 – Utilizzo dei proventi delle violazioni del codice della strada",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-22012004-art-16",
-    "label": "Art. 16 – Indennità del personale dell’area di vigilanza",
-    "titolo": "",
-    "fonte": "CCNL 22.1.2004"
-  },
-  {
-    "id": "ccnl-16112022-art-99",
-    "label": "Art. 99 – Incremento delle indennità di vigilanza",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-23022026-art-47",
-    "label": "Art. 47 — Indennità di servizio esterno",
-    "titolo": "",
-    "fonte": "CCNL 23.2.2026"
-  },
-  {
-    "id": "ccnl-16112022-art-101",
-    "label": "Art. 101 – Personale destinatario delle disposizioni della presente Sezione",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-102",
-    "label": "Art. 102 – Progressione economica per il personale iscritto ad ordini e albi professionali",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-103",
-    "label": "Art. 103 – Formazione continua",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-104",
-    "label": "Art. 104 – Personale destinatario delle disposizioni della presente Sezione",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-105",
-    "label": "Art. 105 – Tempi di vestizione e svestizione del personale sanitario, socio",
-    "titolo": "sanitario e socioassistenziali",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-106",
-    "label": "Art. 106 – Progressione economica per il personale appartenente ai profili sanitari, socio",
-    "titolo": "sanitari o socioassistenziali",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-107",
-    "label": "Art. 107 – Progressioni dall’Area Istruttori all’Area dei Funzionari ed EQ del personale di cui alla presente Sezione nella fase di prima applicazione",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  },
-  {
-    "id": "ccnl-16112022-art-108",
-    "label": "Art. 108 – Formazione continua",
-    "titolo": "",
-    "fonte": "CCNL 16.11.2022"
-  }
-]
+{
+  "titolo": "Raccolta sistematica CCNL Funzioni Locali 2025–2027",
+  "avvertenza": "Personale non dirigente — testo coordinato redazionalmente, non contratto ufficiale",
+  "autore": "A cura di Dino Pusceddu – Segretario FP CGIL Lombardia.",
+  "voci": [
+    {
+      "id": "ccnl-28102026-art-1",
+      "label": "Art. 1",
+      "titolo": "Campo di applicazione",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO I — DISPOSIZIONI GENERALI",
+      "capo": "Capo I — Applicazione, durata, tempi e decorrenza"
+    },
+    {
+      "id": "ccnl-31072009-art-1",
+      "label": "Art. 1",
+      "titolo": "Campo di applicazione, durata e decorrenza del contratto",
+      "fonte": "CCNL 31.7.2009",
+      "titoloSezione": "TITOLO I — DISPOSIZIONI GENERALI",
+      "capo": "Capo I — Applicazione, durata, tempi e decorrenza"
+    },
+    {
+      "id": "ccnl-28102026-art-2",
+      "label": "Art. 2",
+      "titolo": "Durata, decorrenza, tempi e procedure di applicazione del contratto",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO I — DISPOSIZIONI GENERALI",
+      "capo": "Capo I — Applicazione, durata, tempi e decorrenza"
+    },
+    {
+      "id": "ccnl-28102026-art-3",
+      "label": "Art. 3",
+      "titolo": "Obiettivi e strumenti",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO II — RELAZIONI SINDACALI",
+      "capo": "Capo I — Sistema delle relazioni sindacali"
+    },
+    {
+      "id": "ccnl-28102026-art-4",
+      "label": "Art. 4",
+      "titolo": "Informazione",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO II — RELAZIONI SINDACALI",
+      "capo": "Capo I — Sistema delle relazioni sindacali"
+    },
+    {
+      "id": "ccnl-28102026-art-5",
+      "label": "Art. 5",
+      "titolo": "Confronto",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO II — RELAZIONI SINDACALI",
+      "capo": "Capo I — Sistema delle relazioni sindacali"
+    },
+    {
+      "id": "ccnl-28102026-art-6",
+      "label": "Art. 6",
+      "titolo": "Organismo paritetico per l’innovazione",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO II — RELAZIONI SINDACALI",
+      "capo": "Capo I — Sistema delle relazioni sindacali"
+    },
+    {
+      "id": "ccnl-28102026-art-7",
+      "label": "Art. 7",
+      "titolo": "Contrattazione collettiva integrativa: soggetti e materie",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO II — RELAZIONI SINDACALI",
+      "capo": "Capo I — Sistema delle relazioni sindacali"
+    },
+    {
+      "id": "ccnl-28102026-art-8",
+      "label": "Art. 8",
+      "titolo": "Contrattazione collettiva integrativa: tempi e procedure",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO II — RELAZIONI SINDACALI",
+      "capo": "Capo I — Sistema delle relazioni sindacali"
+    },
+    {
+      "id": "ccnl-28102026-art-9",
+      "label": "Art. 9",
+      "titolo": "Contrattazione collettiva integrativa di livello territoriale",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO II — RELAZIONI SINDACALI",
+      "capo": "Capo I — Sistema delle relazioni sindacali"
+    },
+    {
+      "id": "ccnl-28102026-art-10",
+      "label": "Art. 10",
+      "titolo": "Clausole di raffreddamento",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO II — RELAZIONI SINDACALI",
+      "capo": "Capo I — Sistema delle relazioni sindacali"
+    },
+    {
+      "id": "ccnl-28102026-art-11",
+      "label": "Art. 11",
+      "titolo": "Diritto di assemblea",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO II — RELAZIONI SINDACALI",
+      "capo": "Capo I — Sistema delle relazioni sindacali"
+    },
+    {
+      "id": "ccnl-14092000-art-47",
+      "label": "Art. 47",
+      "titolo": "Trattamento economico dei dipendenti in distacco sindacale (come integrato dall’art. 39 CCNL 22.1.2004)",
+      "fonte": "CCNL 14.9.2000",
+      "titoloSezione": "TITOLO II — RELAZIONI SINDACALI",
+      "capo": "Capo I — Sistema delle relazioni sindacali"
+    },
+    {
+      "id": "ccnl-05102001-art-19",
+      "label": "Art. 19",
+      "titolo": "Patronato sindacale e tutela del personale in distacco sindacale",
+      "fonte": "CCNL 5.10.2001",
+      "titoloSezione": "TITOLO II — RELAZIONI SINDACALI",
+      "capo": "Capo I — Sistema delle relazioni sindacali"
+    },
+    {
+      "id": "ccnl-28102026-art-12",
+      "label": "Art. 12",
+      "titolo": "Trattamento economico del personale in distacco sindacale",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO II — RELAZIONI SINDACALI",
+      "capo": "Capo I — Sistema delle relazioni sindacali"
+    },
+    {
+      "id": "ccnl-28102026-art-13",
+      "label": "Art. 13",
+      "titolo": "Osservatorio paritetico di comparto",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO II — RELAZIONI SINDACALI",
+      "capo": "Capo I — Sistema delle relazioni sindacali"
+    },
+    {
+      "id": "ccnl-06071995-art-12-bis",
+      "label": "Art. 12-bis",
+      "titolo": "Contributi sindacali",
+      "fonte": "del CCNL 6.7.1995 (introdotto dall’art. 2 del CCNL integrativo 13.5.1996)",
+      "titoloSezione": "TITOLO II — RELAZIONI SINDACALI",
+      "capo": "Capo I — Sistema delle relazioni sindacali"
+    },
+    {
+      "id": "ccnl-28102026-art-14",
+      "label": "Art. 14",
+      "titolo": "Utilizzo dei sistemi di Intelligenza Artificiale",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO III — INTELLIGENZA ARTIFICIALE",
+      "capo": null
+    },
+    {
+      "id": "ccnl-28102026-art-15",
+      "label": "Art. 15",
+      "titolo": "Garanzie per il personale nell’utilizzo dell’Intelligenza Artificiale",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO III — INTELLIGENZA ARTIFICIALE",
+      "capo": null
+    },
+    {
+      "id": "ccnl-28102026-art-16",
+      "label": "Art. 16",
+      "titolo": "Formazione ed uso responsabile dei sistemi di Intelligenza Artificiale",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO III — INTELLIGENZA ARTIFICIALE",
+      "capo": null
+    },
+    {
+      "id": "ccnl-16112022-art-11",
+      "label": "Art. 11",
+      "titolo": "Obiettivi e finalità",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo I — Sistema di classificazione"
+    },
+    {
+      "id": "ccnl-16112022-art-12",
+      "label": "Art. 12",
+      "titolo": "Classificazione",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo I — Sistema di classificazione"
+    },
+    {
+      "id": "ccnl-16112022-art-13",
+      "label": "Art. 13",
+      "titolo": "Norme di prima applicazione",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo I — Sistema di classificazione"
+    },
+    {
+      "id": "ccnl-23022026-art-12",
+      "label": "Art. 12",
+      "titolo": "Modifiche ad alcuni aspetti della disciplina in materia di sistema di classificazione professionale",
+      "fonte": "CCNL 23.02.2026",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo I — Sistema di classificazione"
+    },
+    {
+      "id": "ccnl-23022026-art-13",
+      "label": "Art. 13",
+      "titolo": "Progressioni tra le aree",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo I — Sistema di classificazione"
+    },
+    {
+      "id": "ccnl-28102026-art-17",
+      "label": "Art. 17",
+      "titolo": "Social media e digital manager",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo I — Sistema di classificazione"
+    },
+    {
+      "id": "ccnl-21052018-art-18-bis",
+      "label": "Art. 18-bis",
+      "titolo": "Istituzione nuovi profili per le attività di comunicazione e informazione",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo I — Sistema di classificazione"
+    },
+    {
+      "id": "ccnl-28102026-art-18",
+      "label": "Art. 18",
+      "titolo": "Progressioni economiche all’interno delle aree",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo I — Sistema di classificazione"
+    },
+    {
+      "id": "ccnl-14092000-art-8",
+      "label": "Art. 8",
+      "titolo": "Mansioni superiori",
+      "fonte": "CCNL 14.09.2000",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo I — Sistema di classificazione"
+    },
+    {
+      "id": "ccnl-28102026-art-19",
+      "label": "Art. 19",
+      "titolo": "Incarichi di Elevata Qualificazione",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo II — Disciplina degli incarichi di Elevata Qualificazione"
+    },
+    {
+      "id": "ccnl-28102026-art-20",
+      "label": "Art. 20",
+      "titolo": "Retribuzione di posizione e retribuzione di risultato",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo II — Disciplina degli incarichi di Elevata Qualificazione"
+    },
+    {
+      "id": "ccnl-28102026-art-21",
+      "label": "Art. 21",
+      "titolo": "Conferimento e revoca incarichi di EQ",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo II — Disciplina degli incarichi di Elevata Qualificazione"
+    },
+    {
+      "id": "ccnl-28102026-art-22",
+      "label": "Art. 22",
+      "titolo": "Compensi aggiuntivi ai titolari di incarichi di EQ",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo II — Disciplina degli incarichi di Elevata Qualificazione"
+    },
+    {
+      "id": "ccnl-16112022-art-21",
+      "label": "Art. 21",
+      "titolo": "Disapplicazioni",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo II — Disciplina degli incarichi di Elevata Qualificazione"
+    },
+    {
+      "id": "ccnl-23022026-art-18",
+      "label": "Art. 18",
+      "titolo": "Personale utilizzato a tempo parziale mediante convenzione",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo III — Disposizioni particolari per enti in convenzione"
+    },
+    {
+      "id": "ccnl-16112022-art-22",
+      "label": "Art. 22",
+      "titolo": "Gestione delle risorse umane nelle Unioni dei Comuni",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo III — Disposizioni particolari per enti in convenzione"
+    },
+    {
+      "id": "ccnl-28102026-art-23",
+      "label": "Art. 23",
+      "titolo": "Disposizioni particolari sugli incarichi di EQ",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo IV — Disposizioni particolari per gli enti senza la dirigenza"
+    },
+    {
+      "id": "ccnl-28102026-art-24",
+      "label": "Art. 24",
+      "titolo": "Disposizioni particolari per enti senza la dirigenza",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO IV — ORDINAMENTO PROFESSIONALE",
+      "capo": "Capo IV — Disposizioni particolari per gli enti senza la dirigenza"
+    },
+    {
+      "id": "ccnl-16112022-art-24",
+      "label": "Art. 24",
+      "titolo": "Contratto individuale di lavoro",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo I — Costituzione del rapporto di lavoro"
+    },
+    {
+      "id": "ccnl-23022026-art-21",
+      "label": "Art. 21",
+      "titolo": "Periodo di prova",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo I — Costituzione del rapporto di lavoro"
+    },
+    {
+      "id": "ccnl-16112022-art-26",
+      "label": "Art. 26",
+      "titolo": "Ricostituzione del rapporto di lavoro",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo I — Costituzione del rapporto di lavoro"
+    },
+    {
+      "id": "ccnl-16112022-art-27",
+      "label": "Art. 27",
+      "titolo": "Fascicolo personale",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo I — Costituzione del rapporto di lavoro"
+    },
+    {
+      "id": "ccnl-16112022-art-28",
+      "label": "Art. 28",
+      "titolo": "Identità alias in percorsi di affermazione di genere",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo I — Costituzione del rapporto di lavoro"
+    },
+    {
+      "id": "ccnl-16112022-art-29",
+      "label": "Art. 29",
+      "titolo": "Orario di lavoro",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo II — Istituti collegati all’orario di lavoro"
+    },
+    {
+      "id": "ccnl-23022026-art-22",
+      "label": "Art. 22",
+      "titolo": "Articolazione dell’orario di lavoro",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo II — Istituti collegati all’orario di lavoro"
+    },
+    {
+      "id": "ccnl-01041999-art-22",
+      "label": "Art. 22",
+      "titolo": "Riduzione dell’orario di lavoro",
+      "fonte": "CCNL 1.4.1999",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo II — Istituti collegati all’orario di lavoro"
+    },
+    {
+      "id": "ccnl-28102026-art-25",
+      "label": "Art. 25",
+      "titolo": "Orario multiperiodale",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo II — Istituti collegati all’orario di lavoro"
+    },
+    {
+      "id": "ccnl-16112022-art-32",
+      "label": "Art. 32",
+      "titolo": "Lavoro straordinario",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo II — Istituti collegati all’orario di lavoro"
+    },
+    {
+      "id": "ccnl-01041999-art-14",
+      "label": "Art. 14",
+      "titolo": "Lavoro straordinario",
+      "fonte": "CCNL 1.4.1999",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo II — Istituti collegati all’orario di lavoro"
+    },
+    {
+      "id": "ccnl-14092000-art-39",
+      "label": "Art. 39",
+      "titolo": "Lavoro straordinario elettorale, per eventi straordinari e calamità nazionali (come integrato dall’art.16 CCNL 5.10.2001)",
+      "fonte": "CCNL 14.9.2000",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo II — Istituti collegati all’orario di lavoro"
+    },
+    {
+      "id": "ccnl-05102001-art-16",
+      "label": "Art. 16",
+      "titolo": "Integrazione della disciplina del lavoro straordinario elettorale",
+      "fonte": "CCNL 5.10.2001",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo II — Istituti collegati all’orario di lavoro"
+    },
+    {
+      "id": "ccnl-22012004-art-40",
+      "label": "Art. 40",
+      "titolo": "Straordinario per calamità naturali",
+      "fonte": "CCNL 22.1.2004",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo II — Istituti collegati all’orario di lavoro"
+    },
+    {
+      "id": "ccnl-28102026-art-26",
+      "label": "Art. 26",
+      "titolo": "Orario di lavoro flessibile",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo II — Istituti collegati all’orario di lavoro"
+    },
+    {
+      "id": "ccnl-23022026-art-25",
+      "label": "Art. 25",
+      "titolo": "Turnazioni",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo II — Istituti collegati all’orario di lavoro"
+    },
+    {
+      "id": "ccnl-23022026-art-26",
+      "label": "Art. 26",
+      "titolo": "Trattamento per attività prestata in giorno festivo, festivo infrasettimanale, feriale non lavorativo",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo II — Istituti collegati all’orario di lavoro"
+    },
+    {
+      "id": "ccnl-21052018-art-24",
+      "label": "Art. 24",
+      "titolo": "Reperibilità",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo II — Istituti collegati all’orario di lavoro"
+    },
+    {
+      "id": "ccnl-16112022-art-33",
+      "label": "Art. 33",
+      "titolo": "Banca delle ore",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo II — Istituti collegati all’orario di lavoro"
+    },
+    {
+      "id": "ccnl-16112022-art-34",
+      "label": "Art. 34",
+      "titolo": "Pausa",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo II — Istituti collegati all’orario di lavoro"
+    },
+    {
+      "id": "ccnl-23022026-art-27",
+      "label": "Art. 27",
+      "titolo": "Servizio mensa e buono pasto",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo II — Istituti collegati all’orario di lavoro"
+    },
+    {
+      "id": "ccnl-16112022-art-37",
+      "label": "Art. 37",
+      "titolo": "Tempi di vestizione e svestizione del personale sanitario, socio-assistenziale e socio-sanitario",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo II — Istituti collegati all’orario di lavoro"
+    },
+    {
+      "id": "ccnl-23022026-art-28",
+      "label": "Art. 28",
+      "titolo": "Ferie, recupero festività soppresse e festività del santo patrono",
+      "fonte": "CCNL 23.02.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-28102026-art-30",
+      "label": "Art. 30",
+      "titolo": "Ferie, recupero festività soppresse e festività del santo patrono",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-16112022-art-39",
+      "label": "Art. 39",
+      "titolo": "Disciplina delle ferie fruibili ad ore",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-28102026-art-31",
+      "label": "Art. 31",
+      "titolo": "Ferie e riposi solidali",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-23022026-art-29",
+      "label": "Art. 29",
+      "titolo": "Infortuni sul lavoro, malattie professionali e malattie dovute a causa di servizio",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-28102026-art-28",
+      "label": "Art. 28",
+      "titolo": "Assenze per malattia in caso di gravi patologie richiedenti terapie salvavita",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-23022026-art-31",
+      "label": "Art. 31",
+      "titolo": "Permessi retribuiti",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-23022026-art-32",
+      "label": "Art. 32",
+      "titolo": "Permessi orari retribuiti per particolari motivi personali o familiari",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-28102026-art-32",
+      "label": "Art. 32",
+      "titolo": "Assenze e permessi per l’espletamento di visite, terapie, prestazioni specialistiche od esami diagnostici",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-16112022-art-42",
+      "label": "Art. 42",
+      "titolo": "Permessi brevi",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-16112022-art-43",
+      "label": "Art. 43",
+      "titolo": "Congedi per le donne vittime di violenza",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-23022026-art-34",
+      "label": "Art. 34",
+      "titolo": "Diritto allo studio",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-28102026-art-29",
+      "label": "Art. 29",
+      "titolo": "Congedi dei genitori",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-16112022-art-47",
+      "label": "Art. 47",
+      "titolo": "Congedi per la formazione",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-23022026-art-36",
+      "label": "Art. 36",
+      "titolo": "Assenze per malattia",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-21052018-art-44",
+      "label": "Art. 44",
+      "titolo": "Tutela dei dipendenti in particolari condizioni psicofisiche",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-28102026-art-27",
+      "label": "Art. 27",
+      "titolo": "Altre aspettative previste da disposizioni di legge",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-16112022-art-52",
+      "label": "Art. 52",
+      "titolo": "Norme comuni sulle aspettative",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-16112022-art-53",
+      "label": "Art. 53",
+      "titolo": "Servizio militare",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-21052018-art-33",
+      "label": "Art. 33",
+      "titolo": "Permessi e congedi previsti da particolari disposizioni di legge",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-21052018-art-39",
+      "label": "Art. 39",
+      "titolo": "Aspettativa per motivi familiari e personali",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-21052018-art-41",
+      "label": "Art. 41",
+      "titolo": "Aspettativa per ricongiungimento con il coniuge che presti servizi all’estero",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-22012004-art-20",
+      "label": "Art. 20",
+      "titolo": "Assenze per l’esercizio delle funzioni di giudice onorario o di vice procuratore onorario",
+      "fonte": "CCNL 22.1.2004",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-22012004-art-18",
+      "label": "Art. 18",
+      "titolo": "Permessi per l’espletamento di funzioni di pubblico ministero (art. 18 CCNL 22.1.2004)",
+      "fonte": "CCNL 22.1.2004",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-21052018-art-48",
+      "label": "Art. 48",
+      "titolo": "Unioni civili",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-21052018-art-49",
+      "label": "Art. 49",
+      "titolo": "Disapplicazioni",
+      "fonte": "CCNL 21.05.2018",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo III — Permessi assenze e congedi"
+    },
+    {
+      "id": "ccnl-16112022-art-54",
+      "label": "Art. 54",
+      "titolo": "Principi generali e finalità della formazione",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo IV — Formazione e strumenti di age management"
+    },
+    {
+      "id": "ccnl-28102026-art-33",
+      "label": "Art. 33",
+      "titolo": "Sistema integrato di valorizzazione delle competenze",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo IV — Formazione e strumenti di age management"
+    },
+    {
+      "id": "ccnl-28102026-art-34",
+      "label": "Art. 34",
+      "titolo": "Particolari tutele per persone con disabilità e percorsi affiancamento",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo IV — Formazione e strumenti di age management"
+    },
+    {
+      "id": "ccnl-16112022-art-56",
+      "label": "Art. 56",
+      "titolo": "Pianificazione strategica di conoscenze e saperi",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo IV — Formazione e strumenti di age management"
+    },
+    {
+      "id": "ccnl-23022026-art-38",
+      "label": "Art. 38",
+      "titolo": "Obiettivi e strumenti di age management",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo IV — Formazione e strumenti di age management"
+    },
+    {
+      "id": "ccnl-06071995-art-27-ter",
+      "label": "Art. 27-ter",
+      "titolo": "Cause di cessazione del rapporto di lavoro (introdotto dal CCNL 13.05.1996 e modificato dal CCNL 22.01.2004)",
+      "fonte": "CCNL 06.07.1995",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo V — Estinzione del rapporto di lavoro"
+    },
+    {
+      "id": "ccnl-06071995-art-27-quater",
+      "label": "Art. 27-quater",
+      "titolo": "Obblighi delle parti (introdotto dal CCNL 13.05.1996)",
+      "fonte": "CCNL 06.07.1995",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo V — Estinzione del rapporto di lavoro"
+    },
+    {
+      "id": "ccnl-23022026-art-39",
+      "label": "Art. 39",
+      "titolo": "Termini del preavviso",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo V — Estinzione del rapporto di lavoro"
+    },
+    {
+      "id": "ccnl-16112022-art-63",
+      "label": "Art. 63",
+      "titolo": "Definizione e principi generali",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo VI — Lavoro a distanza"
+    },
+    {
+      "id": "ccnl-23022026-art-40",
+      "label": "Art. 40",
+      "titolo": "Accesso al lavoro agile",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo VI — Lavoro a distanza"
+    },
+    {
+      "id": "ccnl-23022026-art-41",
+      "label": "Art. 41",
+      "titolo": "Articolazione della prestazione in modalità agile e diritto alla disconnessione",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo VI — Lavoro a distanza"
+    },
+    {
+      "id": "ccnl-16112022-art-65",
+      "label": "Art. 65",
+      "titolo": "Accordo individuale",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo VI — Lavoro a distanza"
+    },
+    {
+      "id": "ccnl-16112022-art-67",
+      "label": "Art. 67",
+      "titolo": "Formazione lavoro agile",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo VI — Lavoro a distanza"
+    },
+    {
+      "id": "ccnl-23022026-art-42",
+      "label": "Art. 42",
+      "titolo": "Lavoro da remoto",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo VI — Lavoro a distanza"
+    },
+    {
+      "id": "ccnl-16112022-art-69",
+      "label": "Art. 69",
+      "titolo": "Formazione lavoro da remoto",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo VI — Lavoro a distanza"
+    },
+    {
+      "id": "ccnl-16112022-art-70",
+      "label": "Art. 70",
+      "titolo": "Disapplicazione della disciplina sperimentale del telelavoro",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO V — RAPPORTO DI LAVORO",
+      "capo": "Capo VI — Lavoro a distanza"
+    },
+    {
+      "id": "ccnl-28102026-art-44",
+      "label": "Art. 44",
+      "titolo": "Modifiche alla disciplina del Trattamento di Trasferta",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-16112022-art-57",
+      "label": "Art. 57",
+      "titolo": "Trattamento di trasferta",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-14092000-art-42",
+      "label": "Art. 42",
+      "titolo": "Trattamento di trasferimento",
+      "fonte": "CCNL 14.9.2000",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-16112022-art-58",
+      "label": "Art. 58",
+      "titolo": "Copertura Assicurativa",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-23022026-art-43",
+      "label": "Art. 43",
+      "titolo": "Patrocinio legale",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-23022026-art-44",
+      "label": "Art. 44",
+      "titolo": "Patrocinio legale in caso di aggressioni",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-23022026-art-45",
+      "label": "Art. 45",
+      "titolo": "Welfare integrativo",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-28102026-art-40",
+      "label": "Art. 40",
+      "titolo": "Welfare integrativo",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-14092000-art-55",
+      "label": "Art. 55",
+      "titolo": "Attività sociali, culturali e ricreative",
+      "fonte": "CCNL 14.9.2000",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-21052018-art-73",
+      "label": "Art. 73",
+      "titolo": "Previdenza complementare",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-16112022-art-84",
+      "label": "Art. 84",
+      "titolo": "Indennità per specifiche responsabilità",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-21052018-art-70-bis",
+      "label": "Art. 70-bis",
+      "titolo": "Indennità condizioni di lavoro",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-16112022-art-84-bis",
+      "label": "Art. 84-bis",
+      "titolo": "Indennità condizioni di lavoro",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-21052018-art-70-ter",
+      "label": "Art. 70-ter",
+      "titolo": "Compensi ISTAT",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-21052018-art-70-quater",
+      "label": "Art. 70-quater",
+      "titolo": "Indennità per il personale addetto alle case da gioco",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-21052018-art-70-septies",
+      "label": "Art. 70-septies",
+      "titolo": "Disposizioni per il personale delle categorie A e B",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-09052006-art-11",
+      "label": "Art. 11",
+      "titolo": "Incarico di vice-segretario",
+      "fonte": "CCNL 9.5.2006",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-14092000-art-40",
+      "label": "Art. 40",
+      "titolo": "Bilinguismo",
+      "fonte": "CCNL 14.9.2000 (come integrato dall’art. 12 CCNL 5.10.2001)",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-14092000-art-54",
+      "label": "Art. 54",
+      "titolo": "Messi notificatori",
+      "fonte": "CCNL 14.9.2000",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-06071995-art-37",
+      "label": "Art. 37",
+      "titolo": "Indennità",
+      "fonte": "CCNL 6.7.1995",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-22012004-art-38",
+      "label": "Art. 38",
+      "titolo": "Personale distaccato alle associazioni degli enti",
+      "fonte": "CCNL 22.1.2004",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-14092000-art-27",
+      "label": "Art. 27",
+      "titolo": "Norma per gli enti provvisti di Avvocatura",
+      "fonte": "CCNL 14.9.2000",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-23022026-art-48",
+      "label": "Art. 48",
+      "titolo": "Differenziazione del premio individuale",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-23022026-art-49",
+      "label": "Art. 49",
+      "titolo": "Indennità per centralinisti non vedenti",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo I — Disposizioni comuni su istituti economici"
+    },
+    {
+      "id": "ccnl-16112022-art-73",
+      "label": "Art. 73",
+      "titolo": "Struttura della retribuzione",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-14092000-art-53",
+      "label": "Art. 53",
+      "titolo": "Struttura della busta paga",
+      "fonte": "CCNL 14.9.2000",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-16112022-art-74",
+      "label": "Art. 74",
+      "titolo": "Nozione di retribuzione",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-16112022-art-75",
+      "label": "Art. 75",
+      "titolo": "Tredicesima mensilità",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-14092000-art-49",
+      "label": "Art. 49",
+      "titolo": "Trattamento di fine rapporto di lavoro",
+      "fonte": "CCNL 14.9.2000",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-16112022-art-83",
+      "label": "Art. 83",
+      "titolo": "Trattenute per scioperi brevi",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-28102026-art-35",
+      "label": "Art. 35",
+      "titolo": "Incrementi degli stipendi tabellari",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-23022026-art-56",
+      "label": "Art. 56",
+      "titolo": "Incrementi degli stipendi tabellari",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-16112022-art-76",
+      "label": "Art. 76",
+      "titolo": "Incrementi degli stipendi tabellari",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-21052018-art-64",
+      "label": "Art. 64",
+      "titolo": "Incrementi degli stipendi tabellari",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-28102026-art-36",
+      "label": "Art. 36",
+      "titolo": "Effetti dei nuovi stipendi",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-23022026-art-57",
+      "label": "Art. 57",
+      "titolo": "Effetti dei nuovi stipendi",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-16112022-art-77",
+      "label": "Art. 77",
+      "titolo": "Effetti dei nuovi stipendi",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-21052018-art-65",
+      "label": "Art. 65",
+      "titolo": "Effetti dei nuovi stipendi",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-21052018-art-66",
+      "label": "Art. 66",
+      "titolo": "Elemento perequativo",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-16112022-art-78",
+      "label": "Art. 78",
+      "titolo": "Trattamento economico nell’ambito del nuovo sistema di classificazione professionale",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-28102026-art-36-bis",
+      "label": "Art. 36-bis",
+      "titolo": "Incrementi dell’indennità di comparto",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-22012004-art-33",
+      "label": "Art. 33",
+      "titolo": "Istituzione e disciplina della indennità di comparto",
+      "fonte": "CCNL 22.1.2004",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-23022026-art-60",
+      "label": "Art. 60",
+      "titolo": "Parziale conglobamento nello stipendio tabellare della indennità di comparto di cui all’art. 33 del CCNL del 22 gennaio 2004",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-22012004-art-29",
+      "label": "Art. 29",
+      "titolo": "Stipendio tabellare",
+      "fonte": "CCNL 22.1.2004",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-22012004-art-30",
+      "label": "Art. 30",
+      "titolo": "Effetti dei nuovi stipendi",
+      "fonte": "CCNL 22.1.2004",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo II — Struttura della retribuzione e trattamento fondamentale"
+    },
+    {
+      "id": "ccnl-21052018-art-67",
+      "label": "Art. 67",
+      "titolo": "Fondo risorse decentrate: costituzione",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo III — Fondo risorse decentrate e lavoro straordinario · Disciplina transitoria per la costituzione e l’utilizzo dei Fondi relativi agli anni 2025 e 2026"
+    },
+    {
+      "id": "ccnl-16112022-art-79",
+      "label": "Art. 79",
+      "titolo": "Fondo risorse decentrate: costituzione",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo III — Fondo risorse decentrate e lavoro straordinario · Disciplina transitoria per la costituzione e l’utilizzo dei Fondi relativi agli anni 2025 e 2026"
+    },
+    {
+      "id": "ccnl-16112022-art-80",
+      "label": "Art. 80",
+      "titolo": "Fondo risorse decentrate: utilizzo",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo III — Fondo risorse decentrate e lavoro straordinario · Disciplina transitoria per la costituzione e l’utilizzo dei Fondi relativi agli anni 2025 e 2026"
+    },
+    {
+      "id": "ccnl-23022026-art-58",
+      "label": "Art. 58",
+      "titolo": "Fondo risorse decentrate: integrazione alla disciplina dei precedenti CCNL",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo III — Fondo risorse decentrate e lavoro straordinario · Disciplina transitoria per la costituzione e l’utilizzo dei Fondi relativi agli anni 2025 e 2026"
+    },
+    {
+      "id": "ccnl-23022026-art-59",
+      "label": "Art. 59",
+      "titolo": "Fondo risorse decentrate: utilizzo",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo III — Fondo risorse decentrate e lavoro straordinario · Disciplina transitoria per la costituzione e l’utilizzo dei Fondi relativi agli anni 2025 e 2026"
+    },
+    {
+      "id": "ccnl-28102026-art-37",
+      "label": "Art. 37",
+      "titolo": "Fondo Risorse Decentrate: costituzione",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo III — Fondo risorse decentrate e lavoro straordinario · Disciplina applicabile a decorrere dal Fondo relativo all’anno 2027"
+    },
+    {
+      "id": "ccnl-21052018-art-70-sexies",
+      "label": "Art. 70-sexies",
+      "titolo": "Fondo risorse decentrate presso le Unioni di Comuni",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo III — Fondo risorse decentrate e lavoro straordinario · Disciplina applicabile a decorrere dal Fondo relativo all’anno 2027"
+    },
+    {
+      "id": "ccnl-28102026-art-38",
+      "label": "Art. 38",
+      "titolo": "Fondo risorse decentrate: utilizzo.",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo III — Fondo risorse decentrate e lavoro straordinario · Disciplina applicabile a decorrere dal Fondo relativo all’anno 2027"
+    },
+    {
+      "id": "ccnl-28102026-art-39",
+      "label": "Art. 39",
+      "titolo": "Incremento delle risorse destinate ai compensi per lavoro straordinario per effetto di specifiche disposizioni di legge",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo III — Fondo risorse decentrate e lavoro straordinario · Disciplina applicabile a decorrere dal Fondo relativo all’anno 2027"
+    },
+    {
+      "id": "ccnl-21052018-art-70",
+      "label": "Art. 70",
+      "titolo": "Misure per disincentivare elevati tassi di assenza del personale",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo III — Fondo risorse decentrate e lavoro straordinario · Disciplina applicabile a decorrere dal Fondo relativo all’anno 2027"
+    },
+    {
+      "id": "ccnl-28102026-art-41",
+      "label": "Art. 41",
+      "titolo": "Monitoraggio delle dinamiche retributive",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo IV — Monitoraggio, parità retributiva e riparto delle risorse"
+    },
+    {
+      "id": "ccnl-28102026-art-42",
+      "label": "Art. 42",
+      "titolo": "Parità di retribuzione tra uomini e donne",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo IV — Monitoraggio, parità retributiva e riparto delle risorse"
+    },
+    {
+      "id": "ccnl-28102026-art-43",
+      "label": "Art. 43",
+      "titolo": "Criterio di riparto delle risorse di cui all’art. 1, comma 674 della legge 30 dicembre 2025, n. 199 (legge di bilancio per il 2026)",
+      "fonte": "CCNL Funzioni Locali 28.10.2026",
+      "titoloSezione": "TITOLO VI — TRATTAMENTO ECONOMICO",
+      "capo": "Capo IV — Monitoraggio, parità retributiva e riparto delle risorse"
+    },
+    {
+      "id": "ccnl-16112022-art-71",
+      "label": "Art. 71",
+      "titolo": "Obblighi del dipendente",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO VII — RESPONSABILITÀ DISCIPLINARE",
+      "capo": null
+    },
+    {
+      "id": "ccnl-21052018-art-58",
+      "label": "Art. 58",
+      "titolo": "Sanzioni disciplinari",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO VII — RESPONSABILITÀ DISCIPLINARE",
+      "capo": null
+    },
+    {
+      "id": "ccnl-16112022-art-72",
+      "label": "Art. 72",
+      "titolo": "Codice disciplinare",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO VII — RESPONSABILITÀ DISCIPLINARE",
+      "capo": null
+    },
+    {
+      "id": "ccnl-21052018-art-60",
+      "label": "Art. 60",
+      "titolo": "Sospensione cautelare in corso di procedimento disciplinare",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO VII — RESPONSABILITÀ DISCIPLINARE",
+      "capo": null
+    },
+    {
+      "id": "ccnl-23022026-art-50",
+      "label": "Art. 50",
+      "titolo": "Sospensione cautelare in caso di procedimento penale",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO VII — RESPONSABILITÀ DISCIPLINARE",
+      "capo": null
+    },
+    {
+      "id": "ccnl-21052018-art-62",
+      "label": "Art. 62",
+      "titolo": "Rapporto tra procedimento disciplinare e procedimento penale",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO VII — RESPONSABILITÀ DISCIPLINARE",
+      "capo": null
+    },
+    {
+      "id": "ccnl-21052018-art-63",
+      "label": "Art. 63",
+      "titolo": "Determinazione concordata della sanzione",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO VII — RESPONSABILITÀ DISCIPLINARE",
+      "capo": null
+    },
+    {
+      "id": "ccnl-05102001-art-25",
+      "label": "Art. 25",
+      "titolo": "Codice di comportamento relativo alle molestie sessuali nei luoghi di lavoro",
+      "fonte": "CCNL 05.10.2001",
+      "titoloSezione": "TITOLO VII — RESPONSABILITÀ DISCIPLINARE",
+      "capo": null
+    },
+    {
+      "id": "ccnl-23022026-art-51",
+      "label": "Art. 51",
+      "titolo": "Contratto di lavoro a tempo determinato",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO VIII — TIPOLOGIE FLESSIBILI DEL RAPPORTO DI LAVORO",
+      "capo": "Capo I — Lavoro a tempo determinato"
+    },
+    {
+      "id": "ccnl-23022026-art-52",
+      "label": "Art. 52",
+      "titolo": "Trattamento economico-normativo del personale con contratto a tempo determinato",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO VIII — TIPOLOGIE FLESSIBILI DEL RAPPORTO DI LAVORO",
+      "capo": "Capo I — Lavoro a tempo determinato"
+    },
+    {
+      "id": "ccnl-23022026-art-53",
+      "label": "Art. 53",
+      "titolo": "Rapporto di lavoro a tempo parziale",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO VIII — TIPOLOGIE FLESSIBILI DEL RAPPORTO DI LAVORO",
+      "capo": "Capo II — Lavoro a tempo parziale"
+    },
+    {
+      "id": "ccnl-23022026-art-54",
+      "label": "Art. 54",
+      "titolo": "Orario di lavoro del personale con rapporto di lavoro a tempo parziale",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO VIII — TIPOLOGIE FLESSIBILI DEL RAPPORTO DI LAVORO",
+      "capo": "Capo II — Lavoro a tempo parziale"
+    },
+    {
+      "id": "ccnl-23022026-art-55",
+      "label": "Art. 55",
+      "titolo": "Trattamento economico-normativo del personale con rapporto di lavoro a tempo parziale",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO VIII — TIPOLOGIE FLESSIBILI DEL RAPPORTO DI LAVORO",
+      "capo": "Capo II — Lavoro a tempo parziale"
+    },
+    {
+      "id": "ccnl-21052018-art-52",
+      "label": "Art. 52",
+      "titolo": "Contratto di somministrazione",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO VIII — TIPOLOGIE FLESSIBILI DEL RAPPORTO DI LAVORO",
+      "capo": "Capo III — Tipologie di lavoro flessibile"
+    },
+    {
+      "id": "ccnl-14092000-art-3",
+      "label": "Art. 3",
+      "titolo": "Contratto di formazione e lavoro",
+      "fonte": "CCNL 14.9.2000",
+      "titoloSezione": "TITOLO VIII — TIPOLOGIE FLESSIBILI DEL RAPPORTO DI LAVORO",
+      "capo": "Capo III — Tipologie di lavoro flessibile"
+    },
+    {
+      "id": "ccnl-16112022-art-85",
+      "label": "Art. 85",
+      "titolo": "Classificazione del personale destinatario delle disposizioni della presente Sezione",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale educativo e scolastico"
+    },
+    {
+      "id": "ccnl-16112022-art-86",
+      "label": "Art. 86",
+      "titolo": "Personale docente delle scuole dell’infanzia",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale educativo e scolastico"
+    },
+    {
+      "id": "ccnl-16112022-art-87",
+      "label": "Art. 87",
+      "titolo": "Personale educativo dei servizi educativi per l’infanzia",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale educativo e scolastico"
+    },
+    {
+      "id": "ccnl-16112022-art-88",
+      "label": "Art. 88",
+      "titolo": "Personale insegnante delle scuole gestite dagli enti locali",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale educativo e scolastico"
+    },
+    {
+      "id": "ccnl-16112022-art-89",
+      "label": "Art. 89",
+      "titolo": "Personale addetto al sostegno operante nelle scuole statali",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale educativo e scolastico"
+    },
+    {
+      "id": "ccnl-16112022-art-90",
+      "label": "Art. 90",
+      "titolo": "Personale docente dei centri di formazione professionale",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale educativo e scolastico"
+    },
+    {
+      "id": "ccnl-16112022-art-91",
+      "label": "Art. 91",
+      "titolo": "Formazione continua",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale educativo e scolastico"
+    },
+    {
+      "id": "ccnl-16112022-art-92",
+      "label": "Art. 92",
+      "titolo": "Progressioni economiche per il personale educativo, docente ed insegnante inquadrato nell’Area Istruttori",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale educativo e scolastico"
+    },
+    {
+      "id": "ccnl-16112022-art-93",
+      "label": "Art. 93",
+      "titolo": "Progressioni all’Area Funzionari ed EQ per il personale educativo, docente ed insegnante inquadrato nell’Area Istruttori, nella fase di prima applicazione.",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale educativo e scolastico"
+    },
+    {
+      "id": "ccnl-05102001-art-6",
+      "label": "Art. 6",
+      "titolo": "Indennità per il personale educativo e docente scolastico",
+      "fonte": "CCNL 5.10.2001",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale educativo e scolastico"
+    },
+    {
+      "id": "ccnl-14092000-art-31",
+      "label": "Art. 31",
+      "titolo": "Personale educativo degli asili nido (comma 7)",
+      "fonte": "CCNL 14.09.2000",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale educativo e scolastico"
+    },
+    {
+      "id": "ccnl-16112022-art-94",
+      "label": "Art. 94",
+      "titolo": "Indennità per il personale educativo, docente ed insegnante",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale educativo e scolastico"
+    },
+    {
+      "id": "ccnl-16112022-art-94-bis",
+      "label": "Art. 94 bis",
+      "titolo": "Il Coordinatore pedagogico",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale educativo e scolastico"
+    },
+    {
+      "id": "ccnl-21052018-art-56-bis",
+      "label": "Art. 56-bis",
+      "titolo": "Personale destinatario delle disposizioni della presente Sezione",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione per la Polizia Locale"
+    },
+    {
+      "id": "ccnl-21052018-art-56-ter",
+      "label": "Art. 56-ter",
+      "titolo": "Prestazioni del personale in occasione di svolgimento di attività ed iniziative di carattere privato",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione per la Polizia Locale"
+    },
+    {
+      "id": "ccnl-16112022-art-95",
+      "label": "Art. 95",
+      "titolo": "Personale destinatario delle disposizioni della presente sezione",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione per la Polizia Locale"
+    },
+    {
+      "id": "ccnl-16112022-art-96",
+      "label": "Art. 96",
+      "titolo": "Progressione economica per gli operatori addetti a funzioni di coordinamento",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione per la Polizia Locale"
+    },
+    {
+      "id": "ccnl-16112022-art-97",
+      "label": "Art. 97",
+      "titolo": "Indennità di funzione",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione per la Polizia Locale"
+    },
+    {
+      "id": "ccnl-16112022-art-98",
+      "label": "Art. 98",
+      "titolo": "Utilizzo dei proventi delle violazioni del codice della strada",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione per la Polizia Locale"
+    },
+    {
+      "id": "ccnl-22012004-art-16",
+      "label": "Art. 16",
+      "titolo": "Indennità del personale dell’area di vigilanza",
+      "fonte": "CCNL 22.1.2004",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione per la Polizia Locale"
+    },
+    {
+      "id": "ccnl-16112022-art-99",
+      "label": "Art. 99",
+      "titolo": "Incremento delle indennità di vigilanza",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione per la Polizia Locale"
+    },
+    {
+      "id": "ccnl-23022026-art-47",
+      "label": "Art. 47",
+      "titolo": "Indennità di servizio esterno",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione per la Polizia Locale"
+    },
+    {
+      "id": "ccnl-16112022-art-101",
+      "label": "Art. 101",
+      "titolo": "Personale destinatario delle disposizioni della presente Sezione",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale iscritto ad ordini o albi professionali"
+    },
+    {
+      "id": "ccnl-16112022-art-102",
+      "label": "Art. 102",
+      "titolo": "Progressione economica per il personale iscritto ad ordini e albi professionali",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale iscritto ad ordini o albi professionali"
+    },
+    {
+      "id": "ccnl-16112022-art-103",
+      "label": "Art. 103",
+      "titolo": "Formazione continua",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale iscritto ad ordini o albi professionali"
+    },
+    {
+      "id": "ccnl-16112022-art-104",
+      "label": "Art. 104",
+      "titolo": "Personale destinatario delle disposizioni della presente Sezione",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale delle professioni sanitarie e socio-sanitarie"
+    },
+    {
+      "id": "ccnl-16112022-art-105",
+      "label": "Art. 105",
+      "titolo": "Tempi di vestizione e svestizione del personale sanitario, socio-sanitario e socioassistenziali",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale delle professioni sanitarie e socio-sanitarie"
+    },
+    {
+      "id": "ccnl-16112022-art-106",
+      "label": "Art. 106",
+      "titolo": "Progressione economica per il personale appartenente ai profili sanitari, socio-sanitari o socioassistenziali",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale delle professioni sanitarie e socio-sanitarie"
+    },
+    {
+      "id": "ccnl-16112022-art-107",
+      "label": "Art. 107",
+      "titolo": "Progressioni dall’Area Istruttori all’Area dei Funzionari ed EQ del personale di cui alla presente Sezione nella fase di prima applicazione",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale delle professioni sanitarie e socio-sanitarie"
+    },
+    {
+      "id": "ccnl-16112022-art-108",
+      "label": "Art. 108",
+      "titolo": "Formazione continua",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "TITOLO IX — SEZIONI SPECIALI",
+      "capo": "Sezione del personale delle professioni sanitarie e socio-sanitarie"
+    },
+    {
+      "id": "extra-28102026-allegati-e-tabelle",
+      "label": "Nota introduttiva",
+      "titolo": "",
+      "fonte": "CCNL 28.10.2026",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": null
+    },
+    {
+      "id": "extra-28102026-tabella-a",
+      "label": "Tabella A",
+      "titolo": "",
+      "fonte": "CCNL 28.10.2026",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-28102026-tabella-b",
+      "label": "Tabella B",
+      "titolo": "",
+      "fonte": "CCNL 28.10.2026",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-28102026-tabella-c",
+      "label": "Tabella C",
+      "titolo": "",
+      "fonte": "CCNL 28.10.2026",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-23022026-tabella-a-ccnl-23-02-2026",
+      "label": "Tabella A — CCNL 23.02.2026",
+      "titolo": "",
+      "fonte": "CCNL 23.02.2026",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-23022026-tabella-b-ccnl-23-02-2026",
+      "label": "Tabella B — CCNL 23.02.2026",
+      "titolo": "",
+      "fonte": "CCNL 23.02.2026",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-23022026-tabella-c-ccnl-23-02-2026",
+      "label": "Tabella C — CCNL 23.02.2026",
+      "titolo": "",
+      "fonte": "CCNL 23.02.2026",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-22012004-tabella-d-ccnl-22-1-2004-indennit-di-comparto",
+      "label": "Tabella D CCNL 22.1.2004 — Indennità di Comparto",
+      "titolo": "",
+      "fonte": "CCNL 22.1.2004",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-16112022-tabella-a-ccnl-16-11-2022-misura-annua-lorda-e-numero-massimo-di-differenziali-stipendiali",
+      "label": "Tabella A CCNL 16.11.2022 — Misura annua lorda e numero massimo di differenziali stipendiali",
+      "titolo": "",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-16112022-tabella-b-ccnl-16-11-2022-tabella-di-trasposizione-automatica-nel-sistema-di-classificazione",
+      "label": "Tabella B CCNL 16.11.2022 — Tabella di trasposizione automatica nel sistema di classificazione",
+      "titolo": "",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-16112022-tabella-c-ccnl-16-11-2022-tabella-di-corrispondenza",
+      "label": "Tabella C CCNL 16.11.2022 — Tabella di corrispondenza",
+      "titolo": "",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-16112022-tabella-d-ccnl-16-11-2022-incrementi-mensili-dello-stipendio-tabellare",
+      "label": "Tabella D CCNL 16.11.2022 — Incrementi mensili dello stipendio tabellare",
+      "titolo": "",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-16112022-tabella-e-ccnl-16-11-2022-nuovo-stipendio-tabellare",
+      "label": "Tabella E CCNL 16.11.2022 — Nuovo stipendio tabellare",
+      "titolo": "",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-16112022-tabella-f-ccnl-16-11-2022-conglobamento-dell-elemento-perequativo-nello-stipendio-tabellare",
+      "label": "Tabella F CCNL 16.11.2022 — Conglobamento dell’elemento perequativo nello stipendio tabellare",
+      "titolo": "",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-16112022-tabella-g-ccnl-16-11-2022-stipendi-tabellari-delle-nuove-aree",
+      "label": "Tabella G CCNL 16.11.2022 — Stipendi tabellari delle nuove Aree",
+      "titolo": "",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-21052018-tabella-a-ccnl-21-05-2018",
+      "label": "Tabella A — CCNL 21.05.2018",
+      "titolo": "",
+      "fonte": "CCNL 21.05.2018",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-21052018-tabella-b-ccnl-21-05-2018",
+      "label": "Tabella B — CCNL 21.05.2018",
+      "titolo": "",
+      "fonte": "CCNL 21.05.2018",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-21052018-tabella-c-ccnl-21-05-2018",
+      "label": "Tabella C — CCNL 21.05.2018",
+      "titolo": "",
+      "fonte": "CCNL 21.05.2018",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-21052018-tabella-d-ccnl-21-05-2018",
+      "label": "Tabella D — CCNL 21.05.2018",
+      "titolo": "",
+      "fonte": "CCNL 21.05.2018",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-31072009-tabella-a-ccnl-31-07-2009",
+      "label": "Tabella A — CCNL 31.07.2009",
+      "titolo": "",
+      "fonte": "CCNL 31.07.2009",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-31072009-tabella-b-ccnl-31-07-2009",
+      "label": "Tabella B — CCNL 31.07.2009",
+      "titolo": "",
+      "fonte": "CCNL 31.07.2009",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-31072009-tabella-c-ccnl-31-07-2009",
+      "label": "Tabella C — CCNL 31.07.2009",
+      "titolo": "",
+      "fonte": "CCNL 31.07.2009",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Tabelle"
+    },
+    {
+      "id": "extra-16112022-allegato-a-ccnl-16-11-2022-declaratorie",
+      "label": "Allegato A CCNL 16.11.2022 — Declaratorie",
+      "titolo": "",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": "Allegato A — Declaratorie"
+    },
+    {
+      "id": "extra-14092000-allegato-a-ccnl-14-09-2000-tabelle-indennit-integrativa-speciale-per-le-diverse-categorie",
+      "label": "Allegato A CCNL 14.09.2000 — Tabelle indennità integrativa speciale per le diverse categorie",
+      "titolo": "",
+      "fonte": "CCNL 14.09.2000",
+      "titoloSezione": "ALLEGATI E TABELLE",
+      "capo": null
+    },
+    {
+      "id": "extra-28102026-dichiarazioni-congiunte",
+      "label": "Nota introduttiva",
+      "titolo": "",
+      "fonte": "CCNL 28.10.2026",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": null
+    },
+    {
+      "id": "extra-28102026-dichiarazioni-congiunta-n-1",
+      "label": "DICHIARAZIONI CONGIUNTA N. 1",
+      "titolo": "",
+      "fonte": "CCNL 28.10.2026",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte del CCNL Funzioni Locali 2025-2027 definitivo"
+    },
+    {
+      "id": "extra-28102026-dichiarazioni-congiunta-n-2",
+      "label": "DICHIARAZIONI CONGIUNTA N. 2",
+      "titolo": "",
+      "fonte": "CCNL 28.10.2026",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte del CCNL Funzioni Locali 2025-2027 definitivo"
+    },
+    {
+      "id": "extra-28102026-dichiarazioni-congiunta-n-3",
+      "label": "DICHIARAZIONI CONGIUNTA N. 3",
+      "titolo": "",
+      "fonte": "CCNL 28.10.2026",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte del CCNL Funzioni Locali 2025-2027 definitivo"
+    },
+    {
+      "id": "extra-28102026-dichiarazioni-congiunta-n-4",
+      "label": "DICHIARAZIONI CONGIUNTA N. 4",
+      "titolo": "",
+      "fonte": "CCNL 28.10.2026",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte del CCNL Funzioni Locali 2025-2027 definitivo"
+    },
+    {
+      "id": "extra-23022026-dichiarazione-congiunta-n-1-ccnl-23-2-2026",
+      "label": "DICHIARAZIONE CONGIUNTA n. 1 CCNL 23.2.2026",
+      "titolo": "",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-23022026-dichiarazione-congiunta-n-2-ccnl-23-2-2026",
+      "label": "DICHIARAZIONE CONGIUNTA n. 2 CCNL 23.2.2026",
+      "titolo": "",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-23022026-dichiarazione-congiunta-n-3-ccnl-23-2-2026",
+      "label": "DICHIARAZIONE CONGIUNTA n. 3 CCNL 23.2.2026",
+      "titolo": "",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-23022026-dichiarazione-congiunta-n-4-ccnl-23-2-2026",
+      "label": "DICHIARAZIONE CONGIUNTA n. 4 CCNL 23.2.2026",
+      "titolo": "",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-23022026-dichiarazione-congiunta-n-5-ccnl-23-2-2026",
+      "label": "DICHIARAZIONE CONGIUNTA n. 5 CCNL 23.2.2026",
+      "titolo": "",
+      "fonte": "CCNL 23.2.2026",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-16112022-dichiarazione-congiunta-n-1-ccnl-16-11-2022",
+      "label": "DICHIARAZIONE CONGIUNTA N.1 CCNL 16.11.2022",
+      "titolo": "",
+      "fonte": "CCNL 16.11.2022",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-21052018-dichiarazione-congiunta-n-1-ccnl-21-5-2018",
+      "label": "DICHIARAZIONE CONGIUNTA n. 1 CCNL 21.5.2018",
+      "titolo": "",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-21052018-dichiarazione-congiunta-n-2-ccnl-21-05-2018",
+      "label": "Dichiarazione congiunta n. 2 CCNL 21.05.2018",
+      "titolo": "",
+      "fonte": "CCNL 21.05.2018",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-21052018-dichiarazione-congiunta-n-3-ccnl-21-05-2018",
+      "label": "Dichiarazione congiunta n. 3 CCNL 21.05.2018",
+      "titolo": "",
+      "fonte": "CCNL 21.05.2018",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-21052018-dichiarazione-congiunta-n-5-ccnl-21-05-2018",
+      "label": "Dichiarazione congiunta n. 5 CCNL 21.05.2018",
+      "titolo": "",
+      "fonte": "CCNL 21.05.2018",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-21052018-dichiarazione-congiunta-n-6-ccnl-21-5-2018",
+      "label": "DICHIARAZIONE CONGIUNTA n. 6 CCNL 21.5.2018",
+      "titolo": "",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-21052018-dichiarazione-congiunta-n-7-ccnl-21-5-2018",
+      "label": "DICHIARAZIONE CONGIUNTA n. 7 CCNL 21.5.2018",
+      "titolo": "",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-21052018-dichiarazione-congiunta-n-8-ccnl-21-5-2018",
+      "label": "DICHIARAZIONE CONGIUNTA n. 8 CCNL 21.5.2018",
+      "titolo": "",
+      "fonte": "CCNL 21.5.2018",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-21052018-dichiarazione-congiunta-n-9-ccnl-21-05-2018",
+      "label": "Dichiarazione congiunta n. 9 CCNL 21.05.2018",
+      "titolo": "",
+      "fonte": "CCNL 21.05.2018",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-31072009-dichiarazione-congiunta-n-1-ccnl-31-07-2009",
+      "label": "DICHIARAZIONE CONGIUNTA N. 1 — CCNL 31.07.2009",
+      "titolo": "",
+      "fonte": "CCNL 31.07.2009",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-11042008-dichiarazione-congiunta-n-1-ccnl-11-04-2008",
+      "label": "DICHIARAZIONE CONGIUNTA N. 1 — CCNL 11.04.2008",
+      "titolo": "",
+      "fonte": "CCNL 11.04.2008",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-09052006-dichiarazione-congiunta-n-1-ccnl-09-05-2006",
+      "label": "Dichiarazione congiunta n. 1 — CCNL 09.05.2006",
+      "titolo": "",
+      "fonte": "CCNL 09.05.2006",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-09052006-dichiarazione-congiunta-n-3-ccnl-09-05-2006",
+      "label": "Dichiarazione congiunta n. 3 — CCNL 09.05.2006",
+      "titolo": "",
+      "fonte": "CCNL 09.05.2006",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-09052006-dichiarazione-congiunta-n-4-ccnl-09-05-2006",
+      "label": "Dichiarazione congiunta n. 4 — CCNL 09.05.2006",
+      "titolo": "",
+      "fonte": "CCNL 09.05.2006",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-22012004-dichiarazione-congiunta-n-14-ccnl-22-01-2004",
+      "label": "Dichiarazione congiunta n. 14 — CCNL 22.01.2004",
+      "titolo": "",
+      "fonte": "CCNL 22.01.2004",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-22012004-dichiarazione-congiunta-n-15-ccnl-22-01-2004",
+      "label": "Dichiarazione congiunta n. 15 — CCNL 22.01.2004",
+      "titolo": "",
+      "fonte": "CCNL 22.01.2004",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-22012004-dichiarazione-congiunta-n-16-ccnl-22-01-2004",
+      "label": "Dichiarazione congiunta n. 16 — CCNL 22.01.2004",
+      "titolo": "",
+      "fonte": "CCNL 22.01.2004",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-22012004-dichiarazione-congiunta-n-18-ccnl-22-01-2004",
+      "label": "Dichiarazione congiunta n. 18 — CCNL 22.01.2004",
+      "titolo": "",
+      "fonte": "CCNL 22.01.2004",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-22012004-dichiarazione-congiunta-n-19-ccnl-22-01-2004",
+      "label": "Dichiarazione congiunta n. 19 — CCNL 22.01.2004",
+      "titolo": "",
+      "fonte": "CCNL 22.01.2004",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-05102001-dichiarazione-congiunta-n-2-ccnl-05-10-2001",
+      "label": "DICHIARAZIONE CONGIUNTA N. 2 — CCNL 05.10.2001",
+      "titolo": "",
+      "fonte": "CCNL 05.10.2001",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-05102001-dichiarazione-congiunta-n-5-ccnl-05-10-2001",
+      "label": "DICHIARAZIONE CONGIUNTA N. 5 — CCNL 05.10.2001",
+      "titolo": "",
+      "fonte": "CCNL 05.10.2001",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-05102001-dichiarazione-congiunta-n-6-ccnl-05-10-2001",
+      "label": "DICHIARAZIONE CONGIUNTA N. 6 — CCNL 05.10.2001",
+      "titolo": "",
+      "fonte": "CCNL 05.10.2001",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-05102001-dichiarazione-congiunta-n-7-ccnl-05-10-2001",
+      "label": "DICHIARAZIONE CONGIUNTA N. 7 — CCNL 05.10.2001",
+      "titolo": "",
+      "fonte": "CCNL 05.10.2001",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-05102001-dichiarazione-congiunta-n-9-ccnl-05-10-2001",
+      "label": "DICHIARAZIONE CONGIUNTA N. 9 — CCNL 05.10.2001",
+      "titolo": "",
+      "fonte": "CCNL 05.10.2001",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-05102001-dichiarazione-congiunta-n-10-ccnl-05-10-2001",
+      "label": "DICHIARAZIONE CONGIUNTA N. 10 — CCNL 05.10.2001",
+      "titolo": "",
+      "fonte": "CCNL 05.10.2001",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-14092000-dichiarazione-congiunta-n-14-ccnl-14-09-2000",
+      "label": "DICHIARAZIONE CONGIUNTA n.14 — CCNL 14.09.2000",
+      "titolo": "",
+      "fonte": "CCNL 14.09.2000",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-14092000-dichiarazione-congiunta-n-17-ccnl-14-09-2000",
+      "label": "DICHIARAZIONE CONGIUNTA n.17 — CCNL 14.09.2000",
+      "titolo": "",
+      "fonte": "CCNL 14.09.2000",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-14092000-dichiarazione-congiunta-n-19-ccnl-14-09-2000",
+      "label": "DICHIARAZIONE CONGIUNTA n.19 — CCNL 14.09.2000",
+      "titolo": "",
+      "fonte": "CCNL 14.09.2000",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    },
+    {
+      "id": "extra-16071996-dichiarazione-congiunta-n-4-ccnl-16-07-1996",
+      "label": "DICHIARAZIONE CONGIUNTA N. 4 — CCNL 16.07.1996",
+      "titolo": "",
+      "fonte": "CCNL 16.07.1996",
+      "titoloSezione": "DICHIARAZIONI CONGIUNTE",
+      "capo": "Dichiarazioni congiunte dei precedenti CCNL ancora rilevanti"
+    }
+  ]
+}

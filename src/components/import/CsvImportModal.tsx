@@ -77,11 +77,11 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                 {!file ? (
                     <div
                         onClick={() => fileInputRef.current?.click()}
-                        className="border-2 border-dashed border-gray-300 rounded-xl p-12 text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-all group"
+                        className="border-2 border-dashed border-slate-300 rounded-[8px] p-10 text-center cursor-pointer hover:border-[#C8102E] hover:bg-[#FDF2F4]/50 transition-colors group"
                     >
-                        <FileUp className="mx-auto h-16 w-16 text-gray-400 group-hover:text-blue-500 mb-4" />
-                        <h3 className="text-lg font-semibold text-gray-700">Seleziona il file CSV</h3>
-                        <p className="text-sm text-gray-500 mt-2">
+                        <FileUp className="mx-auto h-12 w-12 text-slate-400 group-hover:text-[#C8102E] mb-3" />
+                        <h3 className="text-base font-semibold text-slate-800">Seleziona il file CSV</h3>
+                        <p className="text-sm text-slate-500 mt-1">
                             Usa il template standard separato da punto e virgola (;)
                         </p>
                         <input
@@ -94,28 +94,28 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                     </div>
                 ) : (
                     <div className="space-y-6">
-                        <div className="flex items-center justify-between bg-gray-50 p-4 rounded-lg border border-gray-200">
+                        <div className="flex items-center justify-between bg-[#F8F9FA] p-4 rounded-[8px] border border-slate-200">
                             <div className="flex items-center gap-3">
-                                <div className="bg-blue-100 p-2 rounded-lg">
-                                    <FileUp className="text-blue-600" size={20} />
+                                <div className="bg-[#FDF2F4] border border-[#C8102E]/20 p-2 rounded-[6px]">
+                                    <FileUp className="text-[#C8102E]" size={18} />
                                 </div>
                                 <div>
-                                    <div className="text-sm font-bold text-gray-900">{file.name}</div>
-                                    <div className="text-xs text-gray-500">{(file.size / 1024).toFixed(1)} KB</div>
+                                    <div className="text-sm font-semibold text-slate-900">{file.name}</div>
+                                    <div className="text-xs text-slate-500 fp-tabular">{(file.size / 1024).toFixed(1)} KB</div>
                                 </div>
                             </div>
                             <button
                                 onClick={reset}
-                                className="text-gray-400 hover:text-red-500 p-1 rounded-full hover:bg-red-50 transition-colors"
+                                className="text-slate-400 hover:text-[#991B1B] p-1 rounded-[6px] hover:bg-[#FEF2F2] transition-colors"
                             >
-                                <X size={20} />
+                                <X size={18} />
                             </button>
                         </div>
 
                         {isProcessing ? (
                             <div className="flex flex-col items-center justify-center py-12">
-                                <Loader2 className="animate-spin text-blue-500 mb-3" size={32} />
-                                <p className="text-gray-600 font-medium">Analisi in corso...</p>
+                                <Loader2 className="animate-spin text-[#C8102E] mb-3" size={28} />
+                                <p className="text-slate-600 text-sm font-medium">Analisi in corso...</p>
                             </div>
                         ) : result ? (
                             <div className="space-y-6">
@@ -127,8 +127,8 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                                 {result.previewRows.length > 0 && (
                                     <div className="space-y-3">
                                         <div className="flex items-center justify-between">
-                                            <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wider">Anteprima Modifiche</h3>
-                                            <div className="text-xs text-gray-500">
+                                            <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Anteprima Modifiche</h3>
+                                            <div className="text-xs text-slate-500 fp-tabular">
                                                 {result.previewRows.filter(r => r.status !== 'invariato').length} modifiche rilevate
                                             </div>
                                         </div>
@@ -140,24 +140,24 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                     </div>
                 )}
 
-                <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+                <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
                     <button
                         onClick={downloadTemplate}
-                        className="mr-auto flex items-center gap-2 px-4 py-2 text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors"
+                        className="mr-auto flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-[6px] hover:bg-slate-50 transition-colors"
                     >
-                        <Download size={18} />
+                        <Download size={16} />
                         Scarica Template CSV
                     </button>
                     <button
                         onClick={onClose}
-                        className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+                        className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-[6px] hover:bg-slate-50"
                     >
                         Annulla
                     </button>
                     <button
                         onClick={handleConfirm}
                         disabled={!result || !result.success || result.errors.length > 0 || isProcessing}
-                        className={`inline-flex items-center gap-2 px-6 py-2 rounded-lg text-sm font-bold shadow-sm transition-all
+                        className={`inline-flex items-center gap-2 px-5 py-2 rounded-[6px] text-xs font-semibold transition-colors
                             ${!result || !result.success || result.errors.length > 0 || isProcessing
                                 ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
                                 : 'bg-blue-600 text-white hover:bg-blue-700 active:transform active:scale-95'}`}

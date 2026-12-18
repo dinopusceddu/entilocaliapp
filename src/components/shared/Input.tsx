@@ -1,5 +1,6 @@
 // components/shared/Input.tsx
 import React from 'react';
+import { AlertCircle } from 'lucide-react';
 import { MonetaryInput } from './MonetaryInput';
 import { monetaryPolicyForControl } from '../../domain/monetaryBoundary';
 
@@ -32,10 +33,10 @@ export const Input: React.FC<InputProps> = React.memo(({
   const generatedId = React.useId();
   const id = suppliedId ?? generatedId;
   const Control = type === 'number' && (monetaryPath || monetaryPolicyForControl(props.name ?? id)) ? MonetaryInput : 'input';
-  const baseInputClass = `form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg text-[#1b0e0e] border-none bg-[#f3e7e8] h-12 md:h-14 placeholder:text-[#994d51] p-3 md:p-4 text-base font-normal leading-normal focus:ring-2 focus:ring-[#ea2832]/50 focus:outline-none read-only:bg-gray-200 read-only:cursor-not-allowed disabled:bg-gray-200 disabled:cursor-not-allowed`;
+  const baseInputClass = `form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-[6px] text-slate-900 border border-slate-300 bg-white h-10 placeholder:text-slate-400 px-3 py-2 text-sm font-normal leading-normal transition-colors focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/15 focus:outline-none read-only:bg-slate-100 read-only:text-slate-600 read-only:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed ${type === 'number' ? 'fp-tabular' : ''}`;
 
-  const errorClass = 'ring-2 ring-red-500 bg-[#fee2e2] focus:ring-red-500';
-  const warningClass = 'ring-1 ring-amber-500 focus:ring-amber-500';
+  const errorClass = 'border-[#FECACA] ring-2 ring-[#991B1B]/20 bg-[#FEF2F2] text-[#991B1B] focus:border-[#991B1B] focus:ring-[#991B1B]/25';
+  const warningClass = 'border-amber-300 ring-1 ring-amber-400 bg-amber-50/40 focus:border-amber-500 focus:ring-amber-400/25';
 
   const validationClass = error ? errorClass : warning ? warningClass : '';
 
@@ -50,7 +51,7 @@ export const Input: React.FC<InputProps> = React.memo(({
   return (
     <div className={`mb-4 ${containerClassName}`}>
       {label && (
-        <label htmlFor={id} className={`block text-base font-medium text-[#1b0e0e] pb-2 ${labelClassName}`}>
+        <label htmlFor={id} className={`block text-xs font-medium text-slate-700 pb-1.5 ${labelClassName}`}>
           {label}
         </label>
       )}
@@ -65,9 +66,14 @@ export const Input: React.FC<InputProps> = React.memo(({
           aria-describedby={describedByIds || undefined}
         />
       </div>
-      {inputInfo && id && <p id={`${id}-info`} className="mt-1 text-xs text-[#5f5252]">{inputInfo}</p>}
-      {error && id && <p id={`${id}-error`} role="alert" className="mt-1 text-xs text-red-600">{error}</p>}
-      {!error && warning && id && <p id={`${id}-warning`} className="mt-1 text-xs text-amber-700">{warning}</p>}
+      {inputInfo && id && <p id={`${id}-info`} className="mt-1 text-xs text-slate-500">{inputInfo}</p>}
+      {error && id && (
+        <p id={`${id}-error`} role="alert" className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[#991B1B]">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
+        </p>
+      )}
+      {!error && warning && id && <p id={`${id}-warning`} className="mt-1 text-xs text-amber-800">{warning}</p>}
     </div>
   );
 });

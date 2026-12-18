@@ -1,5 +1,9 @@
 // pages/ReportsPage.tsx
 import React from 'react';
+import { saveAs } from 'file-saver';
+import { Documents2027Section } from '../components/Documents2027Section';
+import { presentFundDossier2027 } from '../presenters/fundDocuments2027';
+import { buildDocuments2027Pdf, buildDocuments2027Workbook, document2027Filename, document2027Text, document2027WordBlob } from '../services/documents/fundDocuments2027';
 import { useAppContext } from '../contexts/AppContext.tsx';
 import { Card } from '../components/shared/Card.tsx';
 import { Button } from '../components/shared/Button.tsx';
@@ -16,7 +20,7 @@ import { mapToTabella15 } from '../logic/calculation/tabella15Mapper.ts';
 import { TEXTS_UI } from '../constants.ts';
 import { LoadingSpinner } from '../components/shared/LoadingSpinner.tsx';
 import { useNormativeData } from '../hooks/useNormativeData.ts';
-import { EmptyState } from '../components/shared/EmptyState.tsx';
+import { FundCalculationPrompt } from '../components/FundCalculationPrompt';
 import { DOCUMENT_KINDS, assertDocumentFinalReady, resolveDocumentKindReadiness } from '../domain/documentKindReadiness';
 import type { DocumentKind, DocumentOutputMode } from '../domain/documentKindReadiness';
 import { resolveChecklist } from '../logic/cabina/resolveChecklist';
@@ -28,6 +32,37 @@ export const ReportsPage: React.FC = () => {
   const { data: normativeData } = useNormativeData();
   const { calculationResult, fundData, currentUser, isLoading, complianceChecks } = state;
   const isClosed = fundData.metadata?.snapshotStatus === 'CLOSED';
+  const dossier = state.currentYear === 2027 && fundData.annualData.annoRiferimento === 2027
+    ? presentFundDossier2027(fundData, calculationResult, state.currentEntity?.name) : undefined;
+  const download2027: React.ComponentProps<typeof Documents2027Section>['download'] = async (kind, format) => {
+    if (!dossier) return;
+    if (kind === 'SUMMARY_PDF') {
+      if (calculationResult && currentUser) return generateFullSummaryPDF(calculationResult, dossier.DETERMINA.entity, currentUser, { dossier2027: dossier });
+      buildDocuments2027Pdf(Object.values(dossier)).save(document2027Filename(dossier.DETERMINA, 'Riepilogo_Fondo', 'pdf', true));
+      return;
+    }
+    if (kind === 'FAD_XLS') {
+      if (calculationResult) return generateFADXLS(calculationResult, dossier.DETERMINA.entity, undefined, undefined, { dossier2027: dossier });
+      const buffer = await buildDocuments2027Workbook(dossier).xlsx.writeBuffer();
+      saveAs(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+        document2027Filename(dossier.DETERMINA, 'Fondo_Dipendenti', 'xlsx', true));
+      return;
+    }
+    const model = dossier[kind];
+    const label = { DETERMINA: 'Determina', RELAZIONE: 'Relazione_tecnico_finanziaria', PROSPETTO: 'Prospetto_contrattazione' }[kind];
+    if (format === 'doc') {
+      saveAs(document2027WordBlob(model), document2027Filename(model, label, 'doc'));
+      return;
+    }
+    if (calculationResult && currentUser) {
+      const factory = new DocumentFactory(calculationResult, model.entity, currentUser, fundData.annualData.documentMetadata, complianceChecks, dossier);
+      if (kind === 'DETERMINA' && format === 'pdf') return factory.generateDeterminaDocumentPDF();
+      if (format === 'txt') return kind === 'DETERMINA' ? factory.generateDetermina()
+        : kind === 'RELAZIONE' ? factory.generateRelazioneTecnica() : factory.generateProspettoContrattazione();
+    }
+    if (format === 'pdf') buildDocuments2027Pdf([model]).save(document2027Filename(model, label, 'pdf'));
+    else saveAs(new Blob([document2027Text(model)], { type: 'text/plain;charset=utf-8' }), document2027Filename(model, label, 'txt'));
+  };
   const documentReadiness = React.useMemo(() => {
     const issues = resolveChecklist({ complianceChecks, canonicalFund: calculationResult?.canonicalFund });
     return Object.fromEntries(DOCUMENT_KINDS.map(documentKind => [documentKind,
@@ -37,6 +72,7 @@ export const ReportsPage: React.FC = () => {
   }, [calculationResult, complianceChecks]);
 
   const [meta, setMeta] = React.useState({
+    notaGenerale: fundData.annualData.documentMetadata?.notaGenerale || '',
     numeroDetermina: fundData.annualData.documentMetadata?.numeroDetermina || '',
     dataDetermina: fundData.annualData.documentMetadata?.dataDetermina || '',
     numDeliberaGc: fundData.annualData.documentMetadata?.numDeliberaGc || '',
@@ -51,6 +87,7 @@ export const ReportsPage: React.FC = () => {
 
   React.useEffect(() => {
     setMeta({
+      notaGenerale: fundData.annualData.documentMetadata?.notaGenerale || '',
       numeroDetermina: fundData.annualData.documentMetadata?.numeroDetermina || '',
       dataDetermina: fundData.annualData.documentMetadata?.dataDetermina || '',
       numDeliberaGc: fundData.annualData.documentMetadata?.numDeliberaGc || '',
@@ -68,7 +105,7 @@ export const ReportsPage: React.FC = () => {
     if (isClosed) return;
     dispatch({
       type: 'UPDATE_ANNUAL_DATA',
-      payload: { documentMetadata: meta }
+      payload: { documentMetadata: { ...fundData.annualData.documentMetadata, ...meta } }
     });
     alert('Metadati della determina salvati nel contesto Ente/Anno.');
   };
@@ -267,126 +304,141 @@ export const ReportsPage: React.FC = () => {
   };
 
 
-  if (isLoading && !calculationResult) {
+  if (isLoading && !calculationResult && !dossier) {
     return <LoadingSpinner text="Attendere il calcolo del fondo..." />;
+  }
+  if (!dossier && (!calculationResult || calculationResult.compliance?.art23c2?.status === 'STALE')) {
+    return <Card title="Calcola il Fondo per aprire i documenti">
+      <p className="mb-4 text-sm">
+        Il calcolo usa i dati della pratica aperta. I documenti restano disponibili come bozze finché mancano i riscontri richiesti.
+      </p>
+      <FundCalculationPrompt normativeReady={!!normativeData} />
+    </Card>;
   }
 
   return (
-    <div className="space-y-8">
-      <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">Generazione Report e Documentazione</h2>
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-bold text-slate-900 tracking-tight">Generazione Report e Documentazione</h2>
+        <p className="text-[13px] text-slate-600 mt-0.5">
+          Atti amministrativi, relazioni tecnico-finanziarie, prospetti di verifica e riconciliazione tecnica.
+        </p>
+      </div>
 
-      {!calculationResult && (
-        <EmptyState
-          title="Nessun report disponibile"
-          message="Per generare i report, esegui prima il calcolo del fondo dalla pagina 'Dati Costituzione Fondo'."
-          actionText="Vai ai Dati"
-          onAction={() => dispatch({ type: 'SET_ACTIVE_TAB', payload: 'wizard2026Preview' })}
-        />
-      )}
+      {dossier && <Documents2027Section key={state.hydratedSnapshotKey} dossier={dossier} download={download2027} />}
 
-      {calculationResult && (
-        <div className="grid grid-cols-1 md:grid-cols-1 gap-6">
-          <Card title="Riepilogo Generale Calcoli e Risultanze" className="bg-[#fffbea] border-[#fde68a]">
-            <p className="text-sm text-[#1b0e0e] mb-4">
+      {calculationResult && !dossier && (
+        <div className="grid grid-cols-1 md:grid-cols-1 gap-5">
+          <Card title="Riepilogo Generale Calcoli e Risultanze" className="border-l-[3px] border-l-amber-500">
+            <p className="text-[13.5px] text-slate-700 mb-3">
               Genera un report PDF completo che include tutti i dati di input, i calcoli dettagliati per ciascun fondo,
               i risultati del simulatore di incremento e il riepilogo dei controlli di conformità.
             </p>
-            <p className="text-sm mb-2">{documentReadiness.SUMMARY_PDF.status === 'FINAL_READY' ? 'Definitivo disponibile. Anteprima in bozza disponibile.' : `Definitivo non disponibile: ${documentReadiness.SUMMARY_PDF.primaryReason} Anteprima in bozza disponibile.`}</p>
-            <Button variant="primary" onClick={() => handleGenerateFullSummary()} disabled={!calculationResult || isLoading} size="md">
-              {isLoading ? TEXTS_UI.calculating : "Genera Riepilogo Generale (PDF)"}
-            </Button>
-            <Button variant="ghost" onClick={() => handleGenerateFullSummary('DRAFT_PREVIEW')} disabled={isLoading} size="sm">Anteprima Riepilogo (PDF)</Button>
-            <Button variant="secondary" onClick={() => handleGenerateFullSummary('DEFINITIVE_EXPORT')} disabled={isLoading || documentReadiness.SUMMARY_PDF.status !== 'FINAL_READY'} size="sm">Riepilogo Definitivo (PDF)</Button>
+            <p className="text-[13px] text-slate-700 mb-3">{documentReadiness.SUMMARY_PDF.status === 'FINAL_READY' ? 'Definitivo disponibile. Anteprima in bozza disponibile.' : `Definitivo non disponibile: ${documentReadiness.SUMMARY_PDF.primaryReason} Anteprima in bozza disponibile.`}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" onClick={() => handleGenerateFullSummary()} disabled={!calculationResult || isLoading} size="md">
+                {isLoading ? TEXTS_UI.calculating : "Genera Riepilogo Generale (PDF)"}
+              </Button>
+              <Button variant="ghost" onClick={() => handleGenerateFullSummary('DRAFT_PREVIEW')} disabled={isLoading} size="sm">Anteprima Riepilogo (PDF)</Button>
+              <Button variant="secondary" onClick={() => handleGenerateFullSummary('DEFINITIVE_EXPORT')} disabled={isLoading || documentReadiness.SUMMARY_PDF.status !== 'FINAL_READY'} size="sm">Riepilogo Definitivo (PDF)</Button>
+            </div>
           </Card>
         </div>
       )}
 
       {calculationResult && (
-        <div className="mt-8">
-          <Card title="Metadati Amministrativi Determina" className="border-primary/30">
-            <p className="text-sm text-[#1b0e0e] mb-4">
+        <div className="mt-6">
+          <details
+            open={dossier ? undefined : true}
+            className="rounded-[8px] border border-slate-200 bg-white overflow-hidden"
+          >
+          <summary className="cursor-pointer px-4 py-3 text-[13.5px] font-semibold text-slate-900 hover:bg-[#F8F9FA] transition-colors">
+            {dossier ? 'Estremi degli atti e attestazioni (facoltativi in bozza)' : 'Metadati amministrativi'}
+          </summary>
+          <div className="border-t border-slate-200 p-4 space-y-4">
+            <p className="text-[13px] text-slate-600">
               {isClosed
                 ? 'I metadati amministrativi sono consultabili ma non modificabili perché l’annualità è chiusa.'
                 : 'Inserisci i dati amministrativi da includere nella Determina di Costituzione. Verranno salvati e ripristinati per questo Ente/Anno.'}
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3.5">
               <div>
-                <label htmlFor={`${a11yId}-field-1`} className="block text-xs font-semibold text-[#1b0e0e] mb-1">Numero Determina</label>
+                <label htmlFor={`${a11yId}-field-1`} className="block text-xs font-medium text-slate-700 mb-1">Numero Determina</label>
                 <input id={`${a11yId}-field-1`}
-                  type="text" 
-                  value={meta.numeroDetermina} 
-                  onChange={(e) => setMeta({...meta, numeroDetermina: e.target.value})} 
+                  type="text"
+                  value={meta.numeroDetermina}
+                  onChange={(e) => setMeta({...meta, numeroDetermina: e.target.value})}
                   disabled={isClosed}
-                  className="w-full text-sm border border-primary/20 rounded p-1"
+                  className="w-full h-9 text-[13px] border border-slate-300 rounded-[6px] px-2.5 bg-white text-slate-900 focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/15 disabled:bg-slate-50"
                 />
               </div>
               <div>
-                <label htmlFor={`${a11yId}-field-2`} className="block text-xs font-semibold text-[#1b0e0e] mb-1">Data Determina</label>
+                <label htmlFor={`${a11yId}-field-2`} className="block text-xs font-medium text-slate-700 mb-1">Data Determina</label>
                 <input id={`${a11yId}-field-2`}
-                  type="text" 
-                  value={meta.dataDetermina} 
-                  onChange={(e) => setMeta({...meta, dataDetermina: e.target.value})} 
+                  type="text"
+                  value={meta.dataDetermina}
+                  onChange={(e) => setMeta({...meta, dataDetermina: e.target.value})}
                   disabled={isClosed}
-                  className="w-full text-sm border border-primary/20 rounded p-1"
+                  className="w-full h-9 text-[13px] border border-slate-300 rounded-[6px] px-2.5 bg-white text-slate-900 fp-tabular focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/15 disabled:bg-slate-50"
                 />
               </div>
               <div>
-                <label htmlFor={`${a11yId}-field-3`} className="block text-xs font-semibold text-[#1b0e0e] mb-1">Num. Delibera GC</label>
+                <label htmlFor={`${a11yId}-field-3`} className="block text-xs font-medium text-slate-700 mb-1">Num. Delibera GC</label>
                 <input id={`${a11yId}-field-3`}
-                  type="text" 
-                  value={meta.numDeliberaGc} 
-                  onChange={(e) => setMeta({...meta, numDeliberaGc: e.target.value})} 
+                  type="text"
+                  value={meta.numDeliberaGc}
+                  onChange={(e) => setMeta({...meta, numDeliberaGc: e.target.value})}
                   disabled={isClosed}
-                  className="w-full text-sm border border-primary/20 rounded p-1"
+                  className="w-full h-9 text-[13px] border border-slate-300 rounded-[6px] px-2.5 bg-white text-slate-900 focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/15 disabled:bg-slate-50"
                 />
               </div>
               <div>
-                <label htmlFor={`${a11yId}-field-4`} className="block text-xs font-semibold text-[#1b0e0e] mb-1">Data Delibera GC</label>
+                <label htmlFor={`${a11yId}-field-4`} className="block text-xs font-medium text-slate-700 mb-1">Data Delibera GC</label>
                 <input id={`${a11yId}-field-4`}
-                  type="text" 
-                  value={meta.dataDeliberaGc} 
-                  onChange={(e) => setMeta({...meta, dataDeliberaGc: e.target.value})} 
+                  type="text"
+                  value={meta.dataDeliberaGc}
+                  onChange={(e) => setMeta({...meta, dataDeliberaGc: e.target.value})}
                   disabled={isClosed}
-                  className="w-full text-sm border border-primary/20 rounded p-1"
+                  className="w-full h-9 text-[13px] border border-slate-300 rounded-[6px] px-2.5 bg-white text-slate-900 fp-tabular focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/15 disabled:bg-slate-50"
                 />
               </div>
               <div>
-                <label htmlFor={`${a11yId}-field-5`} className="block text-xs font-semibold text-[#1b0e0e] mb-1">Num. Verbale Revisori</label>
+                <label htmlFor={`${a11yId}-field-5`} className="block text-xs font-medium text-slate-700 mb-1">Num. Verbale Revisori</label>
                 <input id={`${a11yId}-field-5`}
-                  type="text" 
-                  value={meta.numVerbaleRevisori} 
-                  onChange={(e) => setMeta({...meta, numVerbaleRevisori: e.target.value})} 
+                  type="text"
+                  value={meta.numVerbaleRevisori}
+                  onChange={(e) => setMeta({...meta, numVerbaleRevisori: e.target.value})}
                   disabled={isClosed}
-                  className="w-full text-sm border border-primary/20 rounded p-1"
+                  className="w-full h-9 text-[13px] border border-slate-300 rounded-[6px] px-2.5 bg-white text-slate-900 focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/15 disabled:bg-slate-50"
                 />
               </div>
               <div>
-                <label htmlFor={`${a11yId}-field-6`} className="block text-xs font-semibold text-[#1b0e0e] mb-1">Data Verbale Revisori</label>
+                <label htmlFor={`${a11yId}-field-6`} className="block text-xs font-medium text-slate-700 mb-1">Data Verbale Revisori</label>
                 <input id={`${a11yId}-field-6`}
-                  type="text" 
-                  value={meta.dataVerbaleRevisori} 
-                  onChange={(e) => setMeta({...meta, dataVerbaleRevisori: e.target.value})} 
+                  type="text"
+                  value={meta.dataVerbaleRevisori}
+                  onChange={(e) => setMeta({...meta, dataVerbaleRevisori: e.target.value})}
                   disabled={isClosed}
-                  className="w-full text-sm border border-primary/20 rounded p-1"
+                  className="w-full h-9 text-[13px] border border-slate-300 rounded-[6px] px-2.5 bg-white text-slate-900 fp-tabular focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/15 disabled:bg-slate-50"
                 />
               </div>
               <div>
-                <label htmlFor={`${a11yId}-field-7`} className="block text-xs font-semibold text-[#1b0e0e] mb-1">Firma Digitale (Es. Il Responsabile)</label>
+                <label htmlFor={`${a11yId}-field-7`} className="block text-xs font-medium text-slate-700 mb-1">Firma Digitale (Es. Il Responsabile)</label>
                 <input id={`${a11yId}-field-7`}
-                  type="text" 
-                  value={meta.firmaDigitale} 
-                  onChange={(e) => setMeta({...meta, firmaDigitale: e.target.value})} 
+                  type="text"
+                  value={meta.firmaDigitale}
+                  onChange={(e) => setMeta({...meta, firmaDigitale: e.target.value})}
                   disabled={isClosed}
-                  className="w-full text-sm border border-primary/20 rounded p-1 sm:col-span-2"
+                  className="w-full h-9 text-[13px] border border-slate-300 rounded-[6px] px-2.5 bg-white text-slate-900 focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/15 disabled:bg-slate-50 sm:col-span-2"
                 />
               </div>
               <div>
-                <label htmlFor={`${a11yId}-field-8`} className="block text-xs font-semibold text-[#1b0e0e] mb-1">Esito Parere Revisori</label>
+                <label htmlFor={`${a11yId}-field-8`} className="block text-xs font-medium text-slate-700 mb-1">Esito Parere Revisori</label>
                 <select id={`${a11yId}-field-8`}
                   value={meta.opinionOutcome}
                   onChange={(e) => setMeta({...meta, opinionOutcome: e.target.value as typeof meta.opinionOutcome})}
                   disabled={isClosed}
-                  className="w-full text-sm border border-primary/20 rounded p-1"
+                  className="w-full h-9 text-[13px] border border-slate-300 rounded-[6px] px-2.5 bg-white text-slate-900 focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/15 disabled:bg-slate-50"
                 >
                   <option value="">-- non impostato --</option>
                   <option value="UNKNOWN">Non documentato (UNKNOWN)</option>
@@ -396,12 +448,12 @@ export const ReportsPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label htmlFor={`${a11yId}-field-9`} className="block text-xs font-semibold text-[#1b0e0e] mb-1">Stato trasmissione ai Revisori (transmissionStatus)</label>
+                <label htmlFor={`${a11yId}-field-9`} className="block text-xs font-medium text-slate-700 mb-1">Stato trasmissione ai Revisori (transmissionStatus)</label>
                 <select id={`${a11yId}-field-9`}
                   value={meta.transmissionStatus}
                   onChange={(e) => setMeta({...meta, transmissionStatus: e.target.value as typeof meta.transmissionStatus})}
                   disabled={isClosed}
-                  className="w-full text-sm border border-primary/20 rounded p-1"
+                  className="w-full h-9 text-[13px] border border-slate-300 rounded-[6px] px-2.5 bg-white text-slate-900 focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/15 disabled:bg-slate-50"
                 >
                   <option value="">-- non impostato --</option>
                   <option value="NOT_DOCUMENTED">Non documentata (NOT_DOCUMENTED)</option>
@@ -409,12 +461,12 @@ export const ReportsPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label htmlFor={`${a11yId}-field-10`} className="block text-xs font-semibold text-[#1b0e0e] mb-1">Adozione delibera GC (adoptionStatus)</label>
+                <label htmlFor={`${a11yId}-field-10`} className="block text-xs font-medium text-slate-700 mb-1">Adozione delibera GC (adoptionStatus)</label>
                 <select id={`${a11yId}-field-10`}
                   value={meta.adoptionStatus}
                   onChange={(e) => setMeta({...meta, adoptionStatus: e.target.value as typeof meta.adoptionStatus})}
                   disabled={isClosed}
-                  className="w-full text-sm border border-primary/20 rounded p-1"
+                  className="w-full h-9 text-[13px] border border-slate-300 rounded-[6px] px-2.5 bg-white text-slate-900 focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/15 disabled:bg-slate-50"
                 >
                   <option value="">-- non impostato --</option>
                   <option value="NOT_DOCUMENTED">Non documentata (NOT_DOCUMENTED)</option>
@@ -422,32 +474,45 @@ export const ReportsPage: React.FC = () => {
                 </select>
               </div>
             </div>
+            {dossier && (
+              <label className="block text-xs font-medium text-slate-700">
+                Nota generale della pratica
+                <textarea
+                  disabled={isClosed}
+                  rows={2}
+                  className="mt-1 block w-full rounded-[6px] border border-slate-300 px-3 py-2 text-[13px] text-slate-900 bg-white focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/15 disabled:bg-slate-50"
+                  value={meta.notaGenerale}
+                  onChange={event => setMeta({ ...meta, notaGenerale: event.target.value })}
+                />
+              </label>
+            )}
             <Button variant="primary" onClick={handleSaveMeta} disabled={isClosed} size="sm">
               {isClosed ? 'Annualità Chiusa' : 'Salva Metadati Determina'}
             </Button>
-          </Card>
+          </div>
+          </details>
         </div>
       )}
 
       {calculationResult && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
-          <Card title="Modulistica Amministrativa" className="border-[#994d51]/20 bg-[#fdfcfc]">
-            <p className="text-sm text-[#1b0e0e] mb-4">
-              Documenti per la costituzione e la contrattazione del Fondo.
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-6">
+          {!dossier && <Card title="Modulistica Amministrativa">
+            <div className="text-[13.5px] text-slate-700 mb-4 space-y-2">
+              <p>Documenti per la costituzione e la contrattazione del Fondo.</p>
               {!isDefinitiveExportReady ? (
-                <span className="block mt-2 text-xs text-amber-700 bg-amber-50 p-2 rounded border border-amber-200">
+                <div className="text-xs text-amber-900 bg-amber-50 p-2.5 rounded-[6px] border border-amber-200">
                   <strong>Stato Documento: BOZZA IN ISTRUTTORIA.</strong> Export definitivo disabilitato. I documenti generati contengono la dicitura di bozza e la formula istruttoria (non definitiva).
                   {!calculationResult.canonicalFund && " (Dati del Fondo non disponibili)."}
                   {calculationResult.canonicalFund && calculationResult.canonicalFund.status !== 'VALID' && " (Fondo in corso di istruttoria o prerequisiti mancanti)."}
                   {documentReadiness.DETERMINA.primaryReason}
-                </span>
+                </div>
               ) : (
-                <span className="block mt-2 text-xs text-green-700 bg-green-50 p-2 rounded border border-green-200">
+                <div className="text-xs text-emerald-900 bg-emerald-50 p-2.5 rounded-[6px] border border-emerald-200">
                   <strong>Stato Documento: DEFINITIVO.</strong> Il fondo è validato e non presenta prerequisiti mancanti.
-                </span>
+                </div>
               )}
-            </p>
-            <ul className="text-sm mb-3">
+            </div>
+            <ul className="text-[13px] text-slate-700 space-y-1 mb-4">
               {(['DETERMINA', 'RELAZIONE', 'PROSPETTO'] as const).map((kind, index) => <li key={kind}>
                 {['Determina', 'Relazione tecnico-finanziaria', 'Prospetto contrattazione'][index]}: anteprima in bozza disponibile; {documentReadiness[kind].status === 'FINAL_READY' ? 'definitivo disponibile.' : `definitivo non disponibile: ${documentReadiness[kind].primaryReason}`}
               </li>)}
@@ -493,24 +558,26 @@ export const ReportsPage: React.FC = () => {
                 </>
               )}
             </div>
-          </Card>
-          <Card title="Tabella 15 del Conto Annuale (Riconciliazione Tecnica)" className="border-primary/20 bg-primary/5">
-            <p className="text-sm text-[#1b0e0e] mb-4">
-              Esporta il dataset della Tabella 15 (Conto Annuale) mappato dalle voci del fondo corrente.
-              <strong className="text-orange-600 block mt-2">Stato Schema: RGS_SCHEMA_UNVERIFIED</strong>
-              <span className="text-xs text-gray-600 block mt-1">
-                Schema RGS/SICO annuale non verificato — file non validato per trasmissione ministeriale. Utilizzabile esclusivamente per riconciliazione interna.
-              </span>
+          </Card>}
+          <Card title="Tabella 15 del Conto Annuale (Riconciliazione Tecnica)">
+            <div className="text-[13.5px] text-slate-700 mb-4 space-y-2">
+              <p>Esporta il dataset della Tabella 15 (Conto Annuale) mappato dalle voci del fondo corrente.</p>
+              <div>
+                <strong className="text-amber-800 block text-xs uppercase tracking-wide">Stato Schema: RGS_SCHEMA_UNVERIFIED</strong>
+                <span className="text-xs text-slate-600 block mt-0.5">
+                  Schema RGS/SICO annuale non verificato — file non validato per trasmissione ministeriale. Utilizzabile esclusivamente per riconciliazione interna.
+                </span>
+              </div>
               {isTabella15DefinitiveReady ? (
-                <span className="block mt-2 text-xs text-green-700 bg-green-50 p-2 rounded border border-green-200">
+                <div className="text-xs text-emerald-900 bg-emerald-50 p-2.5 rounded-[6px] border border-emerald-200">
                   <strong>Quadratura Aritmetica: COMPLETATA.</strong> Tutte le voci sono riconciliate con il fondo canonico.
-                </span>
+                </div>
               ) : (
-                <span className="block mt-2 text-xs text-amber-700 bg-amber-50 p-2 rounded border border-amber-200">
+                <div className="text-xs text-amber-900 bg-amber-50 p-2.5 rounded-[6px] border border-amber-200">
                   <strong>Quadratura Aritmetica: NON COMPLETATA.</strong> Annualità in istruttoria, voci non classificate o fondo non determinato.
-                </span>
+                </div>
               )}
-            </p>
+            </div>
             <div className="flex flex-wrap gap-2">
               {isTabella15DefinitiveReady ? (
                 <>
@@ -545,18 +612,20 @@ export const ReportsPage: React.FC = () => {
         </div>
       )}
 
-      {calculationResult && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+      {calculationResult && !dossier && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-6">
           <Card title="Esportazione Dati Fondo (XLS)">
-            <p className="text-sm text-[#1b0e0e] mb-4">
+            <p className="text-[13.5px] text-slate-700 mb-3">
               Scarica il dettaglio analitico delle voci del Fondo.
             </p>
-            <p className="text-sm mb-2">{documentReadiness.FAD_XLS.status === 'FINAL_READY' ? 'Definitivo disponibile. Anteprima in bozza disponibile.' : `Definitivo non disponibile: ${documentReadiness.FAD_XLS.primaryReason} Anteprima in bozza disponibile.`}</p>
-            <Button variant="secondary" onClick={() => handleGenerateFADXLS()} disabled={!calculationResult || isLoading} size="sm">
-              {isLoading ? TEXTS_UI.calculating : "Genera XLS Fondo"}
-            </Button>
-            <Button variant="ghost" onClick={() => handleGenerateFADXLS('DRAFT_PREVIEW')} disabled={isLoading} size="sm">Anteprima XLS Fondo</Button>
-            <Button variant="secondary" onClick={() => handleGenerateFADXLS('DEFINITIVE_EXPORT')} disabled={isLoading || documentReadiness.FAD_XLS.status !== 'FINAL_READY'} size="sm">XLS Fondo Definitivo</Button>
+            <p className="text-[13px] text-slate-700 mb-3">{documentReadiness.FAD_XLS.status === 'FINAL_READY' ? 'Definitivo disponibile. Anteprima in bozza disponibile.' : `Definitivo non disponibile: ${documentReadiness.FAD_XLS.primaryReason} Anteprima in bozza disponibile.`}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={() => handleGenerateFADXLS()} disabled={!calculationResult || isLoading} size="sm">
+                {isLoading ? TEXTS_UI.calculating : "Genera XLS Fondo"}
+              </Button>
+              <Button variant="ghost" onClick={() => handleGenerateFADXLS('DRAFT_PREVIEW')} disabled={isLoading} size="sm">Anteprima XLS Fondo</Button>
+              <Button variant="secondary" onClick={() => handleGenerateFADXLS('DEFINITIVE_EXPORT')} disabled={isLoading || documentReadiness.FAD_XLS.status !== 'FINAL_READY'} size="sm">XLS Fondo Definitivo</Button>
+            </div>
           </Card>
         </div>
       )}

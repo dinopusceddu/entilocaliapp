@@ -7,6 +7,11 @@ export const CONGLOBAMENTO_ART60_2026 = {
   OPERATORE: 79.56,
 } as const;
 
+export const art60AreaLabels = {
+  FUNZIONARIO_EQ: 'Funzionari ed Elevata Qualificazione', ISTRUTTORE: 'Istruttori',
+  OPERATORE_ESPERTO: 'Operatori esperti', OPERATORE: 'Operatori',
+} as const;
+
 export type AreaConglobamentoArt60 =
   | 'FUNZIONARIO_EQ'
   | 'ISTRUTTORE'

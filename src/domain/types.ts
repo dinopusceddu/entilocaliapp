@@ -1,3 +1,6 @@
+import type { Uses2027 } from './uses2027';
+import type { Constitution2027 } from './constitution2027';
+import type { Dirigenza2027Data } from './dirigenza2027';
 import { 
   EmployeeCategory, 
   TipologiaEnte, 
@@ -27,6 +30,7 @@ export interface FundStructureItem {
 export type FundStructureConfig = Record<string, FundStructureItem>;
 
 export interface HistoricalData {
+  quadroStorico2016?: import('./historical2016').Historical2016Evidence;
   fondoSalarioAccessorioPersonaleNonDirEQ2016?: number;
   fondoElevateQualificazioni2016?: number;
   fondoDirigenza2016?: number;
@@ -222,6 +226,10 @@ export interface PersonaleServizioDettaglio {
   numeroDifferenziali?: number;
   tipoMaggiorazione?: TipoMaggiorazione;
   areaQualifica?: AreaQualifica;
+  compartmentOutsideFund?: boolean;
+  progressionOutsideFund?: boolean;
+  previousYearAllowancesTotal?: number;
+  vacationDays2027?: number;
 }
 
 export interface AnnualEmployeeCount {
@@ -259,6 +267,7 @@ export interface Ccnl2024Settings {
 }
 
 export interface DocumentMetadata {
+    notaGenerale?: string;
   numeroDetermina?: string;
   dataDetermina?: string;
   numDeliberaGc?: string;
@@ -272,6 +281,13 @@ export interface DocumentMetadata {
 }
 
 export interface AnnualData {
+  quadroRisorse2027?: import('./current2027').Current2027Review;
+  straordinario2027?: import('./overtime2027').Overtime2027Evidence;
+  aperturaFondo2027?: import('./fundOpening2027').FundOpening2027;
+  costituzione2027?: Constitution2027;
+  utilizzi2027?: Uses2027;
+  riparto2027?: import('./allocation2027').Allocation2027;
+  risorseStabili2027?: import('./stable2027').Stable2027Evidence;
   ccnlRecovery?: import('./ccnlRecovery').CcnlRecoveryState;
   dl25?: Dl25AnnualState;
   annoRiferimento: number;
@@ -280,6 +296,16 @@ export interface AnnualData {
   altroTipologiaEnte?: string;
   entityClassification?: EntityClassification;
   art33ManualDecision?: Art33ManualDecision;
+  art33Evidence?: {
+    fundSource?: string;
+    poSource?: string;
+    perimeter?: string;
+    staff2018Source?: string;
+    staff2027Source?: string;
+    staff2027Period?: string;
+    staff2027Kind?: 'forecast' | 'actual';
+    eligibilityNote?: string;
+  };
   numeroAbitanti?: number;
   isEnteDissestato?: boolean;
   isEnteStrutturalmenteDeficitario?: boolean;
@@ -297,7 +323,7 @@ export interface AnnualData {
   personale2018PerArt23: Art23EmployeeDetail[];
   personaleAnnoRifPerArt23: Art23EmployeeDetail[];
   manualDipendentiEquivalenti2018?: number;
-  manualDipendentiEquivalentiAnnoRif?: number;
+  manualDipendentiEquivalentiAnnoRif?: number | null;
   isArt23FteManualMode?: boolean;
   simulatoreInput: SimulatoreIncrementoInput;
   simulatoreRisultati?: SimulatoreIncrementoRisultati;
@@ -312,6 +338,8 @@ export interface AnnualData {
   fondoLavoroStraordinario?: number;
   incrementoFondoStraordinario?: number;
   riduzioneFondoParteStabile?: boolean;
+  dirigenza2027?: Dirigenza2027Data;
+  segretario2027?: import('./segretario2027').Segretario2027Data;
   ccnl2024?: Ccnl2024Settings;
   documentMetadata?: DocumentMetadata;
 }

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AppFeedback, FeedbackStatus, FeedbackType } from '../types';
 import { canAccessAdminArea } from '../application/policies/authorizationPolicy';
-import { getAllFeedback, updateFeedbackStatus, deleteFeedback } from '../services/feedbackService';
+import { getAllFeedback, updateFeedbackStatus, deleteFeedbackAsAdmin } from '../services/feedbackService';
 import { Card } from '../components/shared/Card';
 import { useAppContext } from '../contexts/AppContext';
 import {
@@ -72,7 +72,7 @@ export const FeedbackAdminPage: React.FC = () => {
     const handleDelete = async (id: string) => {
         setIsDeleting(id);
         try {
-            await deleteFeedback(id);
+            await deleteFeedbackAsAdmin(id);
             setFeedbacks(feedbacks.filter(f => f.id !== id));
             setConfirmingDelete(null);
         } catch (err) {
@@ -121,91 +121,91 @@ export const FeedbackAdminPage: React.FC = () => {
 
     return (
         <div className="space-y-6 animate-fade-in">
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between items-center border-b border-slate-200 pb-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900 border-b-2 border-primary w-fit pb-1">
+                    <h1 className="text-xl font-bold text-slate-900 tracking-tight">
                         Gestione Feedback e Bug
                     </h1>
-                    <p className="text-slate-500 mt-2">Monitora e gestisci le segnalazioni degli utenti.</p>
+                    <p className="text-sm text-slate-600 mt-1">Monitora e gestisci le segnalazioni degli utenti.</p>
                 </div>
                 <button
                     onClick={loadFeedbacks}
-                    className="p-2 hover:bg-slate-100 rounded-full transition"
+                    className="p-2 border border-slate-200 bg-white hover:bg-slate-50 rounded-[6px] transition-colors"
                     title="Aggiorna lista"
                 >
-                    <Clock size={20} className="text-slate-500" />
+                    <Clock size={18} className="text-slate-600" />
                 </button>
             </div>
 
             {isLoading ? (
                 <div className="flex justify-center py-20">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                    <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#C8102E]"></div>
                 </div>
             ) : feedbacks.length === 0 ? (
                 <Card className="text-center py-12">
-                    <MessageSquare size={48} className="mx-auto text-slate-300 mb-4" />
-                    <p className="text-slate-500">Nessuna segnalazione trovata.</p>
+                    <MessageSquare size={40} className="mx-auto text-slate-300 mb-3" />
+                    <p className="text-sm text-slate-500">Nessuna segnalazione trovata.</p>
                 </Card>
             ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                     {feedbacks.map((item) => (
-                        <Card key={item.id} className="overflow-hidden border-l-4" style={{ borderLeftColor: item.status === FeedbackStatus.OPEN ? '#f59e0b' : item.status === FeedbackStatus.IN_PROGRESS ? '#3b82f6' : item.status === FeedbackStatus.RESOLVED ? '#10b981' : '#94a3b8' }}>
+                        <Card key={item.id} className="overflow-hidden border-l-4" style={{ borderLeftColor: item.status === FeedbackStatus.OPEN ? '#d97706' : item.status === FeedbackStatus.IN_PROGRESS ? '#475569' : item.status === FeedbackStatus.RESOLVED ? '#047857' : '#94a3b8' }}>
                             <div
-                                className="flex items-center justify-between p-4 cursor-pointer hover:bg-slate-50 transition"
+                                className="flex items-center justify-between -m-5 p-4 cursor-pointer hover:bg-[#F8F9FA] transition-colors"
                                 onClick={() => setExpandedId(expandedId === item.id ? null : item.id)}
                             >
-                                <div className="flex items-center gap-4 flex-1">
-                                    <div className="p-2 bg-slate-100 rounded-lg">
+                                <div className="flex items-center gap-3 flex-1 min-w-0">
+                                    <div className="p-2 bg-[#F8F9FA] border border-slate-200 rounded-[6px] shrink-0">
                                         {getTypeIcon(item.type)}
                                     </div>
-                                    <div className="flex-1">
-                                        <h3 className="font-bold text-slate-900">{item.title}</h3>
-                                        <div className="flex items-center gap-4 mt-1 text-xs text-slate-500 font-medium italic">
+                                    <div className="flex-1 min-w-0">
+                                        <h3 className="font-semibold text-sm text-slate-900 truncate">{item.title}</h3>
+                                        <div className="flex items-center gap-4 mt-1 text-xs text-slate-500 fp-tabular">
                                             <span className="flex items-center gap-1">
-                                                <small className="not-italic">Utente:</small> {item.user_name}
+                                                Utente: {item.user_name}
                                             </span>
                                             <span>
-                                                <small className="not-italic">Data:</small> {new Date(item.created_at).toLocaleDateString()}
+                                                Data: {new Date(item.created_at).toLocaleDateString('it-IT')}
                                             </span>
                                         </div>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-6">
-                                    <div className={`flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider
-                                        ${item.status === FeedbackStatus.OPEN ? 'bg-amber-50 text-amber-700' :
-                                            item.status === FeedbackStatus.IN_PROGRESS ? 'bg-blue-50 text-blue-700' :
-                                                item.status === FeedbackStatus.RESOLVED ? 'bg-green-50 text-green-700' : 'bg-slate-50 text-slate-600'}`}>
+                                <div className="flex items-center gap-4 shrink-0">
+                                    <div className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-[6px] border text-xs font-semibold uppercase tracking-wider
+                                        ${item.status === FeedbackStatus.OPEN ? 'bg-amber-50 text-amber-900 border-amber-200' :
+                                            item.status === FeedbackStatus.IN_PROGRESS ? 'bg-slate-100 text-slate-800 border-slate-200' :
+                                                item.status === FeedbackStatus.RESOLVED ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-slate-50 text-slate-600 border-slate-200'}`}>
                                         {getStatusIcon(item.status)}
                                         {getStatusLabel(item.status)}
                                     </div>
-                                    {expandedId === item.id ? <ChevronUp size={20} className="text-slate-400" /> : <ChevronDown size={20} className="text-slate-400" />}
+                                    {expandedId === item.id ? <ChevronUp size={18} className="text-slate-400" /> : <ChevronDown size={18} className="text-slate-400" />}
                                 </div>
                             </div>
 
                             {expandedId === item.id && (
-                                <div className="p-6 bg-slate-50 border-t border-slate-200 animate-slide-down">
-                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                                <div className="-mx-5 -mb-5 mt-5 p-5 bg-[#F8F9FA] border-t border-slate-200">
+                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                                         <div>
-                                            <h4 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                            <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                                                 <MessageSquare size={14} />
                                                 Dettaglio Segnalazione
                                             </h4>
-                                            <div className="bg-white p-4 rounded-xl border border-slate-200 text-slate-700 whitespace-pre-wrap leading-relaxed shadow-sm">
+                                            <div className="bg-white p-4 rounded-[8px] border border-slate-200 text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
                                                 {item.description}
                                             </div>
                                         </div>
 
-                                        <div className="space-y-6">
-                                            <h4 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                        <div className="space-y-4">
+                                            <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                                                 <Save size={14} />
                                                 Gestione Amministrativa
                                             </h4>
 
                                             <div className="space-y-4">
                                                 <div>
-                                                    <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">Stato Lavorazione</label>
+                                                    <label className="block text-xs font-medium text-slate-700 mb-1.5">Stato Lavorazione</label>
                                                     <select
-                                                        className="w-full p-2.5 rounded-lg border border-slate-200 bg-white focus:ring-2 focus:ring-primary/20 outline-none shadow-sm"
+                                                        className="w-full px-3 py-2 text-sm rounded-[6px] border border-slate-300 bg-white focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/15 outline-none"
                                                         value={editingStatus[item.id]}
                                                         onChange={(e) => setEditingStatus({ ...editingStatus, [item.id]: e.target.value as FeedbackStatus })}
                                                     >
@@ -217,29 +217,29 @@ export const FeedbackAdminPage: React.FC = () => {
                                                 </div>
 
                                                 <div>
-                                                    <label className="block text-xs font-bold text-slate-500 mb-2 uppercase">Note Amministrative (Private)</label>
+                                                    <label className="block text-xs font-medium text-slate-700 mb-1.5">Note Amministrative (Private)</label>
                                                     <textarea
-                                                        className="w-full p-3 rounded-lg border border-slate-200 bg-white focus:ring-2 focus:ring-primary/20 outline-none min-h-[80px] shadow-sm"
+                                                        className="w-full p-3 text-sm rounded-[6px] border border-slate-300 bg-white focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/15 outline-none min-h-[80px]"
                                                         placeholder="Inserisci note tecniche o commenti sulla risoluzione..."
                                                         value={editingNotes[item.id]}
                                                         onChange={(e) => setEditingNotes({ ...editingNotes, [item.id]: e.target.value })}
                                                     />
                                                 </div>
 
-                                                <div className="flex gap-3 justify-end pt-2">
+                                                <div className="flex gap-2 justify-end pt-2">
                                                     {confirmingDelete === item.id ? (
-                                                        <div className="flex items-center gap-2 animate-fade-in">
-                                                            <span className="text-xs font-bold text-red-600 mr-2">Confermi l'eliminazione?</span>
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="text-xs font-semibold text-[#991B1B] mr-1">Confermi l&apos;eliminazione?</span>
                                                             <button
                                                                 onClick={() => setConfirmingDelete(null)}
-                                                                className="px-3 py-1.5 text-slate-500 hover:bg-slate-200 rounded-lg text-sm font-bold transition"
+                                                                className="px-3 py-1.5 text-slate-600 bg-white border border-slate-300 hover:bg-slate-50 rounded-[6px] text-xs font-semibold transition"
                                                             >
                                                                 Annulla
                                                             </button>
                                                             <button
                                                                 onClick={() => handleDelete(item.id)}
                                                                 disabled={isDeleting === item.id}
-                                                                className="px-4 py-1.5 bg-red-600 text-white hover:bg-red-700 rounded-lg text-sm font-bold transition flex items-center gap-2"
+                                                                className="px-3.5 py-1.5 bg-[#991B1B] text-white hover:bg-[#7F1D1D] rounded-[6px] text-xs font-semibold transition flex items-center gap-1.5"
                                                             >
                                                                 {isDeleting === item.id ? 'Eliminazione...' : 'Conferma'}
                                                             </button>
@@ -247,22 +247,22 @@ export const FeedbackAdminPage: React.FC = () => {
                                                     ) : (
                                                         <button
                                                             onClick={() => setConfirmingDelete(item.id)}
-                                                            className="flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-50 rounded-lg text-sm font-bold transition"
+                                                            className="flex items-center gap-1.5 px-3.5 py-2 text-[#991B1B] hover:bg-[#FEF2F2] border border-transparent hover:border-[#FECACA] rounded-[6px] text-xs font-semibold transition"
                                                         >
-                                                            <Trash2 size={16} />
+                                                            <Trash2 size={14} />
                                                             Elimina
                                                         </button>
                                                     )}
                                                     <button
                                                         onClick={() => handleUpdate(item.id)}
                                                         disabled={isSaving === item.id || confirmingDelete === item.id}
-                                                        className="flex items-center gap-2 px-6 py-2 bg-primary text-white hover:bg-primary-dark rounded-lg text-sm font-bold transition shadow-lg shadow-primary/20 disabled:opacity-50"
+                                                        className="flex items-center gap-1.5 px-4 py-2 bg-[#C8102E] text-white hover:bg-[#9E0B22] rounded-[6px] text-xs font-semibold transition disabled:opacity-50"
                                                     >
                                                         {isSaving === item.id ? (
                                                             'Salvataggio...'
                                                         ) : (
                                                             <>
-                                                                <Save size={16} />
+                                                                <Save size={14} />
                                                                 Salva Modifiche
                                                             </>
                                                         )}

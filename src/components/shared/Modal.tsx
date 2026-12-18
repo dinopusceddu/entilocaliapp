@@ -129,32 +129,30 @@ export const Modal: React.FC<ModalProps> = ({
 
                 {/* Backdrop */}
                 <div
-                    className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"
+                    className="fixed inset-0 bg-slate-900/50 transition-opacity"
                     aria-hidden="true"
                     onClick={onClose}
                 ></div>
 
                 {/* Modal Panel */}
-                <div className={`relative transform overflow-hidden rounded-lg bg-white text-left shadow-xl transition-all sm:my-8 w-full ${sizeClasses[size]}`}>
-                    <div className="bg-white px-4 pb-4 pt-5 sm:p-6 sm:pb-4">
-                        <div className="sm:flex sm:items-start">
-                            <div className="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left w-full">
-                                <h3 className="text-lg font-semibold leading-6 text-gray-900" id={titleId}>
-                                    {title}
-                                </h3>
-                                <div className="mt-2">
-                                    {children}
-                                </div>
+                <div className={`relative transform overflow-hidden rounded-[8px] border border-slate-200 bg-white text-left transition-all sm:my-8 w-full ${sizeClasses[size]}`}>
+                    <div className="bg-white px-5 py-4 sm:px-6 sm:py-5">
+                        <div className="w-full">
+                            <h3 className="text-base font-semibold leading-6 text-slate-900 border-b border-slate-200 pb-3" id={titleId}>
+                                {title}
+                            </h3>
+                            <div className="mt-4">
+                                {children}
                             </div>
                         </div>
                     </div>
                     {(footer) && (
-                        <div className="bg-gray-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
+                        <div className="bg-[#F8F9FA] border-t border-slate-200 px-5 py-3 sm:flex sm:flex-row-reverse sm:gap-2 sm:px-6">
                             {footer}
                         </div>
                     )}
                     {!footer && (
-                        <div className="bg-gray-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
+                        <div className="bg-[#F8F9FA] border-t border-slate-200 px-5 py-3 sm:flex sm:flex-row-reverse sm:px-6">
                             <Button variant="secondary" onClick={onClose}>Chiudi</Button>
                         </div>
                     )}

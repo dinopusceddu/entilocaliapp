@@ -151,12 +151,12 @@ describe('CALC02 distribution canonical economic budget', () => {
     const text = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
     const personnelHtml = renderToStaticMarkup(React.createElement(FondoAccessorioDipendentePage));
     expect(text(personnelHtml)).toContain('Fondo Costituito Totale Non determinabile');
-    expect(text(personnelHtml)).toContain(`Il subtotale verificato è ${formatCurrency(3400)}`);
+    expect(text(personnelHtml)).toContain(`Il subtotale verificato è ${formatCurrency(3400).replace(/\s/g, ' ')}`);
     const distributionHtml = renderToStaticMarkup(React.createElement(DistribuzioneRisorsePage));
     expect(text(distributionHtml)).toContain('Totale da Distribuire Non determinato');
-    expect(text(distributionHtml)).toContain(`Subtotale verificato: ${formatCurrency(3400)}`);
+    expect(text(distributionHtml)).toContain(`Subtotale verificato: ${formatCurrency(3400).replace(/\s/g, ' ')}`);
     expect(text(distributionHtml)).toContain('Rimanenza (bozza)');
-    expect(text(distributionHtml)).not.toContain(formatCurrency(2800));
+    expect(text(distributionHtml)).not.toContain(formatCurrency(2800).replace(/\s/g, ' '));
     for (const [verified, total] of [[canonical.verifiedTotal, canonical.total],
       [cabina.constitution.verifiedSubtotal, cabina.constitution.total],
       [presenter.fadCanonical.verifiedTotal, presenter.fadCanonical.authoritativeTotal],
@@ -186,8 +186,8 @@ describe('CALC02 distribution canonical economic budget', () => {
       pages.push(content.items.map(item => 'str' in item ? item.str : '').join(' ').replace(/\s+/g, ' '));
     }
     await document.destroy();
-    const pdfText = pages.join('\n');
-    expect(pdfText).toContain(`Subtotale verificato FAD: ${formatCurrency(3400)}`);
+    const pdfText = pages.join('\n').replace(/\s+/g, ' ');
+    expect(pdfText).toContain(`Subtotale verificato FAD: ${formatCurrency(3400).replace(/\s/g, ' ')}`);
     expect(pdfText).toContain('Totale Fondo Dipendenti: NON DETERMINATO');
     expect(cabina.constitution.showDefinitiveTotal).toBe(false);
     const dir = process.env.DISTRIBUTION_PROBE_DIR || path.join(tmpdir(), 'distribution-canonical-probe');

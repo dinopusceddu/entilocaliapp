@@ -68,11 +68,11 @@ export const SimulatoreIncrementoForm: React.FC = () => {
   return (
     <Card title="Simulatore Incremento Potenziale Fondo Salario Accessorio" className="mt-8 mb-8" isCollapsible={true} defaultCollapsed={true}>
       <fieldset disabled={closed}>
-      <p className="text-sm text-[#5f5252] mb-4">
+      <p className="text-sm text-slate-600 mb-4">
         Questo strumento permette di simulare l'incremento potenziale del fondo del salario accessorio basandosi sulle normative (DL 25/2025 per il 48%, DM 17/03/2020 per la sostenibilità, L. 296/06 per il tetto storico).
-        L'ente è attualmente identificato come: <strong className="text-[#1b0e0e]">{tipologiaEnte || "Non specificato"}</strong>.
-        Il "Numero Abitanti" utilizzato per la fascia DM 17/03/2020 è: <strong className="text-[#1b0e0e]">{numeroAbitanti || TEXTS_UI.notApplicable}</strong>.
-        La tabella delle soglie DM 17/03/2020 applicata è quella per: <strong className="text-[#1b0e0e]">{tabellaSoglieUsata}</strong>.
+        L'ente è attualmente identificato come: <strong className="text-slate-900">{tipologiaEnte || "Non specificato"}</strong>.
+        Il "Numero Abitanti" utilizzato per la fascia DM 17/03/2020 è: <strong className="text-slate-900 fp-tabular">{numeroAbitanti || TEXTS_UI.notApplicable}</strong>.
+        La tabella delle soglie DM 17/03/2020 applicata è quella per: <strong className="text-slate-900">{tabellaSoglieUsata}</strong>.
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
@@ -88,7 +88,7 @@ export const SimulatoreIncrementoForm: React.FC = () => {
             containerClassName="mb-1"
             error={validationErrors['fundData.annualData.simulatoreInput.simStipendiTabellari2023']}
           />
-          <p className="text-xs text-[#5f5252] px-1">Come da Circ. RGS 175706/2025: valore complessivo lordo dipendente, inclusa 13a mensilità. Escludere l'Indennità di Vacanza Contrattuale (IVC).</p>
+          <p className="text-xs text-slate-500 px-1">Come da Circ. RGS 175706/2025: valore complessivo lordo dipendente, inclusa 13a mensilità. Escludere l'Indennità di Vacanza Contrattuale (IVC).</p>
         </div>
         <div>
           <Input monetaryPath="fondoStabile2025Certificato"
@@ -102,7 +102,7 @@ export const SimulatoreIncrementoForm: React.FC = () => {
             containerClassName="mb-1"
             error={validationErrors['fundData.annualData.simulatoreInput.simFondoStabileAnnoApplicazione']}
           />
-          <p className="text-xs text-[#5f5252] px-1">Baseline amministrativa fissa 2025 ante DL25, distinta dal Fondo corrente che già incorpora lo stock cumulativo (MEF §2.3.a).</p>
+          <p className="text-xs text-slate-500 px-1">Baseline amministrativa fissa 2025 ante DL25, distinta dal Fondo corrente che già incorpora lo stock cumulativo (MEF §2.3.a).</p>
         </div>
         <div>
           <Input monetaryPath="budgetEq2025"
@@ -116,7 +116,7 @@ export const SimulatoreIncrementoForm: React.FC = () => {
             containerClassName="mb-1"
             error={validationErrors['fundData.annualData.simulatoreInput.simRisorsePOEQAnnoApplicazione']}
           />
-          <p className="text-xs text-[#5f5252] px-1">Importo EQ della baseline amministrativa 2025 (MEF §2.3.b).</p>
+          <p className="text-xs text-slate-500 px-1">Importo EQ della baseline amministrativa 2025 (MEF §2.3.b).</p>
         </div>
         <div>
           <Input monetaryPath="simSpesaPersonaleConsuntivo2023"
@@ -130,7 +130,7 @@ export const SimulatoreIncrementoForm: React.FC = () => {
             containerClassName="mb-1"
             error={validationErrors['fundData.annualData.simulatoreInput.simSpesaPersonaleConsuntivo2023']}
           />
-          <p className="text-xs text-[#5f5252] px-1">Spesa risultante dal macroaggregato BDAP U.1.01.00.00.000, nonché nei codici spesa: U1.03.02.12.001; U1.03.02.12.002; U1.03.02.12.003; U1.03.02.12.999</p>
+          <p className="text-xs text-slate-500 px-1">Spesa risultante dal macroaggregato BDAP U.1.01.00.00.000, nonché nei codici spesa: U1.03.02.12.001; U1.03.02.12.002; U1.03.02.12.003; U1.03.02.12.999</p>
         </div>
         <div>
           <Input monetaryPath="simMediaEntrateCorrenti2021_2023"
@@ -157,7 +157,7 @@ export const SimulatoreIncrementoForm: React.FC = () => {
             containerClassName="mb-1"
             error={validationErrors['fundData.annualData.simulatoreInput.simTettoSpesaPersonaleL296_06']}
           />
-          <p className="text-xs text-[#5f5252] px-1">Spesa di personale complessiva, al netto delle voci sterilizzate per il calcolo</p>
+          <p className="text-xs text-slate-500 px-1">Spesa di personale complessiva, al netto delle voci sterilizzate per il calcolo</p>
         </div>
         <div>
           <Input monetaryPath="simCostoAnnuoNuoveAssunzioniPIAO"
@@ -184,7 +184,7 @@ export const SimulatoreIncrementoForm: React.FC = () => {
             containerClassName="mb-1"
             error={validationErrors['fundData.annualData.simulatoreInput.simPercentualeOneriIncremento']}
           />
-          <p className="text-xs text-[#5f5252] px-1">La Circ. RGS indica convenzionalmente il 27,4% + INAIL.</p>
+          <p className="text-xs text-slate-500 px-1">La Circ. RGS indica convenzionalmente il 27,4% + INAIL.</p>
         </div>
       </div>
 
@@ -226,7 +226,7 @@ export const SimulatoreIncrementoForm: React.FC = () => {
           <PhaseCard title="Fase 5: Calcolo Incremento Netto Effettivo del Fondo" isFinalResult={true} highlightValue={formatCurrencyForDisplay(risultati.fase5_incrementoNettoEffettivoFondo)}>
             <p>Spazio Utilizzabile Lordo (dalla Fase 4): {formatCurrencyForDisplay(risultati.fase4_spazioUtilizzabileLordo)}</p>
             <p>Oneri riflessi al netto IRAP e comprensivi INAIL: {formatPercentageForDisplay(si.simPercentualeOneriIncremento)}</p>
-            <p className="font-semibold text-[#1b0e0e]">Massimo finanziario simulato. La decisione facoltativa richiede la verifica Art33 e l’equilibrio pluriennale asseverato; non applica automaticamente il margine al Fondo.</p>
+            <p className="font-semibold text-slate-900">Massimo finanziario simulato. La decisione facoltativa richiede la verifica Art33 e l’equilibrio pluriennale asseverato; non applica automaticamente il margine al Fondo.</p>
           </PhaseCard>
         </div>
       )}
@@ -244,12 +244,12 @@ interface PhaseCardProps {
 
 const PhaseCard: React.FC<PhaseCardProps> = ({ title, children, highlightValue, isFinalResult = false }) => {
   return (
-    <div className={`p-4 border rounded-lg shadow-sm ${isFinalResult ? 'bg-[#f0fff4] border-[#c6f6d5]' : 'bg-[#f0f9ff] border-[#e0f2fe]'}`}>
-      <h5 className={`text-md font-bold mb-2 ${isFinalResult ? 'text-[#2f855a]' : 'text-[#2b6cb0]'}`}>{title}</h5>
-      <div className="text-sm text-[#1b0e0e] space-y-1 mb-3">{children}</div>
-      <div className={`mt-2 pt-2 border-t ${isFinalResult ? 'border-green-200' : 'border-sky-200'}`}>
-        <p className={`text-sm font-medium ${isFinalResult ? 'text-[#2f855a]' : 'text-[#2b6cb0]'}`}>
-          Risultato Fase: <strong className={`text-lg font-bold ${isFinalResult ? 'text-[#ea2832]' : 'text-[#ea2832]'}`}>{highlightValue}</strong>
+    <div className={`p-4 border rounded-[8px] ${isFinalResult ? 'bg-emerald-50 border-emerald-200' : 'bg-[#F8F9FA] border-slate-200'}`}>
+      <h5 className={`text-sm font-semibold mb-2 ${isFinalResult ? 'text-emerald-900' : 'text-slate-900'}`}>{title}</h5>
+      <div className="text-sm text-slate-700 space-y-1 mb-3 fp-tabular">{children}</div>
+      <div className={`mt-2 pt-2 border-t ${isFinalResult ? 'border-emerald-200' : 'border-slate-200'}`}>
+        <p className={`text-sm font-medium ${isFinalResult ? 'text-emerald-900' : 'text-slate-700'}`}>
+          Risultato Fase: <strong className="text-base font-bold text-[#C8102E] fp-tabular">{highlightValue}</strong>
         </p>
       </div>
     </div>

@@ -21,10 +21,10 @@ export const Checkbox: React.FC<CheckboxProps> = ({
       <input
         type="checkbox"
         id={id}
-        className={`form-checkbox h-5 w-5 rounded border-[#d1c0c1] text-[#ea2832] focus:ring-[#ea2832]/50 disabled:opacity-60 disabled:cursor-not-allowed ${inputClassName}`}
+        className={`form-checkbox h-4 w-4 rounded-[4px] border-slate-300 text-[#C8102E] focus:ring-[#C8102E]/30 disabled:opacity-50 disabled:cursor-not-allowed ${inputClassName}`}
         {...props}
       />
-      <label htmlFor={id} className={`ml-3 block text-base font-medium text-[#1b0e0e] ${labelClassName}`}>
+      <label htmlFor={id} className={`ml-2.5 block text-sm font-medium text-slate-800 ${labelClassName}`}>
         {label}
       </label>
     </div>

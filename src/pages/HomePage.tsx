@@ -126,7 +126,10 @@ const LimiteArt23Widget: React.FC = () => {
 
   const art23 = calculationResult.compliance.art23c2;
   const art23View = presentArt23Verification(calculationResult);
-  if (!art23View.ready) return <div role="status" className="rounded-xl p-5 border bg-amber-50">Verifica Art. 23: {art23View.label}. Completare i prerequisiti del confronto.</div>;
+  if (!art23View.ready) return <div role="status" className="rounded-xl p-5 border bg-amber-50">
+    Verifica Art. 23: {art23View.label}. Completare i prerequisiti del confronto.
+    {art23.review2027 && <p>Limite applicabile {art23View.formattedLimit} · Subtotale documentato {art23View.formattedCurrent}</p>}
+  </div>;
   const limite = art23.limite;
   const risorse = art23.valoreSoggetto;
   const superamento = !art23.isCompliant ? Math.abs(art23.delta) : 0;
@@ -141,7 +144,7 @@ const LimiteArt23Widget: React.FC = () => {
           <div>
             <p className="text-xs text-[#5f5252]">Rif. Art. 23 c.2 D.Lgs. 75/2017</p>
             <p className={`font-bold text-sm ${isOverLimit ? 'text-[#991b1b]' : 'text-[#166534]'}`}>
-              {isOverLimit ? 'Superamento del limite rilevato' : 'Fondo nei limiti di legge'}
+              {art23.review2027 ? art23View.label : isOverLimit ? 'Superamento del limite rilevato' : 'Fondo nei limiti di legge'}
             </p>
           </div>
         </div>

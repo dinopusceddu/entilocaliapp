@@ -96,6 +96,11 @@ describe('COR-01 real pages/provider/engine/autosave with artificial versioned r
     await boot(); vi.useFakeTimers(); await debounce();
     await act(async () => { await f.app.performFundCalculation(); });
     expect(f.app.state.calculationResult.compliance.art23c2.status).toBe('VALID');
+    const usesEdit = appReducer(f.app.state, { type: 'UPDATE_ANNUAL_DATA', payload: {
+      utilizzi2027: { fixed: { allowance: { mode: 'personnel', source: 'Prospetto 2027' } } },
+    } });
+    expect(usesEdit.calculationResult).toBe(f.app.state.calculationResult);
+    expect(usesEdit.calculationRuntime).toEqual(f.app.state.calculationRuntime);
     const nullableFte = { ...f.app.state, fundData: { ...f.app.state.fundData,
       annualData: { ...f.app.state.fundData.annualData, manualDipendentiEquivalentiAnnoRif: null } } };
     expect(appReducer(nullableFte, { type: 'UPDATE_ANNUAL_DATA', payload: { manualDipendentiEquivalentiAnnoRif: NaN } }).calculationResult?.compliance.art23c2.status).toBe('STALE');
@@ -159,7 +164,8 @@ describe('COR-01 real pages/provider/engine/autosave with artificial versioned r
     const view = await boot(); if (year !== 2026) await act(async () => { await f.app.switchYearAtomic(year); });
     const before = structuredClone(f.app.state.fundData); f.stateRepo.upsertState.mockClear();
     vi.useFakeTimers(); view.rerender(surface('eq')); await debounce();
-    if (year !== 2026) expect(screen.getByTestId('eq-legacy-proposal').textContent).toMatch(/440/);
+    if (year === 2027) expect(screen.queryByTestId('eq-legacy-proposal')).toBeNull();
+    if (year === 2025) expect(screen.getByTestId('eq-legacy-proposal').textContent).toMatch(/440/);
     view.rerender(surface('none')); await debounce();
     expect(f.app.state.fundData).toEqual(before); expect(f.stateRepo.upsertState).not.toHaveBeenCalled();
   });

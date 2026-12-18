@@ -73,6 +73,14 @@ describe('Single operational state on the real Wizard page', () => {
     expect(save).toHaveBeenCalledTimes(1); assertSame('IN_PROGRESS'); finish({ success: true });
     await waitFor(() => expect(navigate).toHaveBeenCalled()); assertSame('ALREADY_TRANSFERRED');
   });
+  it('completes when the transfer itself advances the calculation epoch of the same annual practice', async () => {
+    let finish!: (value: any) => void; save.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    const ui = render(<Wizard2026PreviewPage />); fireEvent.click(open());
+    app = { ...app, fundData: save.mock.calls[0][0], calculationRuntime: { contextEpoch: 2 } };
+    ui.rerender(<Wizard2026PreviewPage />); finish({ success: true });
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
   it('late response after entity switch cannot dispatch into a different Fund', async () => {
     let finish!: (value: any) => void; save.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
     const ui = render(<Wizard2026PreviewPage />); fireEvent.click(open());
@@ -90,6 +98,25 @@ describe('Single operational state on the real Wizard page', () => {
     const ui = render(<Wizard2026PreviewPage />); fireEvent.click(open()); await waitFor(() => expect(save).toHaveBeenCalled());
     await waitFor(() => expect(navigate).toHaveBeenCalled()); app.fundData = save.mock.calls[0][0];
     ui.unmount(); render(<Wizard2026PreviewPage />); assertSame('ALREADY_TRANSFERRED'); expect(save).toHaveBeenCalledTimes(1);
+  });
+  it('repairs only the missing 2026 Dirigenza response on an already-transferred draft', async () => {
+    draft.ente.hasDirigenza = false;
+    draft.art23.fondoPersonaleDipendente2016 = 120000;
+    app.fundData.historicalData.fondoSalarioAccessorioPersonaleNonDirEQ2016 = 115000;
+    app.fundData.wizard2026TransferSnapshot = { transferPlan: [] };
+    localStorage.setItem('fl_wizard2026_last_transfer_user_entity_2026', JSON.stringify({ wizardState: draft, year: 2026 }));
+
+    render(<Wizard2026PreviewPage />);
+    const confirm = open('summary');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Ente dotato di personale dirigente');
+    fireEvent.click(confirm);
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    const transferred = save.mock.calls[0][0];
+    expect(transferred.annualData.hasDirigenza).toBe(false);
+    expect(transferred.historicalData).toEqual(app.fundData.historicalData);
+    expect(transferred.wizard2026TransferSnapshot.transferPlan).toEqual([
+      expect.objectContaining({ destinationPath: 'annualData.hasDirigenza', proposedValue: false }),
+    ]);
   });
   it('modal names the selected entity/year and contains no technical field paths', () => {
     render(<Wizard2026PreviewPage />); open('summary'); const dialog = screen.getByRole('dialog');

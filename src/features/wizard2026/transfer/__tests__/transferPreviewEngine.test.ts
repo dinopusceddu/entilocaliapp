@@ -660,6 +660,21 @@ describe('Wizard 2026 Transfer Preview Engine', () => {
   });
 
   describe('23. Trasferimento entityClassification e preservazione legacy tipologiaEnte', () => {
+    it.each([false, true])('transfers explicit Dirigenza %s only to a missing 2026 value', hasDirigenza => {
+      const draft = getPopulatedDraftState();
+      draft.ente.hasDirigenza = hasDirigenza;
+      const fund = getMockFundData();
+      const preview = buildWizard2026TransferPreview(draft, fund);
+      expect(preview.items.find(item => item.campoDestinazione === 'annualData.hasDirigenza'))
+        .toMatchObject({ valoreAttuale: null, valoreProposto: hasDirigenza });
+      expect(simulateWizard2026Transfer(draft, fund).annualData.hasDirigenza).toBe(hasDirigenza);
+      expect(fund.annualData.hasDirigenza).toBeUndefined();
+      fund.annualData.hasDirigenza = !hasDirigenza;
+      expect(simulateWizard2026Transfer(draft, fund).annualData.hasDirigenza).toBe(!hasDirigenza);
+      delete fund.annualData.hasDirigenza;
+      fund.annualData.annoRiferimento = 2027;
+      expect(simulateWizard2026Transfer(draft, fund).annualData.hasDirigenza).toBeUndefined();
+    });
     it('A. COMUNE -> annualData.entityClassification.entityType = COMUNE e territorialContext undefined', () => {
       const draft: Wizard2026DraftState = {
         ...initialWizard2026DraftState,

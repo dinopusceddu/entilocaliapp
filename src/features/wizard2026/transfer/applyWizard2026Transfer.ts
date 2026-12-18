@@ -99,6 +99,11 @@ function applyWizard2026TransferCore(
   // Costruisce la lista del piano di trasferimento effettivamente applicata
   // Possiamo simularla per il snapshot
   const transferPlanList: any[] = [];
+  if (currentFundData.annualData.hasDirigenza === undefined && result.annualData.hasDirigenza !== undefined) {
+    transferPlanList.push({ source: 'ente.hasDirigenza', destinationPath: 'annualData.hasDirigenza',
+      proposedValue: result.annualData.hasDirigenza, currentValue: null,
+      status: 'READY', art23Treatment: 'NON_RILEVANTE' });
+  }
   if (draftState.pnrr.exerciseDecision !== undefined) {
     transferPlanList.push({ source: 'pnrr.exerciseDecision', destinationPath: 'annualData.pnrrExerciseDecision',
       proposedValue: draftState.pnrr.exerciseDecision, currentValue: currentFundData.annualData.pnrrExerciseDecision ?? null,

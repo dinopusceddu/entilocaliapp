@@ -14,10 +14,10 @@ export const ChatWidget: React.FC = () => {
             ) : (
                 <button
                     onClick={() => setIsOpen(true)}
-                    className="bg-blue-600 hover:bg-blue-700 text-white rounded-full p-4 shadow-lg transition-transform hover:scale-110 flex items-center justify-center transform origin-bottom-right"
+                    className="bg-[#C8102E] hover:bg-[#9E0B22] text-white rounded-[8px] border border-[#9E0B22] p-3.5 transition-colors flex items-center justify-center"
                     aria-label="Apri chat"
                 >
-                    <MessageCircle size={28} />
+                    <MessageCircle size={24} />
                 </button>
             )}
         </div>

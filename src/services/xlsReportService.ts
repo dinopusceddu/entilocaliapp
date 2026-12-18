@@ -158,7 +158,8 @@ export const generateFondoDipendenteXLS = async (
 
     worksheet.addRow(['DESCRIZIONE', '', '', 'VALORE', 'ESITO']);
     worksheet.addRow(['', 'Limite Art. 23 c. 2 (tetto 2016 ricalcolato)', '', art23View.ready ? art23.limite : art23View.formattedLimit, '']);
-    worksheet.addRow(['', 'Risorse soggette al limite (anno corrente)', '', art23.valoreSoggetto, '']);
+    worksheet.addRow(['', art23.review2027 && !art23View.ready ? 'Subtotale delle risorse documentate' : 'Risorse soggette al limite (anno corrente)', '',
+        art23.review2027 && !art23View.ready ? art23View.formattedCurrent : art23.valoreSoggetto, '']);
 
     const esitoRow = worksheet.addRow(['', 'CAPIENZA (+) / SUPERAMENTO (-)', '', art23View.ready ? art23.delta : art23View.formattedMargin, art23View.label]);
     esitoRow.getCell(4).font = { bold: true };

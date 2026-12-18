@@ -5,6 +5,7 @@ import { CalculationResult } from '../../domain';
 import { createReportViewModel } from '../../presenters';
 import type { ReportViewModel } from '../../presenters/reportPresenter';
 import { formatCurrency } from '../../utils/formatters';
+import { buildDocuments2027Workbook, document2027Filename } from './fundDocuments2027';
 import type { DocumentOutputOptions } from '../../domain/documentKindReadiness';
 
 /**
@@ -15,6 +16,12 @@ export const buildFondoDipendenteWorkbook = (
     viewModel: Pick<ReportViewModel, 'fadCanonical' | 'annoRiferimento' | 'denominazioneEnte'> & Partial<Pick<ReportViewModel, 'art23Verification'>>,
     options?: DocumentOutputOptions
 ) => {
+    if (options?.dossier2027) {
+        const draft = options.mode === 'DRAFT_PREVIEW';
+        const isDraft = draft || Object.values(options.dossier2027).some(model => model.draft);
+        return { workbook: buildDocuments2027Workbook(options.dossier2027, draft),
+            filename: document2027Filename(options.dossier2027.DETERMINA, 'Fondo_Dipendenti', 'xlsx', isDraft), isDraft };
+    }
     const { fadCanonical, annoRiferimento, denominazioneEnte } = viewModel;
     const isEconomicDraft = !fadCanonical.canonicalAvailable || fadCanonical.status !== 'VALID'
         || fadCanonical.authoritativeTotal === null;

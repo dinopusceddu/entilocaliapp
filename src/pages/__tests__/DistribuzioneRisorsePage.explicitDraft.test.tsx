@@ -15,7 +15,7 @@ import normative from '../../../public/normativa.json';
 
 vi.mock('../../services/supabase', () => ({ supabase: { from: () => { throw new Error('Unexpected transport in source unit'); }, rpc: () => { throw new Error('Unexpected RPC in source unit'); }, auth: {} } }));
 const boundary = vi.hoisted(() => ({
-  state: {} as AppState, dispatch: vi.fn(), saveState: vi.fn(),
+  state: {} as AppState, dispatch: vi.fn(), saveState: vi.fn(), performLocalCalculation: vi.fn(),
 }));
 vi.mock('../../contexts/AppContext', async importOriginal => ({
   ...await importOriginal<typeof import('../../contexts/AppContext')>(),
@@ -65,10 +65,20 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('Distribution explicit draft: real page and external boundaries', () => {
+  it('can calculate a new 2026 directly from distribution without saving a draft', () => {
+    boundary.state.calculationResult = undefined;
+    const { rerender } = render(<DistribuzioneRisorsePage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Calcola il Fondo' }));
+    expect(boundary.performLocalCalculation).toHaveBeenCalledOnce();
+    expect(boundary.saveState).not.toHaveBeenCalled();
+    boundary.state.validationErrors = { 'annualData.tipologiaEnte': 'La tipologia di ente è obbligatoria.' };
+    rerender(<DistribuzioneRisorsePage />);
+    expect(screen.getByRole('alert')).toHaveTextContent('La tipologia di ente è obbligatoria.');
+  });
   it('D1: OPEN authoritative proposal on mount writes nothing and does not start distribution', () => {
     const before = structuredClone(boundary.state);
     render(<DistribuzioneRisorsePage />);
-    expect(proposal()).toHaveTextContent(formatCurrency(5000));
+    expect(proposal().textContent).toContain(formatCurrency(5000));
     expect(apply()).toBeEnabled();
     expect(boundary.dispatch).not.toHaveBeenCalled();
     expect(boundary.saveState).not.toHaveBeenCalled();
@@ -79,7 +89,7 @@ describe('Distribution explicit draft: real page and external boundaries', () =>
     setup({ canonicalFund: { ...canonical(3400), status: 'UNDETERMINED', total: null } });
     render(<DistribuzioneRisorsePage />);
     expect(screen.getByText('Proposta di riparto performance — simulazione BOZZA')).toBeInTheDocument();
-    expect(proposal()).toHaveTextContent(formatCurrency(1700));
+    expect(proposal().textContent).toContain(formatCurrency(1700));
     expect(proposal()).toHaveTextContent('non attesta la costituzione definitiva');
     expect(boundary.dispatch).not.toHaveBeenCalled();
     fireEvent.click(apply());
@@ -96,7 +106,7 @@ describe('Distribution explicit draft: real page and external boundaries', () =>
     }];
     const before = structuredClone(boundary.state.fundData);
     render(<DistribuzioneRisorsePage />);
-    expect(proposal()).toHaveTextContent(formatCurrency(5000));
+    expect(proposal().textContent).toContain(formatCurrency(5000));
     expect(apply()).toBeDisabled();
     expect(proposal()).toHaveTextContent('Risolvere le criticità bloccanti');
     fireEvent.click(apply());
@@ -157,12 +167,12 @@ describe('Distribution explicit draft: real page and external boundaries', () =>
     expandVariables();
     expect(rawInput('p_performanceIndividuale_stanziate')).toHaveValue('123');
     expect(rawInput('p_performanceOrganizzativa_stanziate')).toHaveValue('456');
-    expect(proposal()).toHaveTextContent(formatCurrency(4950));
+    expect(proposal().textContent).toContain(formatCurrency(4950));
     boundary.state = { ...boundary.state, calculationResult: {
       ...boundary.state.calculationResult!, canonicalFund: canonical(12000),
     } };
     view.rerender(<DistribuzioneRisorsePage />);
-    expect(proposal()).toHaveTextContent(formatCurrency(5950));
+    expect(proposal().textContent).toContain(formatCurrency(5950));
     expect(rawInput('p_performanceIndividuale_stanziate')).toHaveValue('123');
     expect(rawInput('p_performanceOrganizzativa_stanziate')).toHaveValue('456');
     expect(boundary.dispatch).not.toHaveBeenCalled();
@@ -222,7 +232,7 @@ describe('Distribution explicit draft: real page and external boundaries', () =>
     } };
     view.rerender(<DistribuzioneRisorsePage />);
     expect(screen.queryByTestId('distribution-personnel-missing')).not.toBeInTheDocument();
-    expect(proposal()).toHaveTextContent(formatCurrency(100));
+    expect(proposal().textContent).toContain(formatCurrency(100));
     expect(boundary.state.fundData.distribuzioneRisorseData).toEqual(before);
     expect(boundary.dispatch).not.toHaveBeenCalled();
   });

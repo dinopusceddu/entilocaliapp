@@ -1,4 +1,5 @@
 import type { DocumentOutputOptions } from '../../domain/documentKindReadiness';
+import { document2027Text } from '../documents/fundDocuments2027';
 import { DocumentViewModel } from '../../presenters/documentPresenter';
 import { formatCurrency } from '../../utils/formatters';
 import FinancialMath from '../../utils/financialMath';
@@ -11,6 +12,7 @@ import FinancialMath from '../../utils/financialMath';
  * - Evidenza separata di voci in istruttoria escluse dal totale certificato.
  */
 export const generateRelazioneTecnicaTXT = (vm: DocumentViewModel, options?: DocumentOutputOptions): string => {
+    if (options?.dossier2027) return document2027Text(options.dossier2027.RELAZIONE, options.mode === 'DRAFT_PREVIEW');
     const isDraftOutput = options?.mode === 'DRAFT_PREVIEW' || vm.isDraft || !vm.determina || vm.determina.exportReadiness !== 'DOCUMENT_FINAL_READY';
     const { ente, fondi, compliance, metadati } = vm;
     const dip = fondi.dipendente;

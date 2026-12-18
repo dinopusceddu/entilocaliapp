@@ -1,728 +1,658 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '../services/supabase';
 import { useAppContext } from '../contexts/AppContext';
 import { canAccessAdminArea } from '../application/policies/authorizationPolicy';
-import { ParereAranRecord, ParereAranStato } from '../types';
 import {
-  AlertCircle, CheckCircle, Clock, Trash2, Eye, EyeOff,
-  RefreshCw, Star, MessageSquare, Tag as TagIcon, AlertTriangle,
-  Upload, FileText, ChevronRight, X
-} from 'lucide-react';
-import { LoadingSpinner } from '../components/shared/LoadingSpinner';
-import { parsePareriTxt, suggestCorrelations, StagedParere } from '../utils/pareriIngestion';
-import articlesData from '../data/normativa/raccolta.articles.json';
-import schedeData from '../data/normativa/guida.schede.json';
-import { NormativaArticle, NormativaSchedaGuida } from '../types';
+  aliasConflicts,
+  parsePareriTxt,
+  preview,
+  suggestCorrelations,
+  type Candidate,
+  type Version,
+} from '../utils/pareriIngestion';
+import { articles, guides, safeSource, useOpinions, norm } from './normativa/aranArchive';
+import { descriviVoce } from './normativa/vociRaccolta';
+import type { NormativaParereAran } from '../types';
 
-/** Mappa un record Supabase (snake_case) in ParereAranRecord (camelCase) */
-function mapRecord(r: any): ParereAranRecord {
+const button =
+  'border border-slate-300 bg-white text-slate-700 rounded-[6px] px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-40 transition-colors cursor-pointer';
+const primary = 'rounded-[6px] px-4 py-2 text-sm font-semibold bg-[#C8102E] hover:bg-[#9E0B22] text-white disabled:opacity-40 transition-colors';
+const card =
+  'rounded-[8px] p-5 bg-white border border-slate-200 space-y-3';
+const field = 'w-full px-3 py-2 text-sm rounded-[6px] border border-slate-300 bg-white text-slate-900 focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/15';
+const message = (e: unknown) =>
+  e && typeof e === 'object' && 'message' in e ? String(e.message) : String(e);
+type Job = {
+  updated_at: string;
+  mode: string;
+  page: number;
+  state: string;
+  stats: Record<string, number>;
+  message: string;
+};
+type Run = (fn: () => Promise<string>) => Promise<void>;
+const modeLabels: Record<string, string> = {
+  manual: 'Manuale',
+  daily: 'Giornaliero',
+  history: 'Archivio storico',
+  backfill: 'Recupero iniziale',
+};
+const statusLabels: Record<string, string> = {
+  running: 'In corso',
+  pending: 'In coda',
+  done: 'Completato',
+  error: 'Interrotto',
+  draft: 'Bozza',
+  review: 'In revisione',
+  discarded: 'Scartato',
+  published: 'Pubblicato',
+};
+const split = (s: string) =>
+  s
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+const normalizeCode = (code: string) => code.trim().toUpperCase().replace(/\s+/g, '');
+
+function selectCleanDrafts(rows: Version[], archive: NormativaParereAran[]): Version[] {
+  const preFiltered = rows.filter((r) => {
+    if (r.stato !== 'draft' || r.is_current || r.version_no !== 1) return false;
+    if (r.qa_flags && r.qa_flags.length > 0) return false;
+    const quesito = r.quesito?.trim();
+    const risposta = r.risposta?.trim();
+    if (!quesito || !risposta || quesito === risposta) return false;
+    if (rows.some((o) => o.aran_id === r.aran_id && o.version_no > r.version_no && o.stato !== 'discarded'))
+      return false;
+    const currentId = rows.find((o) => o.aran_id === r.aran_id && o.is_current)?.record_id ?? null;
+    if ((r.supersedes_record_id ?? null) !== currentId) return false;
+    return aliasConflicts(r.aran_id, r.codici_secondari || [], archive).length === 0;
+  });
+
+  const codeCounts = new Map<string, number>();
+  for (const r of preFiltered) {
+    const rowCodes = new Set([r.aran_id, ...(r.codici_secondari || [])].map(normalizeCode).filter(Boolean));
+    for (const c of rowCodes) codeCounts.set(c, (codeCounts.get(c) || 0) + 1);
+  }
+
+  return preFiltered.filter((r) => {
+    const rowCodes = new Set([r.aran_id, ...(r.codici_secondari || [])].map(normalizeCode).filter(Boolean));
+    return [...rowCodes].every((c) => (codeCounts.get(c) || 0) === 1);
+  });
+}
+
+function buildBulkPublishItem(row: Version) {
+  const proposal = suggestCorrelations(row.quesito + ' ' + row.risposta, row.argomenti || []);
+  const rawIds = row.reviewed_links
+    ? [...(row.articoli_collegati || []), ...(row.schede_collegate || [])]
+    : [...proposal.cited.keys(), ...proposal.guide];
+  const ids = [...new Set(rawIds)];
+  const articoliCollegati = ids.filter((id) => articles.has(id));
+  const schedeCollegate = ids.filter((id) => guides.has(id));
+  const links = Object.fromEntries(
+    [...articoliCollegati, ...schedeCollegate].map((id) => [
+      id,
+      proposal.cited.has(id) ? 'Citazione' : row.reviewed_links?.[id] || 'Tema',
+    ]),
+  );
   return {
-    recordId: r.record_id,
-    aranId: r.aran_id,
-    versionNo: r.version_no,
-    supersedesRecordId: r.supersedes_record_id || undefined,
-    isCurrent: r.is_current,
-    codiciSecondari: r.codici_secondari || undefined,
-    dataPubblicazione: r.data_pubblicazione || '',
-    titolo: r.titolo || undefined,
-    quesito: r.quesito || '',
-    risposta: r.risposta || '',
-    urlFonte: r.url_fonte || undefined,
-    hashContenuto: r.hash_contenuto || '',
-    argomenti: r.argomenti || [],
-    hashTagsArgomento: r.hash_tags_argomento || [],
-    riferimentiNormativiEstratti: r.riferimenti_normativi_estratti || [],
-    articoliCollegati: r.articoli_collegati || [],
-    schedeCollegate: r.schede_collegate || [],
-    stato: r.stato as ParereAranStato,
-    parseStatus: r.parse_status,
-    qaFlags: r.qa_flags || [],
-    needsEditorialReview: r.needs_editorial_review,
-    noteAdmin: r.note_admin || undefined,
-    createdAt: r.created_at,
-    updatedAt: r.updated_at,
+    quesito: row.quesito,
+    risposta: row.risposta,
+    codiciSecondari: row.codici_secondari || [],
+    note: row.note_admin || '',
+    articoliCollegati,
+    schedeCollegate,
+    links,
   };
 }
 
-const STATO_COLORS: Record<ParereAranStato, string> = {
-  draft: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-  review: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
-  published: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-  discarded: 'bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300',
-};
-
-const PARSE_STATUS_COLORS: Record<string, string> = {
-  ok: 'text-emerald-600',
-  warning: 'text-amber-600',
-  error: 'text-red-600',
-};
-
-const QA_FLAG_LABELS: Record<string, string> = {
-  risposta_vuota: 'Risposta vuota',
-  quesito_uguale_risposta: 'Quesito = Risposta',
-  split_incerto: 'Split incerto',
-  hash_cambiato: 'Contenuto cambiato',
-  contenuto_duplicato: 'Duplicato',
-};
-
-const ParereAdminCard: React.FC<{
-  record: ParereAranRecord;
-  onAction: (action: 'approve' | 'promote' | 'review' | 'discard' | 'delete', recordId: string) => void;
-  onSave: (recordId: string, updates: Partial<ParereAranRecord>) => void;
-}> = ({ record, onAction, onSave }) => {
-  const [expanded, setExpanded] = useState(false);
-  const [editingCodici, setEditingCodici] = useState((record.codiciSecondari || []).join(', '));
-  const [editingNote, setEditingNote] = useState(record.noteAdmin || '');
-  const [editingQuesito, setEditingQuesito] = useState(record.quesito || '');
-  const [editingRisposta, setEditingRisposta] = useState(record.risposta || '');
-  const [saving, setSaving] = useState(false);
-
-  const handleSave = async () => {
-    setSaving(true);
-    const codici = editingCodici.split(',').map(s => s.trim()).filter(Boolean);
-    
-    // Logica di clean-up flag se si modifica il testo
-    let newQaFlags = [...(record.qaFlags || [])];
-    if (editingRisposta.trim().length > 0) {
-      newQaFlags = newQaFlags.filter(f => f !== 'risposta_vuota' && f !== 'split_incerto');
-    }
-
-    await onSave(record.recordId, {
-      quesito: editingQuesito,
-      risposta: editingRisposta,
-      codiciSecondari: codici.length > 0 ? codici : undefined,
-      noteAdmin: editingNote || undefined,
-      qaFlags: newQaFlags,
-      needsEditorialReview: newQaFlags.length > 0
-    });
-    setSaving(false);
-  };
-
-  return (
-    <div className={`border rounded-xl overflow-hidden transition-all shadow-sm ${
-      record.needsEditorialReview
-        ? 'border-amber-300 dark:border-amber-700'
-        : 'border-slate-200 dark:border-slate-700'
-    }`}>
-      {/* Header */}
-      <div className="bg-slate-50 dark:bg-slate-800/80 px-4 py-3 flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2">
-          <MessageSquare size={14} className="text-slate-500" />
-          <span className="font-bold text-slate-700 dark:text-slate-200 text-sm">
-            ARAN #{record.aranId}
-          </span>
-          <span className="text-xs text-slate-400">v{record.versionNo}</span>
-          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${STATO_COLORS[record.stato]}`}>
-            {record.stato}
-          </span>
-          {record.isCurrent && (
-            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-              current
-            </span>
-          )}
-          {record.needsEditorialReview && (
-            <span title="Richiede revisione editoriale">
-              <AlertTriangle size={14} className="text-amber-500" />
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className={`text-xs font-mono ${PARSE_STATUS_COLORS[record.parseStatus]}`}>
-            {record.parseStatus}
-          </span>
-          <button
-            onClick={() => setExpanded(!expanded)}
-            className="text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 underline"
-          >
-            {expanded ? <EyeOff size={14} /> : <Eye size={14} />}
-          </button>
-        </div>
-      </div>
-
-      {/* QA Flags */}
-      {(record.qaFlags || []).length > 0 && (
-        <div className="px-4 py-2 bg-amber-50 dark:bg-amber-900/10 border-b border-amber-200 dark:border-amber-800 flex flex-wrap gap-1">
-          {record.qaFlags!.map(flag => (
-            <span key={flag} className="text-[10px] bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-full font-medium">
-              {QA_FLAG_LABELS[flag] || flag}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {/* Body */}
-      <div className="px-4 py-3">
-        <p className={`text-sm text-slate-700 dark:text-slate-200 leading-relaxed ${!expanded ? 'line-clamp-3' : ''}`}>
-          {record.quesito}
-        </p>
-        {expanded && record.risposta && !saving && (
-          <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 mb-1">Risposta</p>
-            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
-              {record.risposta}
-            </p>
-          </div>
-        )}
-
-        {/* Argomenti */}
-        {record.argomenti.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1">
-            {record.argomenti.slice(0, 5).map(tag => (
-              <span key={tag} className="flex items-center gap-0.5 text-[10px] bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 px-2 py-0.5 rounded-full">
-                <TagIcon size={9} /> {tag}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* Campi editabili */}
-        {expanded && (
-          <div className="mt-4 space-y-3 border-t border-slate-100 dark:border-slate-800 pt-3">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1 flex items-center gap-1">
-                  <FileText size={12} /> Quesito (Testo)
-                </label>
-                <textarea
-                  value={editingQuesito}
-                  onChange={e => setEditingQuesito(e.target.value)}
-                  rows={6}
-                  className="w-full text-xs px-3 py-1.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-1 focus:ring-primary font-serif italic"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1 flex items-center gap-1">
-                  <CheckCircle size={12} /> Risposta (Testo)
-                </label>
-                <textarea
-                  value={editingRisposta}
-                  onChange={e => setEditingRisposta(e.target.value)}
-                  rows={6}
-                  className="w-full text-xs px-3 py-1.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-emerald-50/30 dark:bg-emerald-900/10 text-slate-700 dark:text-slate-200 focus:ring-1 focus:ring-primary"
-                  placeholder="Inserisci qui la risposta se lo split automatico ha fallito..."
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">
-                  Codici Secondari (separati da virgola)
-                </label>
-                <input
-                  type="text"
-                  value={editingCodici}
-                  onChange={e => setEditingCodici(e.target.value)}
-                  placeholder="CFL72, CFL 72, RAL431"
-                  className="w-full text-xs px-3 py-1.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-1 focus:ring-primary"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">
-                  Note admin
-                </label>
-                <textarea
-                  value={editingNote}
-                  onChange={e => setEditingNote(e.target.value)}
-                  rows={2}
-                  className="w-full text-xs px-3 py-1.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-1 focus:ring-primary"
-                />
-              </div>
-            </div>
-            <button
-              onClick={handleSave}
-              disabled={saving}
-              className="text-xs px-3 py-1.5 bg-slate-700 hover:bg-slate-800 text-white rounded-lg disabled:opacity-50"
-            >
-              {saving ? 'Salvataggio...' : 'Salva modifiche'}
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Azioni */}
-      <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2">
-        {record.stato === 'draft' && (
-          <button
-            onClick={() => onAction('approve', record.recordId)}
-            className="flex items-center gap-1 text-xs px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold"
-          >
-            <CheckCircle size={12} /> Approva
-          </button>
-        )}
-        {record.stato === 'review' && (
-          <button
-            onClick={() => onAction('approve', record.recordId)}
-            className="flex items-center gap-1 text-xs px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold"
-          >
-            <CheckCircle size={12} /> Approva revisione
-          </button>
-        )}
-        {record.stato === 'published' && !record.isCurrent && (
-          <button
-            onClick={() => onAction('promote', record.recordId)}
-            className="flex items-center gap-1 text-xs px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold"
-          >
-            <Star size={12} /> Promuovi a Current
-          </button>
-        )}
-        {record.stato !== 'review' && record.stato !== 'discarded' && (
-          <button
-            onClick={() => onAction('review', record.recordId)}
-            className="flex items-center gap-1 text-xs px-3 py-1.5 border border-amber-400 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 rounded-lg"
-          >
-            <Clock size={12} /> Rimanda in Review
-          </button>
-        )}
-        {record.stato !== 'discarded' && (
-          <button
-            onClick={() => onAction('discard', record.recordId)}
-            className="flex items-center gap-1 text-xs px-3 py-1.5 border border-red-300 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg"
-          >
-            <Trash2 size={12} /> Scarta
-          </button>
-        )}
-        {(record.stato === 'discarded' || record.stato === 'draft') && (
-          <button
-            onClick={() => {
-              if (window.confirm('Eliminare DEFINITIVAMENTE questo record? L\'azione è irreversibile.')) {
-                onAction('delete', record.recordId);
-              }
-            }}
-            className="flex items-center gap-1 text-xs px-3 py-1.5 bg-red-100 text-red-700 hover:bg-red-200 rounded-lg font-bold"
-          >
-            <Trash2 size={12} /> Elimina dal DB
-          </button>
-        )}
-      </div>
-    </div>
-  );
-};
-
-export const AdminPareriPage: React.FC = () => {
+export function AdminPareriPage() {
   const { state } = useAppContext();
-  const [records, setRecords] = useState<ParereAranRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-  const [filterStato, setFilterStato] = useState<string>('all');
-  const [filterReview, setFilterReview] = useState(false);
+  return canAccessAdminArea(state.currentUser) ? (
+    <Dashboard />
+  ) : (
+    <p>Accesso riservato agli amministratori.</p>
+  );
+}
 
-  // Stato per l'ingestione file
-  const [uploading, setUploading] = useState(false);
-  const [ingestionResults, setIngestionResults] = useState<StagedParere[] | null>(null);
-  const [ingestionStats, setIngestionStats] = useState({ nuovi: 0, modificati: 0, identici: 0 });
-
-  const fetchRecords = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      let query = supabase
+function Dashboard() {
+  const archive = useOpinions();
+  const [rows, setRows] = useState<Version[]>([]);
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState('pending');
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState('');
+  const [batch, setBatch] = useState<Candidate[]>([]);
+  const [manual, setManual] = useState(false);
+  const [confirmBulk, setConfirmBulk] = useState(false);
+  const refresh = useCallback(async () => {
+    const history = await supabase.from('aran_jobs').select('*').order('id', { ascending: false }).limit(8);
+    if (history.error) throw history.error;
+    setJobs(history.data);
+    const all: Version[] = [];
+    for (let i = 0; ; i += 200) {
+      const { data, error } = await supabase
         .from('pareri_aran_staging')
         .select('*')
-        .order('created_at', { ascending: false });
-
-      if (filterStato !== 'all') {
-        query = query.eq('stato', filterStato);
-      }
-      if (filterReview) {
-        query = query.eq('needs_editorial_review', true);
-      }
-
-      const { data, error: err } = await query;
-      if (err) throw err;
-      setRecords((data || []).map(mapRecord));
-    } catch (e: any) {
-      setError(e.message || 'Errore caricamento dati');
-    } finally {
-      setLoading(false);
+        .order('created_at', { ascending: false })
+        .order('record_id')
+        .range(i, i + 199);
+      if (error) throw error;
+      all.push(...data);
+      if (data.length < 200) break;
     }
-  }, [filterStato, filterReview]);
-
-  useEffect(() => { fetchRecords(); }, [fetchRecords]);
-
-  const handleAction = async (action: 'approve' | 'promote' | 'review' | 'discard' | 'delete', recordId: string) => {
-    setError(null);
-    setSuccess(null);
-
-    const updates: any = {};
-    if (action === 'approve') updates.stato = 'published';
-    else if (action === 'review') updates.stato = 'review';
-    else if (action === 'discard') updates.stato = 'discarded';
-    else if (action === 'delete') {
-      const { error: err, count } = await supabase
-        .from('pareri_aran_staging')
-        .delete({ count: 'exact' }) // Richiedi il conteggio esatto delle righe colpite
-        .eq('record_id', recordId);
-      
-      if (err) { 
-        console.error('Errore durante l\'eliminazione del record:', err);
-        window.alert(`ERRORE DATABASE: ${err.message}\nCodice: ${err.code}`);
-        setError(err.message); 
-        return; 
-      }
-
-      if (count === 0) {
-        window.alert("ATTENZIONE: Il database ha risposto correttamente ma NON ha eliminato nessuna riga.\n\nQuesto accade solitamente quando i permessi (RLS) non riconoscono il tuo utente come ADMIN per questa specifica operazione.");
-        return;
-      }
-
-      setSuccess('Record eliminato definitivamente.');
-      await fetchRecords();
-      return;
-    }
-    else if (action === 'promote') {
-      // Promuovi a current: step 1 — de-imposta current per stesso aranId
-      const record = records.find(r => r.recordId === recordId);
-      if (!record) return;
-
-      const { error: de } = await supabase
-        .from('pareri_aran_staging')
-        .update({ is_current: false })
-        .eq('aran_id', record.aranId)
-        .eq('is_current', true);
-
-      if (de) { setError(`Errore na de-impostazione current: ${de.message}`); return; }
-
-      // Step 2 — imposta questo come current + published
-      const { error: pr } = await supabase
-        .from('pareri_aran_staging')
-        .update({ is_current: true, stato: 'published' })
-        .eq('record_id', recordId);
-
-      if (pr) { setError(`Errore promozione: ${pr.message}`); return; }
-
-      setSuccess(`Parere promosso a current. Esegui normativa:publish per aggiornare il JSON.`);
-      await fetchRecords();
-      return;
-    }
-
-    const { error: err } = await supabase
-      .from('pareri_aran_staging')
-      .update(updates)
-      .eq('record_id', recordId);
-
-    if (err) { setError(err.message); return; }
-    setSuccess(`Operazione completata (${action}).`);
-    await fetchRecords();
-  };
-
-  const handleSave = async (recordId: string, updates: Partial<ParereAranRecord>) => {
-    const payload: any = {};
-    if (updates.quesito !== undefined) payload.quesito = updates.quesito;
-    if (updates.risposta !== undefined) payload.risposta = updates.risposta;
-    if (updates.codiciSecondari !== undefined) payload.codici_secondari = updates.codiciSecondari;
-    if (updates.noteAdmin !== undefined) payload.note_admin = updates.noteAdmin;
-    if (updates.qaFlags !== undefined) payload.qa_flags = updates.qaFlags;
-    if (updates.needsEditorialReview !== undefined) payload.needs_editorial_review = updates.needsEditorialReview;
-
-    const { error: err } = await supabase
-      .from('pareri_aran_staging')
-      .update(payload)
-      .eq('record_id', recordId);
-
-    if (err) { setError(err.message); return; }
-    setSuccess('Modifiche salvate.');
-    await fetchRecords();
-  };
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setUploading(true);
-    setError(null);
-    setIngestionResults(null);
-
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      try {
-        const text = event.target?.result as string;
-        const parsed = await parsePareriTxt(text);
-        
-        // Correlazione automatica
-        const correlated = parsed.map(p => {
-          const { articoli, schede } = suggestCorrelations(
-            p, 
-            articlesData as NormativaArticle[], 
-            schedeData as NormativaSchedaGuida[]
-          );
-          return {
-            ...p,
-            articoliCollegati: articoli,
-            schedeCollegate: schede,
-            qaFlags: p.qaFlags.length > 0 ? p.qaFlags : (articoli.length > 0 || schede.length > 0 ? ['auto_correlated'] : [])
-          };
-        });
-
-        // Check con DB per distinguere nuovi/modificati
-        const { data: correnti } = await supabase
-          .from('pareri_aran_staging')
-          .select('aran_id, hash_contenuto')
-          .eq('is_current', true);
-
-        const hashMap = new Map((correnti || []).map(c => [c.aran_id, c.hash_contenuto]));
-        
-        let nuovi = 0, modificati = 0, identici = 0;
-        correlated.forEach(p => {
-          if (!hashMap.has(p.aranId)) nuovi++;
-          else if (hashMap.get(p.aranId) !== p.hashContenuto) modificati++;
-          else identici++;
-        });
-
-        setIngestionStats({ nuovi, modificati, identici });
-        setIngestionResults(correlated);
-      } catch (err: any) {
-        setError("Errore nel parsing del file: " + err.message);
-      } finally {
-        setUploading(false);
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  const confirmIngestion = async () => {
-    if (!ingestionResults) return;
-    setUploading(true);
-    setError(null);
-    
+    setRows(all);
+    window.dispatchEvent(new Event('aran-inbox'));
+  }, []);
+  useEffect(() => {
+    const poll = () => void refresh().catch((e) => setError(message(e)));
+    poll();
+    const timer = setInterval(poll, 60000);
+    return () => clearInterval(timer);
+  }, [refresh]);
+  const run: Run = async (fn) => {
+    setBusy(true);
+    setError('');
+    setInfo('');
     try {
-      // Per ogni record, inseriamo su Supabase (logica simile a 07_stage_new_pareri.js)
-      // Carichiamo le versioni attuali per incrementare versionNo
-      const { data: versions } = await supabase
-        .from('pareri_aran_staging')
-        .select('aran_id, version_no')
-        .order('version_no', { ascending: false });
-
-      const versionMap = new Map();
-      (versions || []).forEach(v => {
-        if (!versionMap.has(v.aran_id)) versionMap.set(v.aran_id, v.version_no);
-      });
-
-      const toInsert = ingestionResults.filter(p => {
-          // Filtriamo quelli identici per non sporcare il DB
-          const currentHash = records.find(r => r.aranId === p.aranId && r.isCurrent)?.hashContenuto;
-          return p.hashContenuto !== currentHash;
-      });
-
-      for (const p of toInsert) {
-        const lastVersion = versionMap.get(p.aranId) || 0;
-        const isNew = lastVersion === 0;
-
-        await supabase.from('pareri_aran_staging').insert({
-          aran_id: p.aranId,
-          version_no: lastVersion + 1,
-          data_pubblicazione: p.dataPubblicazione,
-          quesito: p.quesito,
-          risposta: p.risposta,
-          hash_contenuto: p.hashContenuto,
-          argomenti: p.argomenti,
-          hash_tags_argomento: p.hashTagsArgomento,
-          articoli_collegati: p.articoliCollegati,
-          schede_collegate: p.schedeCollegate,
-          qa_flags: p.qaFlags,
-          parse_status: p.parseStatus,
-          needs_editorial_review: p.needsEditorialReview || !isNew,
-          stato: isNew ? 'draft' : 'review',
-          is_current: false
-        });
-      }
-
-      setSuccess(`Ingestione completata. ${toInsert.length} record elaborati.`);
-      setIngestionResults(null);
-      await fetchRecords();
-    } catch (err: any) {
-      setError("Errore nel salvataggio: " + err.message);
+      setInfo(await fn());
+      await refresh();
+    } catch (e) {
+      setError(message(e));
     } finally {
-      setUploading(false);
+      setBusy(false);
     }
   };
-
-  if (!canAccessAdminArea(state.currentUser)) {
-    return (
-      <div className="flex justify-center items-center h-full text-red-600">
-        <AlertCircle className="mr-2" /> Accesso Negato. Solo gli amministratori.
-      </div>
-    );
+  const pending = rows.filter((r) => ['review', 'draft'].includes(r.stato));
+  const cleanDrafts = useMemo(() => selectCleanDrafts(rows, archive), [rows, archive]);
+  const excludedPendingCount = Math.max(0, pending.length - cleanDrafts.length);
+  const visible = (
+    filter === 'pending' ? pending : rows.filter((r) => filter === 'all' || r.stato === filter)
+  ).filter((r) =>
+    norm(r.aran_id + ' ' + r.quesito + ' ' + r.codici_secondari?.join(' ')).includes(norm(query)),
+  );
+  const chosen = rows.find((r) => r.record_id === selected);
+  const planned = useMemo(
+    () =>
+      batch.map((p) => ({
+        p,
+        status: preview(
+          p,
+          rows,
+          archive.find((a) => a.id === p.id),
+        ),
+      })),
+    [batch, rows, archive],
+  );
+  async function importBatch() {
+    const totals: Record<string, number> = { new: 0, changed: 0, unchanged: 0 };
+    for (const { p } of planned) {
+      const { data, error } = await supabase.rpc('aran_stage', { item: p });
+      if (error)
+        throw Error(
+          'Importazione interrotta al parere ' + p.id + '. I precedenti sono salvati. ' + error.message,
+        );
+      totals[data]++;
+    }
+    setBatch([]);
+    setFilter('pending');
+    return totals.new + ' nuovi · ' + totals.changed + ' modificati · ' + totals.unchanged + ' invariati';
   }
-
-  const countByStato = records.reduce<Record<string, number>>((acc, r) => {
-    acc[r.stato] = (acc[r.stato] || 0) + 1;
-    return acc;
-  }, {});
-
+  async function publishCleanDrafts() {
+    let published = 0;
+    const publishedIds = new Set<string>();
+    const failed: string[] = [];
+    for (const row of cleanDrafts) {
+      const { error: rpcError } = await supabase.rpc('aran_decide', {
+        rid: row.record_id,
+        expected: row.updated_at,
+        decision: 'publish',
+        item: buildBulkPublishItem(row),
+      });
+      if (rpcError) {
+        failed.push(`#${row.aran_id}: ${rpcError.message}`);
+      } else {
+        published++;
+        publishedIds.add(row.record_id);
+      }
+    }
+    if (published > 0) {
+      if (selected && publishedIds.has(selected)) setSelected('');
+      window.dispatchEvent(new Event('aran-published'));
+    }
+    if (failed.length > 0 && published === 0) {
+      throw Error('Pubblicazione non riuscita: ' + failed.slice(0, 3).join(' · '));
+    }
+    if (failed.length > 0 && published > 0) {
+      setError(
+        `Pubblicate ${published} bozze pulite; errori su ${failed.length}: ` +
+          failed.slice(0, 3).join(' · '),
+      );
+      return `Pubblicate ${published} bozze pulite (${failed.length} con errori rimaste in coda).`;
+    }
+    return published === 1 ? 'Pubblicata 1 bozza pulita.' : `Pubblicate ${published} bozze pulite.`;
+  }
   return (
-    <div className="max-w-5xl mx-auto py-8 px-4 space-y-6 text-text-light dark:text-text-dark animate-fade-in">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-            <MessageSquare size={24} className="text-rose-500" />
-            Admin Pareri ARAN
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-            Revisione editoriale del dataset redazionale (Supabase).{' '}
-            <span className="text-amber-600 font-medium">
-              Il JSON pubblico si aggiorna solo con <code>normativa:publish</code>.
-            </span>
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1.5 text-sm px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg cursor-pointer font-semibold shadow-sm transition-all">
-            <Upload size={14} /> 
-            {uploading ? 'Elaborazione...' : 'Importa TXT'}
-            <input type="file" accept=".txt" onChange={handleFileUpload} className="hidden" disabled={uploading} />
-          </label>
+    <div className="max-w-7xl mx-auto p-3 space-y-4 text-slate-900">
+      <header className={card}>
+        <h1 className="text-xl font-bold text-slate-900 tracking-tight">Aggiornamento ARAN</h1>
+        <p className="text-sm text-slate-600 fp-tabular">
+          Comparto Funzioni Locali · {archive.length} pubblicati · {pending.length} da esaminare
+        </p>
+        <div className="flex flex-wrap gap-2">
           <button
-            onClick={fetchRecords}
-            className="flex items-center gap-1.5 text-sm px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-all"
+            disabled={busy}
+            className={primary}
+            onClick={() =>
+              run(async () => {
+                const { data, error } = await supabase.functions.invoke('aran-sync', { body: {} });
+                if (error) throw error;
+                return (
+                  data.message ||
+                  (data.continua ? 'Prima pagina elaborata. Controllo in corso.' : 'Controllo completato.')
+                );
+              })
+            }
           >
-            <RefreshCw size={14} /> Aggiorna
+            Controlla ora
+          </button>
+          <label className={button}>
+            Importa TXT
+            <input
+              hidden
+              type="file"
+              accept=".txt"
+              disabled={busy}
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (!file) return;
+                setBatch([]);
+                setError('');
+                try {
+                  const imported = parsePareriTxt(await file.text());
+                  if (!imported.length) throw Error('File vuoto');
+                  setBatch(imported);
+                } catch (err) {
+                  setError(message(err));
+                }
+              }}
+            />
+          </label>
+          <button className={button} onClick={() => setManual(!manual)}>
+            Inserimento manuale
+          </button>
+          <button
+            className={button}
+            disabled={busy || cleanDrafts.length === 0}
+            onClick={() => setConfirmBulk(true)}
+          >
+            Pubblica bozze pulite ({cleanDrafts.length})
+          </button>
+          <button className={button} disabled={busy} onClick={() => run(async () => 'Elenco aggiornato')}>
+            Ricarica
           </button>
         </div>
-      </div>
-
-      {/* Anteprima Ingestione */}
-      {ingestionResults && (
-        <div className="bg-white dark:bg-slate-800 border-2 border-primary/30 rounded-2xl p-6 shadow-xl animate-scale-in">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-bold flex items-center gap-2">
-              <FileText className="text-primary" /> Anteprima Ingestione
-            </h3>
-            <button onClick={() => setIngestionResults(null)} className="p-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full">
-              <X size={20} />
-            </button>
-          </div>
-          
-          <div className="grid grid-cols-3 gap-4 mb-6">
-            <div className="p-3 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800 rounded-xl">
-              <div className="text-2xl font-bold text-emerald-600">{ingestionStats.nuovi}</div>
-              <div className="text-[10px] uppercase font-bold text-emerald-700/60 tracking-wider">Nuovi Pareri</div>
-            </div>
-            <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800 rounded-xl">
-              <div className="text-2xl font-bold text-amber-600">{ingestionStats.modificati}</div>
-              <div className="text-[10px] uppercase font-bold text-amber-700/60 tracking-wider">Aggiornamenti</div>
-            </div>
-            <div className="p-3 bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700 rounded-xl opacity-60">
-              <div className="text-2xl font-bold text-slate-500">{ingestionStats.identici}</div>
-              <div className="text-[10px] uppercase font-bold text-slate-500/60 tracking-wider">Invariati</div>
-            </div>
-          </div>
-
-          <div className="max-h-60 overflow-y-auto space-y-2 mb-6 pr-2 custom-scrollbar">
-            {ingestionResults.filter(p => {
-               const current = records.find(r => r.aranId === p.aranId && r.isCurrent);
-               return !current || current.hashContenuto !== p.hashContenuto;
-            }).map(p => (
-              <div key={p.aranId} className="flex items-center justify-between p-2 bg-slate-50 dark:bg-slate-900/60 rounded-lg text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold">#{p.aranId}</span>
-                  <span className="text-slate-400 truncate max-w-[200px]">{p.quesito}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {p.articoliCollegati?.length ? (
-                    <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-bold">
-                      {p.articoliCollegati.length} link auto
-                    </span>
-                  ) : null}
-                  <ChevronRight size={14} className="text-slate-300" />
-                  <span className={records.some(r => r.aranId === p.aranId) ? 'text-amber-600' : 'text-emerald-600'}>
-                    {records.some(r => r.aranId === p.aranId) ? 'Revisione' : 'Nuovo'}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex justify-end gap-3">
-            <button 
-              onClick={() => setIngestionResults(null)}
-              className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-all"
+        <p className="text-xs">Controllo giornaliero previsto alle 06:00 italiane · Ultime esecuzioni</p>
+        {jobs.length === 0 && <p>Nessun controllo registrato.</p>}
+        {jobs.map((j) => (
+          <p className="text-xs break-all" key={j.updated_at}>
+            {new Date(j.updated_at).toLocaleString('it-IT')} · {modeLabels[j.mode]} · {statusLabels[j.state]}{' '}
+            · pagina {j.page} · {j.stats.new || 0} nuovi · {j.stats.changed || 0} modificati ·{' '}
+            {j.stats.unchanged || 0} invariati · {j.stats.failed || 0} errori {j.message}
+          </p>
+        ))}
+      </header>
+      {(busy || error || info) && (
+        <p
+          role="status"
+          className={
+            'sticky top-0 z-10 rounded-[6px] border p-3 text-sm font-medium ' +
+            (error ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]' : 'bg-[#FDF2F4] border-[#C8102E]/25 text-slate-900')
+          }
+        >
+          {error || (busy ? 'Elaborazione in corso…' : info)}
+        </p>
+      )}
+      {confirmBulk && cleanDrafts.length > 0 && (
+        <section className={card} aria-label="Conferma pubblicazione massiva">
+          <p className="font-semibold">
+            Pubblicare {cleanDrafts.length}{' '}
+            {cleanDrafts.length === 1 ? 'bozza pulita' : 'bozze pulite'} con i collegamenti suggeriti
+            automaticamente?
+          </p>
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Vengono incluse solo le nuove bozze (v1) senza avvisi QA e senza conflitti sui codici storici.
+            {excludedPendingCount > 0 &&
+              ` ${excludedPendingCount} ${excludedPendingCount === 1 ? 'parere rimane' : 'pareri rimangono'} in coda per verifica manuale (revisioni, avvisi QA o codici in conflitto).`}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              className={primary}
+              disabled={busy}
+              onClick={() => {
+                setConfirmBulk(false);
+                void run(publishCleanDrafts);
+              }}
             >
+              Conferma pubblicazione ({cleanDrafts.length})
+            </button>
+            <button className={button} disabled={busy} onClick={() => setConfirmBulk(false)}>
               Annulla
             </button>
-            <button 
-              onClick={confirmIngestion}
-              disabled={uploading || (ingestionStats.nuovi + ingestionStats.modificati === 0)}
-              className="px-6 py-2 bg-primary text-white text-sm font-bold rounded-xl shadow-lg shadow-primary/30 hover:scale-105 transition-all disabled:opacity-50"
-            >
-              {uploading ? 'Salvataggio in corso...' : 'Conferma e Inserisci Draft'}
-            </button>
           </div>
-        </div>
+        </section>
       )}
-
-      {/* Messaggi */}
-      {error && (
-        <div className="bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 p-3 rounded-lg flex items-center gap-2 text-sm">
-          <AlertCircle size={16} /> {error}
-        </div>
-      )}
-      {success && (
-        <div className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 p-3 rounded-lg flex items-center gap-2 text-sm">
-          <CheckCircle size={16} /> {success}
-        </div>
-      )}
-
-      {/* Statistiche rapide */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {(['draft', 'review', 'published', 'discarded'] as ParereAranStato[]).map(s => (
-          <div key={s} className={`rounded-xl p-3 text-center ${STATO_COLORS[s]}`}>
-            <div className="text-2xl font-extrabold">{countByStato[s] || 0}</div>
-            <div className="text-xs uppercase font-bold tracking-wider">{s}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Filtri */}
-      <div className="flex flex-wrap gap-2 items-center">
-        {['all', 'draft', 'review', 'published', 'discarded'].map(s => (
-          <button
-            key={s}
-            onClick={() => setFilterStato(s)}
-            className={`text-xs px-3 py-1 rounded-full border font-medium ${
-              filterStato === s
-                ? 'bg-primary text-white border-primary'
-                : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-400 hover:border-primary hover:text-primary'
-            }`}
-          >
-            {s === 'all' ? 'Tutti' : s}
-          </button>
-        ))}
-        <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 ml-2 cursor-pointer">
+      {manual && (
+        <form
+          className={card}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            const get = (k: string) => String(f.get(k) || '').trim();
+            setBatch([
+              {
+                id: get('id'),
+                dataPubblicazione: get('data'),
+                quesito: get('quesito'),
+                risposta: get('risposta'),
+                argomenti: split(get('argomenti')),
+                codiciSecondari: [],
+                urlFonte: safeSource(get('fonte')),
+                flags: [],
+              },
+            ]);
+            setManual(false);
+          }}
+        >
           <input
-            type="checkbox"
-            checked={filterReview}
-            onChange={e => setFilterReview(e.target.checked)}
-            className="rounded"
+            className={field}
+            name="id"
+            placeholder="ID ARAN"
+            required
+            pattern="[0-9]+|(?:CFL|RAL) *[0-9]+"
           />
-          Solo con flag QA
-        </label>
-      </div>
-
-      {/* Lista record */}
-      {loading ? (
-        <div className="flex justify-center py-12">
-          <LoadingSpinner text="Caricamento pareri..." />
-        </div>
-      ) : records.length === 0 ? (
-        <div className="text-center py-12 text-slate-400 dark:text-slate-600">
-          Nessun parere trovato con i filtri selezionati.
-          <p className="text-xs mt-2">Esegui <code>npm run normativa:bootstrap</code> per il primo avvio.</p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <div className="text-xs text-slate-500">{records.length} record trovati</div>
-          {records.map(record => (
-            <ParereAdminCard
-              key={record.recordId}
-              record={record}
-              onAction={handleAction}
-              onSave={handleSave}
-            />
-          ))}
-        </div>
+          <input className={field} name="data" placeholder="15 Dicembre 2026" required />
+          <input
+            className={field}
+            name="fonte"
+            placeholder="URL della pagina ARAN"
+            type="url"
+            pattern="https://www\.aranagenzia\.it/.*"
+            required
+          />
+          <input className={field} name="argomenti" placeholder="Argomenti separati da virgola" />
+          <textarea className={field} name="quesito" placeholder="Quesito" required />
+          <textarea className={field} name="risposta" placeholder="Risposta" required />
+          <button className={button}>Anteprima</button>
+        </form>
       )}
+      {batch.length > 0 && (
+        <section className={card}>
+          <h2 className="font-bold">Anteprima · {batch.length} pareri</h2>
+          <div className="max-h-60 overflow-auto">
+            {planned.map(({ p, status }) => (
+              <details key={p.id}>
+                <summary>
+                  {p.id} · {status} {p.flags.join(', ')} · {p.quesito.slice(0, 100)}
+                </summary>
+                <p>{p.quesito}</p>
+                <p>{p.risposta}</p>
+              </details>
+            ))}
+          </div>
+          <button disabled={busy} className={primary} onClick={() => run(importBatch)}>
+            Importa in revisione
+          </button>
+          <button disabled={busy} className={button} onClick={() => setBatch([])}>
+            Annulla
+          </button>
+        </section>
+      )}
+      <div className="grid gap-4 lg:grid-cols-[minmax(18rem,1fr)_2fr]">
+        <section className={card}>
+          <input
+            type="search"
+            className={field}
+            placeholder="Cerca per codice o quesito"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <select className={field} value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="pending">Da esaminare ({pending.length})</option>
+            <option value="published">Versioni pubblicate</option>
+            <option value="discarded">Scartati</option>
+            <option value="all">Tutto lo storico</option>
+          </select>
+          <div className="max-h-[65vh] overflow-auto">
+            {visible.map((r) => (
+              <button
+                key={r.record_id}
+                className={
+                  'block w-full text-left text-sm border-b border-slate-200 p-3 transition-colors ' +
+                  (r.record_id === selected ? 'bg-[#FDF2F4] text-[#C8102E]' : 'hover:bg-[#F8F9FA]')
+                }
+                onClick={() => setSelected(r.record_id)}
+              >
+                <strong>
+                  #{r.aran_id} · v{r.version_no}
+                </strong>{' '}
+                · {r.is_current ? 'Corrente' : statusLabels[r.stato]}{' '}
+                {r.qa_flags?.length ? '· Verificare' : ''}
+                <span className="line-clamp-3">{r.quesito}</span>
+              </button>
+            ))}
+            {!visible.length && <p>Nessun parere per questo filtro.</p>}
+          </div>
+        </section>
+        {chosen ? (
+          <Review
+            key={chosen.record_id + chosen.updated_at}
+            row={chosen}
+            archive={archive}
+            run={run}
+            busy={busy}
+          />
+        ) : (
+          <p className={card}>Seleziona un parere per verificare testo, fonte e collegamenti.</p>
+        )}
+      </div>
     </div>
   );
-};
+}
+
+function Review({
+  row,
+  archive,
+  run,
+  busy,
+}: {
+  row: Version;
+  archive: NormativaParereAran[];
+  run: Run;
+  busy: boolean;
+}) {
+  const [quesito, setQ] = useState(row.quesito);
+  const [risposta, setR] = useState(row.risposta);
+  const [codes, setCodes] = useState((row.codici_secondari || []).join(', '));
+  const [note, setNote] = useState(row.note_admin || '');
+  const editable = ['draft', 'review'].includes(row.stato);
+  const body = quesito + ' ' + risposta;
+  const proposal = suggestCorrelations(body, row.argomenti || []);
+  const [ids, setIds] = useState<string[]>(() =>
+    row.reviewed_links || !editable
+      ? [...(row.articoli_collegati || []), ...(row.schede_collegate || [])]
+      : [...proposal.cited.keys(), ...proposal.guide],
+  );
+  const [kind, setKind] = useState(row.reviewed_links || {});
+  const old = archive.find((p) => p.id === row.aran_id);
+  const conflicts = aliasConflicts(row.aran_id, split(codes), archive);
+  const decision = (decision: string) =>
+    run(async () => {
+      const item = {
+        quesito,
+        risposta,
+        codiciSecondari: split(codes),
+        note,
+        articoliCollegati: ids.filter((id) => articles.has(id)),
+        schedeCollegate: ids.filter((id) => guides.has(id)),
+        links: Object.fromEntries(
+          ids.map((id) => [id, proposal.cited.has(id) ? 'Citazione' : kind[id] || 'Tema']),
+        ),
+      };
+      const { error } = await supabase.rpc('aran_decide', {
+        rid: row.record_id,
+        expected: row.updated_at,
+        decision,
+        item,
+      });
+      if (error) throw error;
+      window.dispatchEvent(new Event('aran-published'));
+      return decision === 'save'
+        ? 'Revisione salvata'
+        : decision === 'discard'
+          ? 'Proposta scartata'
+          : 'Versione pubblicata';
+    });
+  const targets = [...new Set(editable ? [...ids, ...proposal.cited.keys(), ...proposal.guide] : ids)];
+  return (
+    <section className={card}>
+      <h2 className="font-bold text-lg">
+        #{row.aran_id} · {row.data_pubblicazione} · v{row.version_no}
+      </h2>
+      <p>{row.argomenti?.join(' · ')}</p>
+      {safeSource(row.url_fonte) && (
+        <a
+          className="text-blue-600 underline"
+          href={safeSource(row.url_fonte)}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Apri fonte ARAN ↗
+        </a>
+      )}
+      {row.qa_flags?.map((f) => (
+        <p className="text-amber-700" key={f}>
+          {f}
+        </p>
+      ))}
+      {old && !row.is_current && (
+        <details open>
+          <summary>Confronto con il testo pubblicato</summary>
+          <p className="font-semibold">{old.quesito}</p>
+          <p className="max-h-56 overflow-auto whitespace-pre-wrap">{old.risposta}</p>
+        </details>
+      )}
+      {row.source_data && (
+        <details>
+          <summary>Originale acquisito</summary>
+          <p>{row.source_data.quesito}</p>
+          <p className="whitespace-pre-wrap">{row.source_data.risposta}</p>
+        </details>
+      )}
+      <fieldset disabled={!editable || busy} className="space-y-3">
+        <label className="block">
+          Quesito
+          <textarea className={field} rows={3} value={quesito} onChange={(e) => setQ(e.target.value)} />
+        </label>
+        <label className="block">
+          Risposta
+          <textarea className={field} rows={10} value={risposta} onChange={(e) => setR(e.target.value)} />
+        </label>
+        <label className="block">
+          Codici precedenti, separati da virgola
+          <input className={field} value={codes} onChange={(e) => setCodes(e.target.value)} />
+        </label>
+        {!!conflicts.length && (
+          <p role="alert">
+            Codice già associato a {conflicts.join(', ')}. Verifica e rimuovi il codice ambiguo prima di
+            pubblicare.
+          </p>
+        )}
+        <h3 className="font-bold">Collegamenti · Pubblicando confermi quelli selezionati</h3>
+        {targets.map((id) => {
+          const pos = proposal.cited.get(id);
+          return (
+            <div key={id} className="text-sm space-y-1">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={ids.includes(id)}
+                  onChange={(e) => setIds(e.target.checked ? [...ids, id] : ids.filter((x) => x !== id))}
+                />{' '}
+                {guides.has(id) ? 'Guida · ' + guides.get(id) : descriviVoce(id)}
+              </label>
+              {pos !== undefined ? (
+                <p className="border-l-2 pl-2 text-xs">Citazione · {body.slice(pos, pos + 115)}…</p>
+              ) : articles.has(id) ? (
+                <select
+                  className={field}
+                  value={kind[id] || 'Tema'}
+                  onChange={(e) => setKind({ ...kind, [id]: e.target.value })}
+                >
+                  <option>Tema</option>
+                  <option>Disciplina successiva</option>
+                  <option>Applicabilità verificata</option>
+                </select>
+              ) : (
+                <p className="text-xs">Associazione tematica</p>
+              )}
+            </div>
+          );
+        })}
+        <select
+          className={field}
+          aria-label="Aggiungi collegamento"
+          value=""
+          onChange={(e) => {
+            if (e.target.value) setIds([...ids, e.target.value]);
+          }}
+        >
+          <option value="">Aggiungi un articolo o una scheda…</option>
+          {[...guides.keys(), ...articles.keys()]
+            .filter((id) => !ids.includes(id))
+            .map((id) => (
+              <option key={id} value={id}>
+                {guides.get(id) || descriviVoce(id)}
+              </option>
+            ))}
+        </select>
+        <label className="block">
+          Note riservate
+          <textarea className={field} value={note} onChange={(e) => setNote(e.target.value)} />
+        </label>
+      </fieldset>
+      {editable && (
+        <div className="flex flex-wrap gap-2">
+          <button
+            className={primary}
+            disabled={
+              busy ||
+              !!conflicts.length ||
+              !quesito.trim() ||
+              !risposta.trim() ||
+              quesito.trim() === risposta.trim()
+            }
+            onClick={() => decision('publish')}
+          >
+            Pubblica
+          </button>
+          <button className={button} disabled={busy} onClick={() => decision('save')}>
+            Salva in revisione
+          </button>
+          <button className={button} disabled={busy} onClick={() => decision('discard')}>
+            Scarta
+          </button>
+        </div>
+      )}
+      {!row.is_current && row.stato === 'published' && (
+        <button className={button} disabled={busy} onClick={() => decision('restore')}>
+          Ripristina questa versione
+        </button>
+      )}
+    </section>
+  );
+}

@@ -180,14 +180,14 @@ export const RagDocumentManager: React.FC = () => {
     };
 
     return (
-        <div className="bg-white rounded-lg shadow-md p-6 border border-gray-200 mt-8">
-            <div className="flex justify-between items-center mb-6">
+        <div className="bg-white rounded-[8px] p-6 border border-slate-200 mt-8">
+            <div className="flex flex-wrap justify-between items-center gap-3 mb-5">
                 <div>
-                    <h3 className="text-xl font-bold text-gray-800 flex items-center">
-                        <FileText className="w-6 h-6 mr-2 text-blue-600" />
+                    <h3 className="text-base font-bold text-slate-900 flex items-center">
+                        <FileText className="w-4 h-4 mr-2 text-[#C8102E]" />
                         Knowledge Base (RAG)
                     </h3>
-                    <p className="text-sm text-gray-500 mt-1">
+                    <p className="text-xs text-slate-600 mt-1">
                         Carica PDF o TXT di manuali, circolari o CCNL. Il ChatBot imparerà automaticamente da questi documenti.
                     </p>
                 </div>
@@ -202,40 +202,41 @@ export const RagDocumentManager: React.FC = () => {
                     />
                     <Button
                         variant="primary"
+                        size="sm"
                         onClick={() => fileInputRef.current?.click()}
                         disabled={uploadProgress !== null}
                     >
-                        <Upload className="w-4 h-4 mr-2" />
+                        <Upload className="w-3.5 h-3.5 mr-1.5" />
                         {uploadProgress ? 'Caricamento in corso...' : 'Aggiungi Documento'}
                     </Button>
                 </div>
             </div>
 
             {error && (
-                <div className="mb-4 bg-red-50 text-red-700 p-3 rounded-md flex items-center text-sm">
-                    <AlertCircle className="w-5 h-5 mr-2 flex-shrink-0" />
+                <div role="alert" className="mb-4 bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] p-3 rounded-[6px] flex items-center text-sm">
+                    <AlertCircle className="w-4 h-4 mr-2 flex-shrink-0" aria-hidden="true" />
                     {error}
                 </div>
             )}
 
             {successMessage && (
-                <div className="mb-4 bg-green-50 text-green-700 p-3 rounded-md flex items-center text-sm">
-                    <CheckCircle className="w-5 h-5 mr-2 flex-shrink-0" />
+                <div className="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-900 p-3 rounded-[6px] flex items-center text-sm">
+                    <CheckCircle className="w-4 h-4 mr-2 flex-shrink-0 text-emerald-700" aria-hidden="true" />
                     {successMessage}
                 </div>
             )}
 
             {uploadProgress && (
-                <div className="mb-6 bg-blue-50 border border-blue-100 rounded-lg p-4">
+                <div className="mb-5 bg-[#F8F9FA] border border-slate-200 rounded-[8px] p-4">
                     <div className="flex justify-between items-center mb-2">
-                        <span className="text-sm font-medium text-blue-800">{uploadProgress.status}</span>
-                        <span className="text-sm font-medium text-blue-800">
+                        <span className="text-xs font-medium text-slate-800">{uploadProgress.status}</span>
+                        <span className="text-xs font-medium text-slate-800 fp-tabular">
                             {uploadProgress.total > 100 ? `${Math.round((uploadProgress.current / uploadProgress.total) * 100)}%` : ''}
                         </span>
                     </div>
-                    <div className="w-full bg-blue-200 rounded-full h-2.5">
+                    <div className="w-full bg-slate-200 rounded-[4px] h-2">
                         <div
-                            className="bg-blue-600 h-2.5 rounded-full transition-all duration-300"
+                            className="bg-[#C8102E] h-2 rounded-[4px] transition-all duration-300"
                             style={{ width: `${uploadProgress.total > 0 ? (uploadProgress.current / uploadProgress.total) * 100 : 0}%` }}
                         ></div>
                     </div>
@@ -244,42 +245,42 @@ export const RagDocumentManager: React.FC = () => {
 
             {isLoading ? (
                 <div className="flex justify-center py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                    <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-[#C8102E]"></div>
                 </div>
             ) : (
                 <div className="mt-4">
                     {documents.length === 0 ? (
-                        <div className="text-center py-8 bg-gray-50 rounded-lg border border-dashed border-gray-300">
-                            <FileText className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-                            <p className="text-gray-500 font-medium">Nessun documento nella Knowledge Base</p>
-                            <p className="text-gray-400 text-sm mt-1">Carica un manuale PDF per iniziare ad addestrare il chatbot.</p>
+                        <div className="text-center py-8 bg-[#F8F9FA] rounded-[8px] border border-dashed border-slate-300">
+                            <FileText className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+                            <p className="text-sm text-slate-600 font-medium">Nessun documento nella Knowledge Base</p>
+                            <p className="text-slate-500 text-xs mt-1">Carica un manuale PDF per iniziare ad addestrare il chatbot.</p>
                         </div>
                     ) : (
-                        <div className="overflow-x-auto">
-                            <table className="min-w-full divide-y divide-gray-200">
-                                <thead className="bg-gray-50">
+                        <div className="overflow-x-auto border border-slate-200 rounded-[8px]">
+                            <table className="min-w-full divide-y divide-slate-200 text-sm">
+                                <thead className="bg-[#F8F9FA]">
                                     <tr>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nome File</th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data di Caricamento</th>
-                                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Azioni</th>
+                                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Nome File</th>
+                                        <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Data di Caricamento</th>
+                                        <th className="px-4 py-2.5 text-right text-xs font-semibold text-slate-600 uppercase tracking-wider">Azioni</th>
                                     </tr>
                                 </thead>
-                                <tbody className="bg-white divide-y divide-gray-200">
+                                <tbody className="bg-white divide-y divide-slate-200">
                                     {documents.map((doc) => (
-                                        <tr key={doc.id}>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 flex items-center">
-                                                <FileText className="w-4 h-4 mr-2 text-gray-400" />
+                                        <tr key={doc.id} className="hover:bg-[#F8F9FA]">
+                                            <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-slate-900 flex items-center">
+                                                <FileText className="w-4 h-4 mr-2 text-slate-400" />
                                                 {doc.filename}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                                {new Date(doc.created_at).toLocaleString()}
+                                            <td className="px-4 py-3 whitespace-nowrap text-sm text-slate-500 fp-tabular">
+                                                {new Date(doc.created_at).toLocaleString('it-IT')}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                            <td className="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
                                                 <button
                                                     onClick={() => handleDelete(doc.id, doc.filename)}
-                                                    className="text-red-500 hover:text-red-700 transition duration-150 ease-in-out p-1 rounded-full hover:bg-red-50 text-sm flex items-center gap-1 justify-end ml-auto"
+                                                    className="text-[#991B1B] hover:bg-[#FEF2F2] transition-colors px-2.5 py-1 rounded-[6px] text-xs font-semibold inline-flex items-center gap-1"
                                                 >
-                                                    <Trash2 className="w-4 h-4" /> Elimina
+                                                    <Trash2 className="w-3.5 h-3.5" /> Elimina
                                                 </button>
                                             </td>
                                         </tr>

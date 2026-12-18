@@ -33,6 +33,7 @@ export interface RinvioInterno {
 }
 
 export interface NormativaArticle {
+  htmlValidato?: string;
   id: string;
   label: string;
   titolo: string;
@@ -49,10 +50,36 @@ export interface NormativaArticle {
   rinviiEstratti?: string[];
 }
 
+export type NormativaBloccoChiave =
+  | 'cosE'
+  | 'quantoDura'
+  | 'perQuantoTempo'
+  | 'quando'
+  | 'aChi'
+  | 'tempoDeterminato'
+  | 'tempoParziale'
+  | 'inCheMisura'
+  | 'trattamentoEconomico'
+  | 'pagamento'
+  | 'finanziamento'
+  | 'incompatibilita'
+  | 'chiDispone'
+  | 'puoEssereNegato'
+  | 'requisiti'
+  | 'note'
+  | 'pareriAran';
+
 export interface NormativaBlocco {
   tipo: 'testo' | 'lista' | 'intestazione';
-  chiaveStandard?: 'cosE' | 'quantoDura' | 'quando' | 'aChi' | 'chiDispone' | 'puoEssereNegato' | 'requisiti' | 'note' | 'pareriAran';
+  chiaveStandard?: NormativaBloccoChiave | null;
   contenuto: string | string[];
+}
+
+export interface NormativaParereInterno {
+  codice: string;
+  quesito: string;
+  risposta: string;
+  nota?: string;
 }
 
 export interface NormativaSchedaGuida {
@@ -65,9 +92,29 @@ export interface NormativaSchedaGuida {
   pareriCorrelati: string[];
   articoliCollegati: string[];
   testoIntegrale?: string;
+  tags?: string[];
+  puoEssereNegatoSintesi?: 'no' | 'si' | 'condizionato';
+  schedeCorrelate?: string[];
+  pareriInterni?: NormativaParereInterno[];
+}
+
+export interface NormativaGuidaMeta {
+  titolo: string;
+  sottotitolo: string;
+  edizione: string;
+  dataChiusuraRedazione: string;
+  aggiornamentoCcnl: string;
+  autore: string;
+  ruoloAutore: string;
+  progettoEditoriale: string;
+  fontiDocumentali: string;
+  notaFinalita: string;
+  avvertenzaAranTitolo: string;
+  avvertenzaAranParagrafi: string[];
 }
 
 export interface NormativaParereAran {
+  links?: Record<string, string>;
   aranId?: string;
   id: string;
   codiciSecondari?: string[];

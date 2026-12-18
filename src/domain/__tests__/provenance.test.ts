@@ -18,13 +18,13 @@ const entry = (patch: Partial<FundLedgerEntry> = {}): FundLedgerEntry => ({ id: 
   status: 'VALID', art23Treatment: 'EXCLUDED', normativeRef: 'Art. 58 c. 1 CCNL 23.02.2026', ...patch });
 const result = (entries = [entry()]): CalculationResult => ({ canonicalFund: deriveCanonicalFundResult(entries),
   metadata: { annoRiferimento: 2026, timestamp: '2026-10-07' },
-  compliance: { checks: [], art23c2: { limite: 100000, valoreSoggetto: 0, delta: -100000, isCompliant: true },
+  compliance: { checks: [], art23c2: { comparisonReady: true, status: 'VALID', limite: 100000, valoreSoggetto: 0, delta: -100000, isCompliant: true },
     art23Compliance: { margine: 100000 } },
 } as unknown as CalculationResult);
 
 describe('provenance read model and original RSU coverage', () => {
   it('maps all original 15 numbered audit items with actual sources and support states', () => {
-    const audit = readFileSync('ASTRA_RSU_AUDIT_REPORT.md', 'utf8').split('## Quindici risposte RSU basate soltanto sul browser')[1].split('## Copertura')[0];
+    const audit = readFileSync('src/test/fixtures/rsu-audit.md', 'utf8').split('## Quindici risposte RSU basate soltanto sul browser')[1].split('## Copertura')[0];
     const originals = [...audit.matchAll(/^(\d+)\. (.+)$/gm)];
     const model = projectProvenance(result());
     expect(originals.map(m => +m[1])).toEqual(model.questions.map(q => q.number));

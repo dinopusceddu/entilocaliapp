@@ -72,14 +72,14 @@ export const ExcelTools: React.FC<ExcelToolsProps> = ({ onImportCsv, onImportExc
   };
 
   return (
-    <div className="flex flex-col sm:flex-row items-center gap-4 p-4 bg-blue-50 rounded-xl border border-blue-100 mb-6">
+    <div className="flex flex-col sm:flex-row items-center gap-4 p-4 bg-[#F8F9FA] rounded-[8px] border border-slate-200 mb-6">
       <div className="flex items-center gap-3 flex-1">
-        <div className="p-2 bg-blue-100 rounded-lg text-blue-600">
-          <FileSpreadsheet size={24} />
+        <div className="p-2 bg-white border border-slate-200 rounded-[6px] text-[#C8102E]">
+          <FileSpreadsheet size={20} />
         </div>
         <div>
-          <h4 className="text-sm font-bold text-blue-900">Strumenti import/export</h4>
-          <p className="text-xs text-blue-700">Genera la lettera di richiesta dati, importa i dati iniziali da CSV o gestisci il backup completo in Excel.</p>
+          <h4 className="text-sm font-semibold text-slate-900">Strumenti import/export</h4>
+          <p className="text-xs text-slate-600">Genera la lettera di richiesta dati, importa i dati iniziali da CSV o gestisci il backup completo in Excel.</p>
         </div>
       </div>
       
@@ -88,9 +88,8 @@ export const ExcelTools: React.FC<ExcelToolsProps> = ({ onImportCsv, onImportExc
           variant="secondary" 
           size="sm" 
           onClick={() => setIsLetterModalOpen(true)}
-          className="bg-white hover:bg-gray-50 text-blue-700 border-blue-200"
         >
-          <FileText size={16} className="mr-2" />
+          <FileText size={15} className="mr-1.5" />
           Genera lettera richiesta dati
         </Button>
 
@@ -98,9 +97,8 @@ export const ExcelTools: React.FC<ExcelToolsProps> = ({ onImportCsv, onImportExc
           variant="secondary" 
           size="sm" 
           onClick={handleExport}
-          className="bg-white hover:bg-gray-50 text-blue-700 border-blue-200"
         >
-          <Download size={16} className="mr-2" />
+          <Download size={15} className="mr-1.5" />
           Scarica backup Excel completo
         </Button>
         
@@ -108,19 +106,17 @@ export const ExcelTools: React.FC<ExcelToolsProps> = ({ onImportCsv, onImportExc
           variant="secondary" 
           size="sm" 
           onClick={downloadCsvTemplate}
-          className="bg-white hover:bg-gray-50 text-blue-700 border-blue-200"
         >
-          <FileDown size={16} className="mr-2" />
+          <FileDown size={15} className="mr-1.5" />
           Scarica template CSV dati ente
         </Button>
 
         <Button 
-          variant="primary" 
+          variant="secondary" 
           size="sm" 
           onClick={() => setIsCsvModalOpen(true)}
-          className="bg-blue-600 hover:bg-blue-700"
         >
-          <Upload size={16} className="mr-2" />
+          <Upload size={15} className="mr-1.5" />
           Importa CSV dati ente
         </Button>
 
@@ -129,9 +125,8 @@ export const ExcelTools: React.FC<ExcelToolsProps> = ({ onImportCsv, onImportExc
           size="sm" 
           onClick={handleImportClick}
           isLoading={isImporting}
-          className="bg-blue-600 hover:bg-blue-700"
         >
-          <Upload size={16} className="mr-2" />
+          <Upload size={15} className="mr-1.5" />
           Carica backup Excel completo
         </Button>
         

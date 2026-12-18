@@ -1,7 +1,7 @@
 import { MonetaryInput } from '../../../components/shared/MonetaryInput';
 import React from 'react';
 import { Wizard2026ConglobamentoArt60StepState, AreaConglobamentoArt60, PartTimeNativoRow } from '../types';
-import { CONGLOBAMENTO_ART60_2026 } from '../../../logic/wizard2026';
+import { art60AreaLabels, CONGLOBAMENTO_ART60_2026 } from '../../../logic/wizard2026/conglobamentoArt60';
 import { Wizard2026StepHeader, Wizard2026CheckList, Wizard2026ResultCard } from '../components';
 import { Plus, Trash2, Info, AlertTriangle } from 'lucide-react';
 
@@ -11,12 +11,12 @@ export interface Step5ConglobamentoArt60Props {
   onChange: (payload: Partial<Wizard2026ConglobamentoArt60StepState>) => void;
 }
 
-const AREAS_CONFIG: { key: AreaConglobamentoArt60; label: string; desc: string; monthly: number }[] = [
-  { key: 'FUNZIONARIO_EQ', label: 'Area Funzionari ed Elevate Qualificazioni', desc: 'Quota mensile: € 10,62 (annua: € 127,44)', monthly: 10.62 },
-  { key: 'ISTRUTTORE', label: 'Area Istruttori', desc: 'Quota mensile: € 9,40 (annua: € 112,80)', monthly: 9.4 },
-  { key: 'OPERATORE_ESPERTO', label: 'Area Operatori Esperti', desc: 'Quota mensile: € 8,06 (annua: € 96,72)', monthly: 8.06 },
-  { key: 'OPERATORE', label: 'Area Operatori', desc: 'Quota mensile: € 6,63 (annua: € 79,56)', monthly: 6.63 },
-];
+const rate = (value: number) => value.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const AREAS_CONFIG = (Object.keys(art60AreaLabels) as AreaConglobamentoArt60[]).map(key => {
+  const annual = CONGLOBAMENTO_ART60_2026[key];
+  const monthly = annual / 12;
+  return { key, label: 'Area ' + art60AreaLabels[key], monthly, desc: 'Quota mensile: € ' + rate(monthly) + ' (annua: € ' + rate(annual) + ')' };
+});
 
 export const Step5ConglobamentoArt60: React.FC<Step5ConglobamentoArt60Props> = ({ state, annoRiferimento, onChange }) => {
   const a11yId = React.useId();

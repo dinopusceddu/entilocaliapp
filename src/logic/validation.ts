@@ -21,6 +21,9 @@ export const validateFundData = (fundData: FundData): Record<string, string> => 
                 path: ["annualData", "denominazioneEnte"],
             });
         }
+        // The 2027 engine qualifies each source independently, including incomplete annual drafts.
+        // Keep schema validation, but let the comparison report the missing historical/current inputs.
+        if (data.annualData.annoRiferimento === 2027) return;
         if (
             data.annualData.tipologiaEnte === undefined &&
             !data.annualData.entityClassification?.entityType
@@ -38,10 +41,13 @@ export const validateFundData = (fundData: FundData): Record<string, string> => 
                 path: ["annualData", "hasDirigenza"],
             });
         }
-        if (data.historicalData.fondoSalarioAccessorioPersonaleNonDirEQ2016 === undefined) {
+        if (
+            data.historicalData.fondoSalarioAccessorioPersonaleNonDirEQ2016 === undefined &&
+            data.historicalData.manualPersonalFundLimit2016 === undefined
+        ) {
              ctx.addIssue({
                 code: z.ZodIssueCode.custom,
-                message: "Questo campo è obbligatorio per definire il limite storico.",
+                message: "Inserire il limite certificato 2016 o il Fondo dipendenti 2016 per definire il limite storico.",
                 path: ["historicalData", "fondoSalarioAccessorioPersonaleNonDirEQ2016"],
             });
         }
@@ -61,7 +67,7 @@ export const validateFundData = (fundData: FundData): Record<string, string> => 
             if (data.historicalData.fondoPersonaleNonDirEQ2018_Art23 === undefined) {
                  ctx.addIssue({
                     code: z.ZodIssueCode.custom,
-                    message: "Campo obbligatorio per il calcolo dell'adeguamento Art. 33.",
+                    message: "Per il calcolo dell'adeguamento Art. 33 inserire il Fondo dipendenti 2018 soggetto al limite.",
                     path: ["historicalData", "fondoPersonaleNonDirEQ2018_Art23"],
                 });
             }

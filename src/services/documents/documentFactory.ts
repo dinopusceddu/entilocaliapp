@@ -6,6 +6,8 @@ import { generateDeterminaPDF } from './pdfDeterminaService.ts';
 import { formatCurrency } from '../../utils/formatters.ts';
 import FinancialMath from '../../utils/financialMath.ts';
 import { saveAs } from 'file-saver';
+import { document2027Text } from './fundDocuments2027';
+import type { FundDossier2027 } from '../../presenters/fundDocuments2027';
 import { DOCUMENT_KINDS, assertDocumentFinalReady, resolveDocumentKindReadiness } from '../../domain/documentKindReadiness';
 import type { DocumentKind, DocumentKindReadiness, DocumentOutputOptions } from '../../domain/documentKindReadiness';
 import { resolveChecklist } from '../../logic/cabina/resolveChecklist';
@@ -15,6 +17,7 @@ import type { ComplianceCheck } from '../../domain';
  * Genera il contenuto testuale del Prospetto per la Contrattazione Integrativa.
  */
 export const buildProspettoContrattazione = (vm: DocumentViewModel, options?: DocumentOutputOptions): string => {
+    if (options?.dossier2027) return document2027Text(options.dossier2027.PROSPETTO, options.mode === 'DRAFT_PREVIEW');
     const dip = vm.fondi.dipendente;
     const isDraftOutput = options?.mode === 'DRAFT_PREVIEW' || vm.isDraft || !vm.determina || vm.determina.exportReadiness !== 'DOCUMENT_FINAL_READY';
     const grossStabile = FinancialMath.addExact(
@@ -76,7 +79,7 @@ export class DocumentFactory {
     private hasCanonicalFund: boolean;
     private readiness: Record<DocumentKind, DocumentKindReadiness>;
 
-    constructor(result: CalculationResult, ente: string, user: User, docMeta?: DocumentMetadata, complianceChecks: readonly ComplianceCheck[] = []) {
+    constructor(result: CalculationResult, ente: string, user: User, docMeta?: DocumentMetadata, complianceChecks: readonly ComplianceCheck[] = [], private readonly dossier2027?: FundDossier2027) {
         this.hasCanonicalFund = !!result.canonicalFund;
         const issues = resolveChecklist({ canonicalFund: result.canonicalFund, complianceChecks });
         if (result.compliance?.art23c2?.status === 'STALE') issues.push({ severity: 'MISSING_PREREQUISITE',
@@ -102,7 +105,11 @@ export class DocumentFactory {
      * Blocca se canonicalFund è assente o se il fondo non è determinato.
      */
     public getReadiness(kind: DocumentKind): DocumentKindReadiness {
-        return this.readiness[kind];
+        const legacy = this.readiness[kind];
+        const guided = this.dossier2027 && (kind === 'DETERMINA' || kind === 'RELAZIONE' || kind === 'PROSPETTO') ? this.dossier2027[kind] : undefined;
+        if (!guided) return legacy;
+        return { ...legacy, status: guided.draft ? 'DRAFT_ONLY' : 'FINAL_READY',
+            mode: guided.draft ? 'DRAFT_PREVIEW' : 'DEFINITIVE_EXPORT', primaryReason: guided.draft ? guided.status : null };
     }
 
     public isDefinitiveExportReady(kind: DocumentKind = 'DETERMINA'): boolean {
@@ -125,6 +132,7 @@ export class DocumentFactory {
         return {
             mode: requested?.mode ?? readiness.mode,
             draftReason: readiness.primaryReason ?? undefined,
+            dossier2027: this.dossier2027,
         };
     }
 
@@ -193,7 +201,7 @@ export class DocumentFactory {
      */
     public generateDetermina(options?: DocumentOutputOptions): void {
         options = this.outputOptions('DETERMINA', options);
-        const isDraftMode = options?.mode === 'DRAFT_PREVIEW' || this.viewModel.isDraft;
+        const isDraftMode = options?.mode === 'DRAFT_PREVIEW' || (this.dossier2027 ? this.dossier2027.DETERMINA.draft : this.viewModel.isDraft);
         const content = buildDeterminaV2(this.viewModel, options);
         const prefix = !this.hasCanonicalFund ? 'Determina_LEGACY_PREVIEW_' : (isDraftMode ? 'Determina_BOZZA_' : 'Determina_Costituzione_Fondo_');
         this.downloadFile(
@@ -216,7 +224,7 @@ export class DocumentFactory {
      */
     public generateRelazioneTecnica(options?: DocumentOutputOptions): void {
         options = this.outputOptions('RELAZIONE', options);
-        const isDraftMode = options?.mode === 'DRAFT_PREVIEW' || this.viewModel.isDraft;
+        const isDraftMode = options?.mode === 'DRAFT_PREVIEW' || (this.dossier2027 ? this.dossier2027.RELAZIONE.draft : this.viewModel.isDraft);
         const content = generateRelazioneTecnicaTXT(this.viewModel, options);
         const prefix = !this.hasCanonicalFund ? 'Relazione_LEGACY_PREVIEW_' : (isDraftMode ? 'Relazione_BOZZA_' : 'Relazione_Tecnica_Fondo_');
         this.downloadFile(
@@ -231,7 +239,7 @@ export class DocumentFactory {
      */
     public generateProspettoContrattazione(options?: DocumentOutputOptions): void {
         options = this.outputOptions('PROSPETTO', options);
-        const isDraftMode = options?.mode === 'DRAFT_PREVIEW' || this.viewModel.isDraft;
+        const isDraftMode = options?.mode === 'DRAFT_PREVIEW' || (this.dossier2027 ? this.dossier2027.PROSPETTO.draft : this.viewModel.isDraft);
         const content = buildProspettoContrattazione(this.viewModel, options);
         const prefix = !this.hasCanonicalFund ? 'Prospetto_LEGACY_PREVIEW_' : (isDraftMode ? 'Prospetto_BOZZA_' : 'Prospetto_Contrattazione_');
         this.downloadFile(

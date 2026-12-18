@@ -1,8 +1,16 @@
 // pages/DistribuzioneRisorsePage.tsx
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { AlertCircle } from 'lucide-react';
 import { useAppContext } from '../contexts/AppContext.tsx';
 import { Card } from '../components/shared/Card.tsx';
-import { DistribuzioneRisorseData, RisorsaVariabileDetail, FondoElevateQualificazioniData } from '../domain';
+import { StatusAlert } from '../components/shared/StatusAlert';
+import { DistribuzioneRisorseData, RisorsaVariabileDetail, FondoElevateQualificazioniData, NavigationScope } from '../domain';
+import { externalNonFundItems2027 } from '../domain/allocation2027';
+import { resolveAllocation2027 } from '../logic/distribution/allocation2027';
+import { resolveEq2027Analysis } from '../logic/calculation/eq2027';
+import { resolveOvertime2027 } from '../logic/calculation/overtime2027';
+import { focusArt23Source, returnToArt23 } from '../components/art23Navigation';
+import { fund2027LinkBtn, fund2027Panel, fund2027Surface, fund2027TableHead } from '../components/fund2027Appearance';
 import { Button } from '../components/shared/Button.tsx';
 import { Input } from '../components/shared/Input.tsx';
 import { Checkbox } from '../components/shared/Checkbox.tsx';
@@ -10,18 +18,21 @@ import { NormativaPopover } from '../components/shared/NormativaPopover.tsx';
 // FIX: import getDistribuzioneFieldDefinitions and getEqFieldDefinitions functions from the correct helper file
 import { getDistribuzioneFieldDefinitions, getEqFieldDefinitions } from '../logic/fundFieldDefinitions.ts';
 import { useNormativeData } from '../hooks/useNormativeData.ts';
+import { FundCalculationPrompt } from '../components/FundCalculationPrompt';
 import { formatCurrency } from '../utils/formatters.ts';
 import { resolveDistributionFundBudget, resolveDistributionBalances } from '../logic/distribution/resolveDistributionFundBudget';
 import { resolveDistributionDraftProposal, resolveDistributionPersonnel } from '../logic/distribution/resolveDistributionDraftProposal';
+import { Allocation2027Section } from '../components/Allocation2027Section';
+import { Uses2027Section } from '../components/Uses2027Section';
 import { resolveChecklist } from '../logic/cabina/resolveChecklist';
 
 const DisplayField: React.FC<{ label: string; value: string | number; info?: string }> = ({ label, value, info }) => (
   <div className="mb-0">
-    <label className="block text-xs font-medium text-[#1b0e0e] pb-2">{label}</label>
-    <div className="flex w-full min-w-0 flex-1 items-center rounded-lg text-[#1b0e0e] border border-transparent bg-[#fcf8f8] h-10 p-2 text-sm font-semibold">
+    <label className="block text-xs font-medium text-slate-700 pb-1.5">{label}</label>
+    <div className="flex w-full min-w-0 flex-1 items-center rounded-[6px] text-slate-900 border border-slate-200 bg-[#F8F9FA] h-9 px-3 text-[13.5px] font-semibold fp-tabular">
       {value}
     </div>
-    {info && <p className="mt-1 text-xs text-[#5f5252]">{info}</p>}
+    {info && <p className="mt-1 text-xs text-slate-600">{info}</p>}
   </div>
 );
 
@@ -91,10 +102,10 @@ const VariableFundingItem: React.FC<{
   const inputsColSpan = showPercentage ? 'md:col-span-8' : 'md:col-span-6';
 
   return (
-    <div className={`py-3 px-4 border-b border-[#f3e7e8] last:border-b-0 transition-all duration-200 hover:bg-blue-50/40 rounded-lg ${disabled ? 'opacity-60 bg-gray-50' : ''}`}>
+    <div className={`py-3 px-4 border-b border-slate-200 last:border-b-0 transition-colors hover:bg-[#F8F9FA] rounded-[6px] ${disabled ? 'opacity-60 bg-[#F8F9FA]' : ''}`}>
       <div className="grid grid-cols-12 gap-x-6 gap-y-2 items-center">
         <div className={`col-span-12 ${descriptionColSpan} flex flex-col justify-center h-full`}>
-          <p className={`block pl-2 text-sm font-medium text-[#2d3748] ${disabled ? 'cursor-not-allowed text-gray-400' : ''}`}>
+          <p className={`block pl-2 text-[13.5px] font-medium text-slate-900 ${disabled ? 'cursor-not-allowed text-slate-400' : ''}`}>
             {description}
             <NormativaPopover 
               titoloGuida={titoloGuida}
@@ -107,9 +118,9 @@ const VariableFundingItem: React.FC<{
               livelloAttenzione={livelloAttenzione}
             />
           </p>
-          {riferimentoNormativo && <p className="text-[11px] text-[#718096] mt-1 pl-2">{riferimentoNormativo}</p>}
+          {riferimentoNormativo && <p className="text-[11px] text-slate-500 mt-1 pl-2">{riferimentoNormativo}</p>}
           {disableStanziateOnly && !disabled && (
-            <p className="text-[10px] text-blue-500 mt-1 pl-2 italic">Stanziate impostate con la proposta di riparto — inserire i Risparmi a consuntivo</p>
+            <p className="text-[11px] text-slate-600 mt-1 pl-2 italic">Stanziate impostate con la proposta di riparto — inserire i Risparmi a consuntivo</p>
           )}
         </div>
         <div className={`col-span-12 ${inputsColSpan} grid ${gridColsClass} gap-x-3`}>
@@ -123,8 +134,8 @@ const VariableFundingItem: React.FC<{
             placeholder="0.00"
             step="0.01"
             containerClassName="mb-0"
-            inputClassName="text-right h-10 p-2 text-sm bg-gray-50 focus:ring-2 focus:ring-blue-500/20 border-gray-200"
-            labelClassName="text-[11px] text-gray-500 tracking-wide uppercase font-semibold mb-1"
+            inputClassName="text-right h-9 p-2 text-[13.5px] bg-white border-slate-300 rounded-[6px] fp-tabular focus:ring-2 focus:ring-[#C8102E]/15 focus:border-[#C8102E]"
+            labelClassName="text-[11px] text-slate-600 tracking-wide uppercase font-semibold mb-1"
           />
           {showPercentage && (
             <Input
@@ -138,8 +149,8 @@ const VariableFundingItem: React.FC<{
               step="0.01"
               min="0"
               containerClassName="mb-0"
-              inputClassName="text-right h-10 p-2 text-sm bg-gray-50 focus:ring-2 focus:ring-blue-500/20 border-gray-200"
-              labelClassName="text-[11px] text-gray-500 tracking-wide uppercase font-semibold mb-1"
+              inputClassName="text-right h-9 p-2 text-[13.5px] bg-white border-slate-300 rounded-[6px] fp-tabular focus:ring-2 focus:ring-[#C8102E]/15 focus:border-[#C8102E]"
+              labelClassName="text-[11px] text-slate-600 tracking-wide uppercase font-semibold mb-1"
               inputInfo={disableStanziateOnly ? "Impostato applicando la proposta di riparto" : disabled || budgetBaseForPercentage <= 0 ? "Non modificabile" : undefined}
             />
           )}
@@ -153,8 +164,8 @@ const VariableFundingItem: React.FC<{
             placeholder="0.00"
             step="0.01"
             containerClassName="mb-0"
-            inputClassName={`text-right h-10 p-2 text-sm focus:ring-2 focus:ring-emerald-500/20 border-emerald-200 ${disabled || disableSavingsAndBudgetFields ? 'bg-gray-50' : 'bg-emerald-50'}`}
-            labelClassName="text-[11px] text-emerald-600 tracking-wide uppercase font-semibold mb-1"
+            inputClassName={`text-right h-9 p-2 text-[13.5px] rounded-[6px] fp-tabular focus:ring-2 focus:ring-emerald-500/20 border-emerald-200 ${disabled || disableSavingsAndBudgetFields ? 'bg-slate-50' : 'bg-emerald-50'}`}
+            labelClassName="text-[11px] text-emerald-700 tracking-wide uppercase font-semibold mb-1"
           />
           {showABilancio && (
             <Input monetaryPath="aBilancio"
@@ -167,13 +178,13 @@ const VariableFundingItem: React.FC<{
               placeholder="0.00"
               step="0.01"
               containerClassName="mb-0"
-              inputClassName="text-right h-10 p-2 text-sm bg-gray-50 focus:ring-2 focus:ring-blue-500/20 border-gray-200 font-medium text-gray-700"
-              labelClassName="text-[11px] text-gray-500 tracking-wide uppercase font-semibold mb-1"
+              inputClassName="text-right h-9 p-2 text-[13.5px] bg-white border-slate-300 rounded-[6px] fp-tabular focus:ring-2 focus:ring-[#C8102E]/15 focus:border-[#C8102E] font-medium text-slate-700"
+              labelClassName="text-[11px] text-slate-600 tracking-wide uppercase font-semibold mb-1"
             />
           )}
         </div>
       </div>
-      {inputInfo && <div className="text-xs text-[#5f5252] mt-1 pl-4">{inputInfo}</div>}
+      {inputInfo && <div className="text-xs text-slate-600 mt-1 pl-4">{inputInfo}</div>}
     </div>
   );
 };
@@ -212,13 +223,13 @@ const SimpleFundingItem = <T extends Record<string, any>>({
   livelloAttenzione?: 'info' | 'warning' | 'critical';
 }) => (
   <div
-    className={`py-3 px-4 border-b border-[#f3e7e8] last:border-b-0 transition-all duration-200 hover:bg-blue-50/40 rounded-lg ${disabled ? 'opacity-60 bg-gray-50' : ''}`}
+    className={`py-3 px-4 border-b border-slate-200 last:border-b-0 transition-colors hover:bg-[#F8F9FA] rounded-[6px] ${disabled ? 'opacity-60 bg-[#F8F9FA]' : ''}`}
   >
     <div className="grid grid-cols-12 gap-x-6 gap-y-2 items-center">
       <div className="col-span-12 md:col-span-6 flex flex-col justify-center h-full">
         <label
           htmlFor={id as string}
-          className={`block pl-2 text-sm font-medium text-[#2d3748] ${disabled ? 'cursor-not-allowed text-gray-400' : ''}`}
+          className={`block pl-2 text-[13.5px] font-medium text-slate-900 ${disabled ? 'cursor-not-allowed text-slate-400' : ''}`}
         >
           {description}
           <NormativaPopover 
@@ -232,7 +243,7 @@ const SimpleFundingItem = <T extends Record<string, any>>({
             livelloAttenzione={livelloAttenzione}
           />
         </label>
-        {riferimentoNormativo && <p className="text-[11px] text-[#718096] mt-1 pl-2">{riferimentoNormativo}</p>}
+        {riferimentoNormativo && <p className="text-[11px] text-slate-500 mt-1 pl-2">{riferimentoNormativo}</p>}
       </div>
       <div className="col-span-12 md:col-span-6 grid grid-cols-2 gap-x-3">
         <div className="col-span-1"></div> {/* Spacer for aligning with VariableFundingItem */}
@@ -243,21 +254,22 @@ const SimpleFundingItem = <T extends Record<string, any>>({
             value={value ?? ''}
             onChange={(e) => onChange(id, e.target.value === '' ? undefined : parseFloat(e.target.value))}
             label="Valore"
-            labelClassName="text-[11px] text-gray-500 tracking-wide uppercase font-semibold mb-1"
+            labelClassName="text-[11px] text-slate-600 tracking-wide uppercase font-semibold mb-1"
             step="0.01"
-            inputClassName={`text-right w-full h-10 p-2 text-sm bg-gray-50 focus:ring-2 focus:ring-blue-500/20 border-gray-200 ${disabled ? 'bg-white' : ''}`}
+            inputClassName={`text-right w-full h-9 p-2 text-[13.5px] border-slate-300 rounded-[6px] fp-tabular focus:ring-2 focus:ring-[#C8102E]/15 focus:border-[#C8102E] ${disabled ? 'bg-slate-50' : 'bg-white'}`}
             containerClassName="mb-0"
             disabled={disabled}
           />
         </div>
       </div>
     </div>
-    {inputInfo && <div className="text-xs text-[#5f5252] mt-1 pl-4">{inputInfo}</div>}
+    {inputInfo && <div className="text-xs text-slate-600 mt-1 pl-4">{inputInfo}</div>}
   </div>
 );
 
 export const DistribuzioneRisorsePage: React.FC = () => {
-  const { state, dispatch, saveState } = useAppContext();
+  const { state, dispatch, saveState, setScopeAndTab } = useAppContext();
+  const [activeNav2027, setActiveNav2027] = useState<string>('riepilogo-disponibilita-2027');
   // FIX: Get normativeData from the useNormativeData hook instead of state.
   const { data: normativeData } = useNormativeData();
   const { fundData, calculationResult } = state;
@@ -279,8 +291,11 @@ export const DistribuzioneRisorsePage: React.FC = () => {
   const hasBlockingIssues = resolveChecklist({ complianceChecks: state.complianceChecks })
     .some(issue => issue.severity === 'BLOCKING');
 
+  const guided = state.currentYear === 2027 && !!annualData.costituzione2027;
   const fundBudget = resolveDistributionFundBudget(calculationResult?.canonicalFund);
   const isDraftBudget = fundBudget.basis.mode !== 'AUTHORITATIVE';
+  const proposalBlocked = hasBlockingIssues;
+
   const budgetQualification = isDraftBudget ? ' (bozza)' : '';
   const budgetMoney = (value: number | null) => value === null ? 'Non determinato' : formatCurrency(value);
 
@@ -413,7 +428,7 @@ export const DistribuzioneRisorsePage: React.FC = () => {
   });
 
   const handleApplyProposal = () => {
-    if (isClosed || hasBlockingIssues || proposal.status !== 'AVAILABLE') return;
+    if (isClosed || proposalBlocked || proposal.status !== 'AVAILABLE') return;
     const updates: Partial<DistribuzioneRisorseData> = {
       p_performanceIndividuale: { ...distribuzioneRisorseData.p_performanceIndividuale, stanziate: proposal.individuale },
       p_performanceOrganizzativa: { ...distribuzioneRisorseData.p_performanceOrganizzativa, stanziate: proposal.organizzativa },
@@ -444,23 +459,325 @@ export const DistribuzioneRisorsePage: React.FC = () => {
     dispatch({ type: 'UPDATE_DISTRIBUZIONE_RISORSE_DATA', payload: updates });
   };
 
-  if (!calculationResult || !normativeData) {
+  const eqAllocation = (() => {
+    const eqDefinitions = getEqFieldDefinitions();
+    const posDef = eqDefinitions.find(d => d.key === 'st_art16c2_retribuzionePosizione');
+    const risDef = eqDefinitions.find(d => d.key === 'va_art16c3_retribuzioneRisultato');
+
     return (
-      <div className="space-y-8">
-        <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">Distribuzione delle Risorse</h2>
+      <Card title="Utilizzi Risorse Elevate Qualificazioni (EQ): Riparto Posizione e Risultato" className="mb-6 mt-8" isCollapsible={true}>
+        <div className="mb-4 text-sm text-gray-600">Inserire come vengono distribuite le risorse delle EQ tra Posizione e Risultato.</div>
+
+        <h3 className="font-semibold text-gray-800 mb-2 mt-4">Retribuzione di Posizione</h3>
+        <SimpleFundingItem<FondoElevateQualificazioniData>
+          id="st_art16c2_retribuzionePosizione"
+          description={posDef?.description || ''}
+          riferimentoNormativo={posDef?.riferimento}
+          value={fondoElevateQualificazioniData?.st_art16c2_retribuzionePosizione}
+          onChange={(field, val) => handleEqChange(field, val)}
+          disabled={isClosed}
+          titoloGuida={posDef?.titoloGuida}
+          descrizioneFunzionale={posDef?.descrizioneFunzionale}
+          quandoSiUsa={posDef?.quandoSiUsa}
+          fonteDato={posDef?.fonteDato}
+          effettoLimiti={posDef?.effettoLimiti}
+          tipoDato={posDef?.tipoDato}
+        />
+
+        <h3 className="font-semibold text-gray-800 mb-2 mt-6">Retribuzione di Risultato (Minimo 15%)</h3>
+        <SimpleFundingItem<FondoElevateQualificazioniData>
+          id="va_art16c3_retribuzioneRisultato"
+          description={risDef?.description || ''}
+          riferimentoNormativo={risDef?.riferimento}
+          value={fondoElevateQualificazioniData?.va_art16c3_retribuzioneRisultato}
+          onChange={(field, val) => handleEqChange(field, val)}
+          disabled={isClosed}
+          titoloGuida={risDef?.titoloGuida}
+          descrizioneFunzionale={risDef?.descrizioneFunzionale}
+          quandoSiUsa={risDef?.quandoSiUsa}
+          fonteDato={risDef?.fonteDato}
+          effettoLimiti={risDef?.effettoLimiti}
+          tipoDato={risDef?.tipoDato}
+        />
+        {guided && !isClosed && <div className="mt-4"><Button onClick={async () => {
+          const result = await saveState();
+          alert(result.success ? 'Riparto EQ salvato nella pratica.' : result.error ?? 'Salvataggio da verificare.');
+        }}>Salva riparto EQ</Button></div>}
+      </Card>
+    );
+  })();
+  if (guided) {
+    const allocation2027 = resolveAllocation2027(
+      {
+        annualData,
+        distribuzioneRisorseData,
+        personaleServizio: { dettagli: employees },
+      },
+      calculationResult
+    );
+    const uses2027 = allocation2027.uses;
+    const eqAnalysis2027 = resolveEq2027Analysis(annualData, fondoElevateQualificazioniData || {}, fundData?.fondoAccessorioDipendenteData || {});
+    const overtime2027 = resolveOvertime2027(annualData, fundData?.fondoAccessorioDipendenteData || {});
+    const freeBalanceEur =
+      allocation2027.proposal.freeBalance == null ? undefined : allocation2027.proposal.freeBalance / 100;
+    const hasConsuntivoData2027 = Boolean(
+      annualData.riparto2027?.closeout?.savings != null ||
+      allocation2027.rows.some(r => r.paid != null || r.savings != null)
+    );
+    const activePhase2027 = annualData.riparto2027?.phase ?? (hasConsuntivoData2027 ? 'distribution' : 'planning');
+    const navItems2027 = [
+      { id: 'riepilogo-disponibilita-2027', label: 'Disponibilità' },
+      { id: 'disponibilita-contrattazione-2027', label: '1 · Oneri fissi' },
+      { id: 'destinazioni-riparto-2027', label: '2 · Destinazioni' },
+      { id: 'performance-riparto-2027', label: '3 · Performance & Art. 48' },
+      { id: 'controlli-riparto-2027', label: '4 · Prevalenza & 30%' },
+      ...(activePhase2027 === 'distribution'
+        ? [{ id: 'consuntivo-riparto-2027', label: '5 · Consuntivo & 2028' }]
+        : []),
+      { id: 'voci-esterne-2027', label: 'Voci esterne' },
+    ];
+
+    return (
+      <div className="space-y-4 pb-12">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-slate-200 bg-white px-4 py-3">
+          <div className="text-xs text-slate-600">
+            <strong className="text-slate-900">Artt. 37 e 38, CCNL 28.10.2026</strong> · Utilizzo e riparto del Fondo risorse decentrate 2027 (personale non dirigente).
+          </div>
+
+          {/* Switch Fase operativa sempre visibile in cima alla pagina */}
+          <div
+            className="inline-flex rounded-[8px] border border-slate-200 bg-[#F8F9FA] p-1"
+            role="group"
+            aria-label="Fase operativa della distribuzione 2027"
+            data-testid="phase-switch-2027"
+          >
+            <button
+              type="button"
+              disabled={isClosed}
+              onClick={() =>
+                dispatch({
+                  type: 'UPDATE_ANNUAL_DATA',
+                  payload: { riparto2027: { ...annualData.riparto2027, phase: 'planning' } },
+                })
+              }
+              className={`rounded-[6px] px-3 py-1.5 text-xs font-semibold transition-colors ${
+                activePhase2027 === 'planning'
+                  ? 'bg-[#FDF2F4] text-[#C8102E] border border-[#C8102E]/30'
+                  : 'text-slate-700 hover:bg-white border border-transparent'
+              }`}
+            >
+              Fase 1 · Contrattazione (Stanziato)
+            </button>
+            <button
+              type="button"
+              disabled={isClosed}
+              onClick={() =>
+                dispatch({
+                  type: 'UPDATE_ANNUAL_DATA',
+                  payload: { riparto2027: { ...annualData.riparto2027, phase: 'distribution' } },
+                })
+              }
+              className={`rounded-[6px] px-3 py-1.5 text-xs font-semibold transition-colors ${
+                activePhase2027 === 'distribution'
+                  ? 'bg-[#FDF2F4] text-[#C8102E] border border-[#C8102E]/30'
+                  : 'text-slate-700 hover:bg-white border border-transparent'
+              }`}
+            >
+              Fase 2 · Distribuzione (Erogato e Risparmi)
+            </button>
+          </div>
+        </div>
+
+        {isClosed && (
+          <StatusAlert variant="warning" title="Annualità chiusa (sola lettura)">
+            I dati della distribuzione risorse non possono essere modificati.
+          </StatusAlert>
+        )}
+
+        {/* Barra di navigazione rapida */}
+        <nav
+          aria-label="Navigazione rapida Distribuzione 2027"
+          data-fund-sticky-chrome="true"
+          className="sticky top-0 z-20 rounded-[8px] border border-slate-200 bg-white px-3 py-2"
+        >
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">
+              Sezioni:
+            </span>
+            {navItems2027.map(item => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveNav2027(item.id);
+                  focusArt23Source(item.id);
+                }}
+                className={`px-2.5 py-1 rounded-[6px] text-xs font-semibold transition-colors border ${
+                  activeNav2027 === item.id
+                    ? 'bg-[#FDF2F4] text-[#C8102E] border-[#C8102E]/40'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </nav>
+
+        {/* Dashboard KPI superiore 2027 */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" data-testid="distribution-2027-kpis">
+          <div className="bg-white rounded-[8px] px-4 py-3 border border-slate-200 text-left">
+            <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Fondo 2027 utilizzabile</span>
+            <span className="block text-xl font-bold text-slate-900 mt-1 fp-tabular">
+              {uses2027.total == null ? 'Da acquisire' : formatCurrency(uses2027.total)}
+            </span>
+          </div>
+          <div className="bg-white rounded-[8px] px-4 py-3 border border-slate-200 text-left">
+            <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Oneri fissi (F01–F06)</span>
+            <span className="block text-xl font-bold text-slate-900 mt-1 fp-tabular">
+              {uses2027.fixed == null ? 'Da acquisire' : formatCurrency(uses2027.fixed)}
+            </span>
+          </div>
+          <div className="bg-white rounded-[8px] px-4 py-3 border border-slate-200 text-left">
+            <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Disponibile contrattazione</span>
+            <span className="block text-xl font-bold text-slate-900 mt-1 fp-tabular">
+              {uses2027.available == null ? 'Da acquisire' : formatCurrency(uses2027.available)}
+            </span>
+          </div>
+          <div
+            className={`rounded-[8px] px-4 py-3 border text-left ${
+              freeBalanceEur != null && freeBalanceEur < 0
+                ? 'bg-[#FEF2F2] border-[#FECACA]'
+                : 'bg-white border-slate-200'
+            }`}
+          >
+            <span
+              className={`block text-[11px] font-semibold uppercase tracking-wider ${
+                freeBalanceEur != null && freeBalanceEur < 0 ? 'text-[#991B1B]' : 'text-slate-500'
+              }`}
+            >
+              {freeBalanceEur != null && freeBalanceEur < 0 ? 'Eccedenza proposta' : 'Saldo libero residuo'}
+            </span>
+            <span
+              className={`mt-1 flex items-center gap-1.5 text-xl font-bold fp-tabular ${
+                freeBalanceEur != null && freeBalanceEur < 0
+                  ? 'text-[#991B1B]'
+                  : freeBalanceEur === 0
+                    ? 'text-emerald-700'
+                    : 'text-slate-900'
+              }`}
+            >
+              {freeBalanceEur != null && freeBalanceEur < 0 && (
+                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>{freeBalanceEur == null ? 'Da acquisire' : formatCurrency(Math.abs(freeBalanceEur))}</span>
+            </span>
+          </div>
+        </div>
+
+        <Uses2027Section key={state.hydratedSnapshotKey + ':uses'} />
+
+        <Allocation2027Section
+          key={state.hydratedSnapshotKey + ':allocation'}
+          legacyLabels={Object.fromEntries(distribuzioneFieldDefinitions.map(field => [field.key, field.description]))}
+        />
+
+        {/* 6 · Voci esterne da NON distribuire nel Fondo ordinario (sostituisce il duplicato EQ) */}
+        <section id="voci-esterne-2027" tabIndex={-1} className={fund2027Surface} data-testid="distribution-external-non-fund">
+          <details>
+            <summary className="cursor-pointer text-[15px] font-semibold text-slate-900">
+              6 · Voci esterne da rilevare ma NON distribuire nel Fondo ordinario (Guida § 7 · Natura E)
+            </summary>
+            <p className="mt-2 text-xs text-slate-600">
+              Queste poste gravano su capitoli distinti di bilancio o su fondi separati: sono riportate in sola lettura come raccordo informativo senza entrare nei totali del Fondo dipendenti.
+            </p>
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
+              <div className={fund2027Panel + ' space-y-1.5 text-xs text-slate-800 fp-tabular'} data-testid="external-eq-readonly">
+                <div className="flex items-center justify-between gap-2">
+                  <strong className="text-sm text-slate-900">Fondo Elevate Qualificazioni (EQ)</strong>
+                  <button
+                    type="button"
+                    className={fund2027LinkBtn}
+                    onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'fondoEQ')}
+                  >
+                    Apri Fondo EQ
+                  </button>
+                </div>
+                <p>
+                  Risorse complessive EQ: <strong>{formatCurrency(eqAnalysis2027.netTotal)}</strong> · Posizione:{' '}
+                  <strong>{formatCurrency(eqAnalysis2027.posizione)}</strong> · Risultato:{' '}
+                  <strong>{formatCurrency(eqAnalysis2027.risultato)}</strong> (quota risultato {(eqAnalysis2027.resultPercentage ?? 0).toFixed(2)}%).
+                </p>
+              </div>
+
+              <div className={fund2027Panel + ' space-y-1.5 text-xs text-slate-800 fp-tabular'} data-testid="external-overtime-readonly">
+                <div className="flex items-center justify-between gap-2">
+                  <strong className="text-sm text-slate-900">Fondo Lavoro Straordinario 2027</strong>
+                  <button
+                    type="button"
+                    className={fund2027LinkBtn}
+                    onClick={() => {
+                      if (state.hydratedSnapshotKey) {
+                        returnToArt23(state.hydratedSnapshotKey, 'risorse2027-straordinario');
+                      }
+                      void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti');
+                    }}
+                  >
+                    Apri Straordinario 2027
+                  </button>
+                </div>
+                <p>
+                  Stanziamento complessivo straordinario: <strong>{formatCurrency(overtime2027.total)}</strong> · Rilevante art. 23:{' '}
+                  <strong>{formatCurrency(overtime2027.subject)}</strong>.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 overflow-x-auto rounded-[8px] border border-slate-200 bg-white">
+              <table className="w-full text-left text-[13px]">
+                <thead className={fund2027TableHead}>
+                  <tr>
+                    <th className="p-2.5 font-semibold">Voce esterna</th>
+                    <th className="p-2.5 font-semibold">Fonte</th>
+                    <th className="p-2.5 font-semibold">Motivo di separazione</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {externalNonFundItems2027.map(item => (
+                    <tr key={item.item}>
+                      <td className="p-2.5 font-medium text-slate-900">{item.item}</td>
+                      <td className="p-2.5">{item.reference}</td>
+                      <td className="p-2.5">{item.rule}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+
+        <div className="fixed bottom-0 left-0 lg:left-[240px] right-0 px-4 py-3 bg-white border-t border-slate-200 z-20">
+          <div className="max-w-[1160px] mx-auto flex flex-wrap justify-between items-center gap-x-4 text-[13.5px] fp-tabular">
+            <span className="font-medium text-slate-700">
+              Disponibile contrattazione: <strong className="text-slate-900">{uses2027.available == null ? 'Da acquisire' : formatCurrency(uses2027.available)}</strong>
+            </span>
+            <span className="font-bold text-[#C8102E] text-sm">
+              Proposto su utilizzi: {formatCurrency(allocation2027.proposal.reconciled / 100)}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (!calculationResult || !normativeData || calculationResult.compliance?.art23c2?.status === 'STALE') {
+    return (
+      <div className="space-y-6">
+        <h2 className="text-lg font-bold text-slate-900 tracking-tight">Distribuzione delle Risorse</h2>
         <Card title="Dati non disponibili">
-          <p className="text-lg text-[#5f5252] mb-4">
+          <p className="text-sm text-slate-600 mb-4">
             Per poter distribuire le risorse, è necessario prima eseguire il calcolo generale del fondo.
           </p>
-          <p className="text-sm text-[#5f5252] mb-4">
-            Vai alla pagina <strong className="text-[#1b0e0e]">"Dati Costituzione Fondo"</strong> e clicca sul pulsante <strong className="text-[#ea2832]">"Salva Dati e Calcola Fondo"</strong>.
-          </p>
-          <Button
-            variant="primary"
-            onClick={() => dispatch({ type: 'SET_ACTIVE_TAB', payload: 'wizard2026Preview' })}
-          >
-            Apri Configurazione Fondo 2026
-          </Button>
+          <FundCalculationPrompt normativeReady={!!normativeData} />
         </Card>
       </div>
     );
@@ -474,77 +791,75 @@ export const DistribuzioneRisorsePage: React.FC = () => {
 
 
   return (
-    <div className="space-y-8 pb-24">
-      <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">Distribuzione delle Risorse del Fondo</h2>
+    <div className="space-y-6 pb-20">
+      <h2 className="text-lg font-bold text-slate-900 tracking-tight">Distribuzione delle Risorse del Fondo</h2>
 
       {isDraftBudget && (
-        <div className="p-4 bg-amber-50 border border-amber-300 rounded-lg text-amber-900 text-sm" role="status">
+        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-[8px] text-amber-900 text-[13px]" role="status">
           <strong>Budget del Fondo non determinato ({fundBudget.canonicalStatus}).</strong>{' '}
           {fundBudget.basis.mode === 'VERIFIED_DRAFT'
-            ? <>Subtotale verificato: {budgetMoney(fundBudget.verifiedFundSubtotal)}. Base di simulazione BOZZA: disponibilità, residui e performance sono provvisori e non attestano la costituzione del Fondo.</>
+            ? <>Subtotale verificato: <span className="fp-tabular">{budgetMoney(fundBudget.verifiedFundSubtotal)}</span>. Base di simulazione BOZZA: disponibilità, residui e performance sono provvisori e non attestano la costituzione del Fondo.</>
             : 'Base canonica assente: disponibilità, residui e performance non determinati.'}
         </div>
       )}
 
       {isClosed && (
-        <div className="p-4 bg-amber-50 border border-amber-300 rounded-lg text-amber-800 font-medium">
-          ⚠️ Annualità Chiusa (Sola Lettura): I dati della distribuzione risorse non possono essere modificati.
+        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-[8px] text-amber-900 text-[13px] font-medium">
+          Annualità Chiusa (Sola Lettura): I dati della distribuzione risorse non possono essere modificati.
         </div>
       )}
 
       {/* Sticky KPI Dashboard */}
-      <div className="sticky top-0 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-4 bg-white/80 backdrop-blur-md border-b border-gray-200 shadow-sm mb-8">
-        <div className="flex flex-col gap-4 max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="sticky top-0 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3.5 bg-white border-b border-slate-200 mb-6">
+        <div className="flex flex-col gap-3 max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
 
             {/* Totale da Distribuire */}
-            <div className="bg-white rounded-xl p-4 border border-gray-100 shadow-sm flex flex-col">
-              <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Totale da Distribuire</span>
-              <span className="text-2xl font-bold text-gray-900">{budgetMoney(fundBudget.authoritativeFundTotal)}</span>
-              <span className="text-[10px] text-gray-400 mt-auto pt-2">Totale canonico del Fondo Personale</span>
+            <div className="bg-[#F8F9FA] rounded-[8px] p-3.5 border border-slate-200 flex flex-col">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Totale da Distribuire</span>
+              <span className="text-xl font-bold text-slate-900 fp-tabular">{budgetMoney(fundBudget.authoritativeFundTotal)}</span>
+              <span className="text-[11px] text-slate-500 mt-auto pt-1.5">Totale canonico del Fondo Personale</span>
             </div>
 
             {/* Disponibile Contrattazione */}
-            <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 border border-blue-100 shadow-sm flex flex-col">
-              <span className="text-xs font-semibold text-blue-700 uppercase tracking-wider mb-1">Disponibile Contrattazione{budgetQualification}</span>
-              <span className="text-2xl font-bold text-blue-900">{budgetMoney(importoDisponibileContrattazione)}</span>
-              <span className="text-[10px] text-blue-500 mt-auto pt-2">{isDraftBudget ? 'Base di simulazione - Utilizzi stabili' : 'Totale - Parte Stabile'}</span>
+            <div className="bg-[#F8F9FA] rounded-[8px] p-3.5 border border-slate-200 flex flex-col">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Disponibile Contrattazione{budgetQualification}</span>
+              <span className="text-xl font-bold text-slate-900 fp-tabular">{budgetMoney(importoDisponibileContrattazione)}</span>
+              <span className="text-[11px] text-slate-500 mt-auto pt-1.5">{isDraftBudget ? 'Base di simulazione - Utilizzi stabili' : 'Totale - Parte Stabile'}</span>
             </div>
 
             {/* Totale Allocato */}
-            <div className={`rounded-xl p-4 border shadow-sm flex flex-col ${isOverAllocated ? 'bg-red-50 border-red-200' : 'bg-white border-gray-100'}`}>
-              <span className={`text-xs font-semibold uppercase tracking-wider mb-1 ${isOverAllocated ? 'text-red-700' : 'text-gray-500'}`}>Totale Allocato{budgetQualification}</span>
-              <span className={`text-2xl font-bold ${isOverAllocated ? 'text-red-700' : 'text-gray-900'}`}>{formatCurrency(totaleAllocato)}</span>
-              <span className={`text-[10px] mt-auto pt-2 ${isOverAllocated ? 'text-red-500' : 'text-gray-400'}`}>Somma degli utilizzi</span>
+            <div className={`rounded-[8px] p-3.5 border flex flex-col ${isOverAllocated ? 'bg-[#FEF2F2] border-[#FECACA]' : 'bg-[#F8F9FA] border-slate-200'}`}>
+              <span className={`text-[11px] font-semibold uppercase tracking-wider mb-1 ${isOverAllocated ? 'text-[#991B1B]' : 'text-slate-500'}`}>Totale Allocato{budgetQualification}</span>
+              <span className={`text-xl font-bold fp-tabular ${isOverAllocated ? 'text-[#991B1B]' : 'text-slate-900'}`}>{formatCurrency(totaleAllocato)}</span>
+              <span className={`text-[11px] mt-auto pt-1.5 ${isOverAllocated ? 'text-[#991B1B]' : 'text-slate-500'}`}>Somma degli utilizzi</span>
             </div>
 
             {/* Rimanenza */}
-            <div className={`rounded-xl p-4 border shadow-sm flex flex-col ${isOverAllocated ? 'bg-red-500 text-white border-red-600' : isFullyAllocated ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-emerald-50 border-emerald-200'}`}>
-              <span className={`text-xs font-semibold uppercase tracking-wider mb-1 ${(isOverAllocated || isFullyAllocated) ? 'text-white/80' : 'text-emerald-700'}`}>Rimanenza{budgetQualification}</span>
-              <span className={`text-2xl font-bold ${(isOverAllocated || isFullyAllocated) ? 'text-white' : 'text-emerald-700'}`}>{budgetMoney(importoRimanente)}</span>
-              <span className={`text-[10px] mt-auto pt-2 ${(isOverAllocated || isFullyAllocated) ? 'text-white/70' : 'text-emerald-600'}`}>{isDraftBudget ? 'Margine di simulazione' : 'Margine disponibile'}</span>
+            <div className={`rounded-[8px] p-3.5 border flex flex-col ${isOverAllocated ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]' : isFullyAllocated ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-[#F8F9FA] border-slate-200 text-slate-900'}`}>
+              <span className={`text-[11px] font-semibold uppercase tracking-wider mb-1 ${isOverAllocated ? 'text-[#991B1B]' : isFullyAllocated ? 'text-emerald-800' : 'text-slate-500'}`}>Rimanenza{budgetQualification}</span>
+              <span className={`text-xl font-bold fp-tabular ${isOverAllocated ? 'text-[#991B1B]' : isFullyAllocated ? 'text-emerald-800' : 'text-slate-900'}`}>{budgetMoney(importoRimanente)}</span>
+              <span className={`text-[11px] mt-auto pt-1.5 ${isOverAllocated ? 'text-[#991B1B]' : isFullyAllocated ? 'text-emerald-700' : 'text-slate-500'}`}>{isDraftBudget ? 'Margine di simulazione' : 'Margine disponibile'}</span>
             </div>
 
           </div>
 
           {/* Progress Bar */}
-          {fundBudget.basis.amount !== null && <div className="w-full bg-gray-100 rounded-full h-2.5 mt-2 overflow-hidden flex">
+          {fundBudget.basis.amount !== null && <div className="w-full bg-slate-100 rounded-[6px] h-2 mt-1 overflow-hidden flex">
             <div
-              className={`h-2.5 rounded-full transition-all duration-500 ease-out ${isOverAllocated ? 'bg-red-500' : isFullyAllocated ? 'bg-emerald-500' : 'bg-blue-500'}`}
+              className={`h-2 transition-all duration-300 ease-out ${isOverAllocated ? 'bg-[#991B1B]' : isFullyAllocated ? 'bg-emerald-600' : 'bg-[#C8102E]'}`}
               style={{ width: `${Math.min(100, Math.max(0, (totaleAllocato / (fundBudget.basis.amount || 1)) * 100))}%` }}
             ></div>
             {isOverAllocated && (
               <div
-                className="h-2.5 bg-red-300 animate-pulse"
+                className="h-2 bg-red-300"
                 style={{ width: `${Math.min(100, ((Math.abs(importoRimanente!)) / (fundBudget.basis.amount || 1)) * 100)}%` }}
               ></div>
             )}
           </div>}
           {importoRimanente !== null && importoRimanente < -0.005 && (
-            <div className="flex items-center gap-2 text-red-600 text-sm font-medium mt-1 animate-bounce">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-              </svg>
+            <div className="flex items-center gap-2 rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[#991B1B] text-[13px] font-medium mt-1">
+              <AlertCircle className="h-4 w-4 shrink-0 text-[#991B1B]" strokeWidth={1.75} />
               {isDraftBudget ? 'Attenzione: l’importo allocato supera la base di simulazione BOZZA!' : 'Attenzione: L\'importo allocato supera le risorse disponibili del Fondo!'}
             </div>
           )}
@@ -552,7 +867,7 @@ export const DistribuzioneRisorsePage: React.FC = () => {
       </div>
 
       {isPersonnelMissing && (
-        <div className="p-4 bg-amber-50 border border-amber-300 rounded-lg text-amber-900 text-sm" data-testid="distribution-personnel-missing">
+        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-[8px] text-amber-900 text-[13px]" data-testid="distribution-personnel-missing">
           Personale in servizio mancante. Inserire il dato per determinare l'applicabilità e la maggiorazione Art.48.
           Le allocazioni già inserite restano invariate.
         </div>
@@ -573,7 +888,7 @@ export const DistribuzioneRisorsePage: React.FC = () => {
                   <DisplayField label="Proposta maggiorazione" value={budgetMoney(proposal.maggiorazione)}
                     info={proposal.maggiorazione === null ? 'Personale mancante: la quota già inserita viene conservata.' : undefined} />
                 </div>
-                <Button onClick={handleApplyProposal} disabled={hasBlockingIssues}>Applica la proposta di riparto</Button>
+                <Button onClick={handleApplyProposal} disabled={proposalBlocked}>Applica la proposta di riparto</Button>
                 {hasBlockingIssues && <p className="mt-2 text-sm text-amber-900">Risolvere le criticità bloccanti nelle verifiche prima di applicare la proposta.</p>}
               </>
             ) : <p className="text-sm text-gray-600">Proposta non disponibile: {proposal.reason === 'MISSING_BUDGET' ? 'base canonica assente.' : 'verificare gli importi e i criteri inseriti.'}</p>}
@@ -748,49 +1063,7 @@ export const DistribuzioneRisorsePage: React.FC = () => {
         );
       })}
 
-      {(() => {
-        const eqDefinitions = getEqFieldDefinitions();
-        const posDef = eqDefinitions.find(d => d.key === 'st_art16c2_retribuzionePosizione');
-        const risDef = eqDefinitions.find(d => d.key === 'va_art16c3_retribuzioneRisultato');
-
-        return (
-          <Card title="Utilizzi Risorse Elevate Qualificazioni (EQ): Riparto Posizione e Risultato" className="mb-6 mt-8" isCollapsible={true}>
-            <div className="mb-4 text-sm text-gray-600">Inserire come vengono distribuite le risorse delle EQ tra Posizione e Risultato.</div>
-
-            <h3 className="font-semibold text-gray-800 mb-2 mt-4">Retribuzione di Posizione</h3>
-            <SimpleFundingItem<FondoElevateQualificazioniData> 
-              id="st_art16c2_retribuzionePosizione" 
-              description={posDef?.description || ''} 
-              riferimentoNormativo={posDef?.riferimento} 
-              value={fondoElevateQualificazioniData?.st_art16c2_retribuzionePosizione} 
-              onChange={(field, val) => handleEqChange(field, val)} 
-              disabled={isClosed}
-              titoloGuida={posDef?.titoloGuida}
-              descrizioneFunzionale={posDef?.descrizioneFunzionale}
-              quandoSiUsa={posDef?.quandoSiUsa}
-              fonteDato={posDef?.fonteDato}
-              effettoLimiti={posDef?.effettoLimiti}
-              tipoDato={posDef?.tipoDato}
-            />
-
-            <h3 className="font-semibold text-gray-800 mb-2 mt-6">Retribuzione di Risultato (Minimo 15%)</h3>
-            <SimpleFundingItem<FondoElevateQualificazioniData> 
-              id="va_art16c3_retribuzioneRisultato" 
-              description={risDef?.description || ''} 
-              riferimentoNormativo={risDef?.riferimento} 
-              value={fondoElevateQualificazioniData?.va_art16c3_retribuzioneRisultato} 
-              onChange={(field, val) => handleEqChange(field, val)} 
-              disabled={isClosed}
-              titoloGuida={risDef?.titoloGuida}
-              descrizioneFunzionale={risDef?.descrizioneFunzionale}
-              quandoSiUsa={risDef?.quandoSiUsa}
-              fonteDato={risDef?.fonteDato}
-              effettoLimiti={risDef?.effettoLimiti}
-              tipoDato={risDef?.tipoDato}
-            />
-          </Card>
-        );
-      })()}
+      {eqAllocation}
 
 
       <div className="mt-10 flex justify-end">

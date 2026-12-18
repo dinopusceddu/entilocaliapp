@@ -91,7 +91,7 @@ describe('determinaTemplate - Art. 79 c.1 lett. c terminology', () => {
     const output = buildDetermina(mockCalculationResult, fundData, mockUser);
 
     expect(output).toContain(
-      'Incremento stabile della consistenza di personale (art. 79, comma 1, lett. c, CCNL 16/11/2022): Euro 1234,56'
+      'Incremento stabile della consistenza di personale (art. 79, comma 1, lett. c, CCNL 16/11/2022): Euro 1.234,56'
     );
   });
 

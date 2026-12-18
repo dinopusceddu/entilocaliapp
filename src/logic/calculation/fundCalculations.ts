@@ -267,6 +267,7 @@ export const calculateArt23c2Adjustment = (
   importo: number;
   status: 'VALID' | 'UNDETERMINED';
   missingPrerequisites: string[];
+  details?: { base: number; fte2018: number; fteCurrent: number; mean: number; variation: number };
 } => {
   const invalidManualFte = [annualData.manualDipendentiEquivalenti2018, annualData.manualDipendentiEquivalentiAnnoRif]
     .some(value => value != null && (typeof value !== 'number' || !Number.isFinite(value) || value < 0));
@@ -298,6 +299,11 @@ export const calculateArt23c2Adjustment = (
       annualData.personale2018PerArt23,
       'REFERENCE_2018'
     ).totalFte;
+  }
+
+  if (annualData.annoRiferimento === 2027) {
+    // RGS prot. 12454/2021, p. 3: consistenza di riferimento al secondo decimale.
+    dipendentiEquivalenti2018_Art23 = FinancialMath.roundTo2DP(dipendentiEquivalenti2018_Art23);
   }
 
   let dipendentiEquivalentiAnnoRif_Art23 = 0;
@@ -347,23 +353,37 @@ export const calculateArt23c2Adjustment = (
     importo,
     status: missingPrerequisites.length > 0 ? 'UNDETERMINED' : 'VALID',
     missingPrerequisites,
+    details: missingPrerequisites.length ? undefined : {
+      base: baseAccessoria2018PerCore, fte2018: dipendentiEquivalenti2018_Art23,
+      fteCurrent: dipendentiEquivalentiAnnoRif_Art23, mean: coreResult.valoreMedioProCapite2018,
+      variation: coreResult.differenzialeFte,
+    },
   };
 };
 
 /**
  * Calcola i moduli del fondo Elevate Qualificazioni (EQ).
  */
-export const calculateEqSubFund = (eqData: FondoElevateQualificazioniData, ccnl2024_eq_stabile: number, ccnl2024_eq_variabile: number) => {
+export const calculateEqSubFund = (
+  eqData: FondoElevateQualificazioniData,
+  ccnl2024_eq_stabile: number,
+  ccnl2024_eq_variabile: number,
+  options?: { excludeUseBreakdownsFromFunding?: boolean }
+) => {
   const eq_stabile = (eqData.ris_fondoPO2017 || 0) +
     (eqData.ris_incrementoConRiduzioneFondoDipendenti || 0) +
     (eqData.ris_incrementoLimiteArt23c2_DL34 || 0) -
-    (eqData.fin_art23c2_adeguamentoTetto2016 || 0) +
+    Math.abs(eqData.fin_art23c2_adeguamentoTetto2016 || 0) +
     ccnl2024_eq_stabile;
+
+  const useBreakdowns = options?.excludeUseBreakdownsFromFunding
+    ? 0
+    : (eqData.va_art18c5_CCNL2026_maggiorazioneSediLavoro || 0) +
+      (eqData.va_art16c5_CCNL2026_maggiorazioneInterim || 0);
 
   const eq_variabile = (eqData.ris_incremento022MonteSalari2018 || 0) +
     (eqData.va_incremento022_ms2021_eq || 0) +
-    (eqData.va_art18c5_CCNL2026_maggiorazioneSediLavoro || 0) +
-    (eqData.va_art16c5_CCNL2026_maggiorazioneInterim || 0) +
+    useBreakdowns +
     (eqData.va_dl25_2025_armonizzazione || 0) +
     ccnl2024_eq_variabile;
 
@@ -386,7 +406,8 @@ export const calculateSegretarioSubFund = (segData: FondoSegretarioComunaleData)
 
   const seg_stabile = FinancialMath.multiplyExact(sommaRisorseStabiliSeg, percentualeCoperturaSeg);
   const seg_variabile = FinancialMath.multiplyExact(sommaRisorseVariabiliSeg, percentualeCoperturaSeg);
-  return { stabile: seg_stabile, variabile: seg_variabile, totale: FinancialMath.sumAll(seg_stabile, seg_variabile) };
+  return { stabile: seg_stabile, variabile: seg_variabile, totale: FinancialMath.sumAll(seg_stabile, seg_variabile),
+    lordo: FinancialMath.sumAll(sommaRisorseStabiliSeg, sommaRisorseVariabiliSeg) };
 };
 
 /**
