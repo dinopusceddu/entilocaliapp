@@ -9,7 +9,7 @@ import { HistoricalDataForm } from '../../components/dataInput/HistoricalDataFor
 
 const boundary = vi.hoisted(() => ({
   user: { id: 'data01-provider', email: 'data01@example.invalid' },
-  entities: vi.fn(), state: vi.fn(), years: vi.fn(), upsert: vi.fn(), create: vi.fn(), atomic: vi.fn(),
+  role: vi.fn(), entities: vi.fn(), state: vi.fn(), years: vi.fn(), upsert: vi.fn(), create: vi.fn(), atomic: vi.fn(),
 }));
 vi.mock('../AuthContext.tsx', () => ({ useAuth: () => ({ user: boundary.user }) }));
 vi.mock('../../hooks/useNormativeData.ts', () => ({ useNormativeData: () => ({ data: undefined }) }));
@@ -24,12 +24,12 @@ vi.mock('../../infrastructure/persistence/SupabaseStateRepository', () => ({
 }));
 vi.mock('../../infrastructure/persistence/SupabaseEntityRepository', () => ({
   SupabaseEntityRepository: class {
-    getAll() { return boundary.entities(); }
+    getAll(owner?: string) { return boundary.entities(owner); }
     async update() { return { error: null }; }
   },
 }));
 vi.mock('../../infrastructure/persistence/SupabaseUserRepository', () => ({
-  SupabaseUserRepository: class { async getUserRole() { return { data: UserRole.GUEST, error: null }; } },
+  SupabaseUserRepository: class { getUserRole() { return boundary.role(); } },
 }));
 
 let context: ReturnType<typeof useAppContext>;
@@ -39,6 +39,7 @@ const entity = { id: 'data01-E', user_id: boundary.user.id, name: 'Ente DATA01 r
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  boundary.role.mockResolvedValue({ data: UserRole.GUEST, error: null });
   boundary.entities.mockResolvedValue({ data: [], error: null });
   boundary.state.mockResolvedValue({ data: null, error: null });
   boundary.years.mockResolvedValue({ data: [], error: null });
@@ -48,9 +49,23 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('DATA01 AppContext real initialization', () => {
+  it('waits for the global role before requesting the admin catalogue', async () => {
+    let resolveRole!: (value: unknown) => void;
+    boundary.role.mockReturnValue(new Promise(resolve => { resolveRole = resolve; }));
+    const records = [{ ...entity, id: 'other', user_id: 'other-user' }, entity];
+    boundary.entities.mockResolvedValue({ data: records, error: null });
+    render(<AppProvider><Probe /></AppProvider>);
+    expect(boundary.role).toHaveBeenCalled();
+    expect(boundary.entities).not.toHaveBeenCalled();
+    await act(async () => { resolveRole({ data: UserRole.ADMIN, error: null }); });
+    await waitFor(() => expect(context.state.entities).toEqual(records));
+    await waitFor(() => expect(context.state.currentEntity?.id).toBe(entity.id));
+    expect(boundary.entities).toHaveBeenCalledWith(undefined);
+  });
   it('initial shell contains no sample economics and never autosaves or closes', async () => {
     render(<AppProvider><Probe /></AppProvider>);
     await waitFor(() => expect(boundary.entities).toHaveBeenCalled());
+    expect(boundary.entities).toHaveBeenCalledWith(boundary.user.id);
     expect(context.state.currentEntity).toBeUndefined();
     expect(context.state.fundData.historicalData).toEqual({});
     expect(context.state.fundData.annualData.simulatoreInput).toEqual({});

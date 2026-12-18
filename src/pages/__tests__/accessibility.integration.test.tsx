@@ -34,6 +34,19 @@ function census(root: HTMLElement){
   return fields;
 }
 describe('Real catalogue and report accessibility',()=>{
+  it('opens on personal entities and lets admins switch to other owners or everyone', async () => {
+    app.currentUser = { ...app.currentUser, role: 'ADMIN' };
+    app.entities = [app.currentEntity, { id: 'other', name: 'Comune Esterno', user_id: 'other-user' }];
+    render(<FondiEntiPage />);
+    expect(await screen.findByText('Comune Test')).toBeVisible();
+    expect(screen.queryByText('Comune Esterno')).toBeNull();
+    fireEvent.click(screen.getByText('Altri (1)'));
+    expect(screen.getByText('Comune Esterno')).toBeVisible();
+    expect(screen.queryByText('Comune Test')).toBeNull();
+    fireEvent.click(screen.getByText('Tutti (2)'));
+    expect(screen.getByText('Comune Test')).toBeVisible();
+    expect(screen.getByText('Comune Esterno')).toBeVisible();
+  });
   it.each(['close','cancel','escape','submit'])('new entity %s restores the initiating focus and blocks background',async how=>{
     render(<FondiEntiPage/>);const trigger=screen.getByTestId('btn-nuovo-ente');trigger.focus();fireEvent.click(trigger);
     const dialog=screen.getByRole('dialog',{name:'Nuovo Ente'});expect(dialog).toHaveAttribute('aria-modal','true');

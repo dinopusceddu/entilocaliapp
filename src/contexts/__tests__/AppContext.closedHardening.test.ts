@@ -1287,12 +1287,9 @@ describe('AppProvider pending draft context contract', () => {
 
   it('StrictMode invalida il primo setup anche dopo il nuovo setup della stessa istanza', async () => {
     keepBootstrapRoleStable();
-    const oldGetAll = createDeferred<{ data: Entity[]; error: null }>();
-    let entityCalls = 0;
-    repositoryMocks.entityGetAll.mockImplementation(async () => {
-      if (++entityCalls === 1) return oldGetAll.promise;
-      return { data: [ENTITY_B], error: null };
-    });
+    const oldRole = createDeferred<{ data: UserRole; error: null }>();
+    repositoryMocks.userGetRole.mockReturnValueOnce(oldRole.promise);
+    repositoryMocks.entityGetAll.mockResolvedValue({ data: [ENTITY_B], error: null });
     repositoryMocks.stateGetAvailableYears.mockResolvedValue({
       data: [{ current_year: 2026 }],
       error: null,
@@ -1303,7 +1300,7 @@ describe('AppProvider pending draft context contract', () => {
       React.createElement(AppProvider, null, React.createElement(Probe))
     ));
 
-    await waitFor(() => expect(entityCalls).toBeGreaterThanOrEqual(2));
+    await waitFor(() => expect(repositoryMocks.userGetRole.mock.calls.length).toBeGreaterThanOrEqual(2));
     await waitFor(() => expect(providerContext.state.currentEntity?.id).toBe('B'));
     const storedB = localStorage.getItem('fl_last_context_u1');
     expect(JSON.parse(storedB || '{}')).toEqual(expect.objectContaining({ entityId: 'B', year: 2026 }));
@@ -1311,9 +1308,11 @@ describe('AppProvider pending draft context contract', () => {
     const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
 
     await act(async () => {
-      oldGetAll.resolve({ data: [ENTITY_A], error: null });
-      await oldGetAll.promise;
+      oldRole.resolve({ data: UserRole.ADMIN, error: null });
+      await oldRole.promise;
     });
+    expect(providerContext.state.currentUser.role).toBe(UserRole.GUEST);
+    expect(repositoryMocks.entityGetAll).toHaveBeenCalledTimes(1);
     expect(setItemSpy.mock.calls.filter(([key]) => key === 'fl_last_context_u1')).toHaveLength(0);
     expect(localStorage.getItem('fl_last_context_u1')).toBe(storedB);
     expect(providerContext.state.entities).toBe(entitiesB);

@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://fpcgil.lombardia.it/wp-content/uploads/2019/10/LOGO_LOMBARDIA.png" alt="FP CGIL Lombardia" width="260" />
+  <img src="./docs/LOGO_LOMBARDIA.png" alt="FP CGIL Lombardia" width="260" />
 </div>
 
 # Toolbox Funzioni Locali · Versione 2.0

@@ -83,7 +83,7 @@ export const loadEntitiesWorkflow = async (
         const legacyEntityId = localStorage.getItem('fl_last_entity_id');
         const legacyYear = localStorage.getItem('fl_last_year');
         if (legacyEntityId) {
-          const found = data.find((e: any) => e.id === legacyEntityId);
+          const found = data.find((e: any) => e.id === legacyEntityId && (filterUserId || e.user_id === user.id));
           if (found) {
             targetEntity = found;
             if (legacyYear) targetYear = parseAutoSelectableContextYear(legacyYear);
@@ -92,7 +92,9 @@ export const loadEntitiesWorkflow = async (
       }
 
       if (!targetEntity) {
-        targetEntity = data[0];
+        // Senza una preferenza personale, non aprire automaticamente un fondo altrui.
+        targetEntity = filterUserId ? data[0] : data.find(e => e.user_id === user.id);
+        if (!targetEntity) return null;
         try {
           const yearsRes = await deps.stateRepository.getAvailableYears(filterUserId, targetEntity.id);
           if (!shouldCommit()) return null;

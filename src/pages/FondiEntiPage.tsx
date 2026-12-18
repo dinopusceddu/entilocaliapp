@@ -46,7 +46,7 @@ export const FondiEntiPage: React.FC = () => {
 
   // Filtri e ricerca
   const [searchTerm, setSearchTerm] = useState('');
-  const [adminFilter, setAdminFilter] = useState<'all' | 'mine' | 'others'>('all');
+  const [adminFilter, setAdminFilter] = useState<'all' | 'mine' | 'others'>('mine');
   const [viewMode, setViewMode] = useState<'list' | 'compact'>('list');
 
   // Mappa profili utente per admin
@@ -321,7 +321,7 @@ export const FondiEntiPage: React.FC = () => {
       </div>
 
       {/* Box: RIPRENDI IL FONDO (se presente contesto recente) */}
-      {currentEntity && currentYear && (
+      {currentEntity && currentYear && filteredEntities.some(e => e.id === currentEntity.id) && (
         <div className="rounded-[8px] p-5 bg-white border border-slate-200 border-l-4 border-l-[#C8102E] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1 min-w-0 flex-1">
             <div className="flex items-center gap-2">

@@ -64,7 +64,7 @@ export const AreaFondoContextBar: React.FC<AreaFondoContextBarProps> = ({
   const [showFullName, setShowFullName] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [adminFilter, setAdminFilter] = useState<'all' | 'mine' | 'others'>('all');
+  const [adminFilter, setAdminFilter] = useState<'all' | 'mine' | 'others'>('mine');
   const [userProfiles, setUserProfiles] = useState<Record<string, { name: string; email: string }>>({});
   const [yearsByEntity, setYearsByEntity] = useState<Record<string, EntityYearItem[]>>({});
 
@@ -273,7 +273,13 @@ export const AreaFondoContextBar: React.FC<AreaFondoContextBarProps> = ({
           {/* Dropdown Unificato: [ Cambia Fondo ▾ ] */}
           <div className="relative" ref={dropdownRef}>
             <button
-              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+              onClick={() => {
+                if (!isDropdownOpen) {
+                  setAdminFilter('mine');
+                  setSearchQuery('');
+                }
+                setIsDropdownOpen(!isDropdownOpen);
+              }}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors"
               data-testid="area-fondo-entity-selector"
               aria-expanded={isDropdownOpen}

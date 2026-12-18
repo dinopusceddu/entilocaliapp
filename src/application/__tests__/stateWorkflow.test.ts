@@ -80,6 +80,15 @@ describe('stateWorkflow', () => {
       expect(localStorage.getItem('fl_last_context_u1')).toBeNull();
     });
 
+    it('mostra il catalogo ma non apre automaticamente enti altrui per un admin senza enti', async () => {
+      const admin = { id: 'admin1', role: UserRole.ADMIN };
+      const data = [{ id: 'external', user_id: 'another' }];
+      mockDeps.entityRepository.getAll.mockResolvedValue({ data, error: null });
+      expect(await loadEntitiesWorkflow(mockDeps, admin, mockDispatch)).toBeNull();
+      expect(mockDispatch).toHaveBeenCalledWith({ type: 'SET_ENTITIES', payload: data });
+      expect(mockDeps.stateRepository.getAvailableYears).not.toHaveBeenCalled();
+    });
+
     it('carica tutte le entità per un utente ADMIN (non filtra per user_id)', async () => {
       const mockData = [{ id: 'e1', name: 'Ente 1' }, { id: 'e2', name: 'Ente 2' }];
       const adminUser = { id: 'admin1', email: 'admin@test.it', role: UserRole.ADMIN };
