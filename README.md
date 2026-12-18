@@ -1,148 +1,66 @@
 <div align="center">
-  <img src="https://fpcgil.lombardia.it/wp-content/uploads/2019/10/LOGO_LOMBARDIA.png" alt="FP CGIL Lombardia" width="300" />
-  
-  # Toolbox Funzioni Locali
-  ### Applicazione per la costituzione, verifica, distribuzione e documentazione del Fondo risorse decentrate negli enti locali.
-  
-  [![Version](https://img.shields.io/badge/Versione-Beta_1.3-800000.svg)](https://github.com/dinopusceddu/entilocaliapp)
-  [![React](https://img.shields.io/badge/Framework-React_18-blue.svg)](https://react.dev/)
-  [![CCNL](https://img.shields.io/badge/Contratto-CCNL_2026-gold.svg)](https://www.aranagenzia.it/)
+  <img src="https://fpcgil.lombardia.it/wp-content/uploads/2019/10/LOGO_LOMBARDIA.png" alt="FP CGIL Lombardia" width="260" />
 </div>
 
----
+# Toolbox Funzioni Locali · Versione 2.0
 
-## 🚀 Cos'è Toolbox Funzioni Locali?
+**Toolbox Funzioni Locali** aiuta uffici degli enti locali, delegati e RSU a costituire il Fondo risorse decentrate, verificare gli importi e preparare il riparto e i documenti per la contrattazione integrativa. È sviluppata per **FP CGIL Lombardia**.
 
-**Toolbox Funzioni Locali** è lo strumento tecnico progettato per uffici, delegati, RSU e strutture sindacali.
-Nato dalla collaborazione con **FP CGIL Lombardia**, l'applicativo automatizza i calcoli finanziari, garantisce la conformità normativa e semplifica la documentazione amministrativa obbligatoria. L'applicazione è aggiornata all'ultima normativa vigente ed è in versione **Beta 1.3**.
+**[Apri l’applicazione](https://entilocaliapp.fpcgillombardia.workers.dev)** · [Codice della versione 2.0](https://github.com/dinopusceddu/entilocaliapp/tree/v2.0.0) · [Rapporto di collaudo](docs/release/VERSIONE_2.0_COLLAUDO.md)
 
----
+## Come iniziare con il Fondo 2027
 
-## 🆕 Novità della Versione Beta 1.3 — Configurazione fondi incentivanti 2026
+Dopo l’accesso, apri **Tutti i Fondi** e scegli l’ente e l’annualità. Se è la prima pratica, seleziona **Nuovo ente**. Per il 2027, la **Cabina di regia** mostra lo stato della pratica, i dati mancanti e i controlli da completare.
 
-La versione 1.3 introduce il nuovo flusso consolidato per la configurazione e il calcolo dei fondi del salario accessorio.
+1. **Raccogli i dati.** Scarica il modello Excel oppure importa un foglio già compilato. Puoi anche partire da una determina, una relazione in PDF o una descrizione testuale. Controlla le differenze proposte dall’AI prima di salvare.
+2. **Costituisci il Fondo.** Verifica il quadro storico 2016 e la base certificata 2026. Compila le risorse stabili e variabili, le decurtazioni e lo straordinario. Completa le sezioni per le Elevate Qualificazioni (EQ), il segretario e, se presente, la dirigenza.
+3. **Verifica gli importi.** Esamina le voci soggette ed escluse dal limite dell’art. 23, gli adeguamenti e il margine disponibile. Segui i collegamenti dei rilievi per tornare ai campi da correggere.
+4. **Distribuisci le risorse.** Confronta gli importi proposti con quelli concordati nel contratto integrativo. Registra le somme erogate, i residui e le economie.
+5. **Prepara i documenti.** Controlla la determina di costituzione precompilata, la relazione tecnico-finanziaria e i prospetti. Scarica i documenti in PDF o TXT e i riepiloghi in Excel.
 
-### 1. Nuovo flusso principale
-L'accesso al flusso 2026 avviene tramite:
-**Dashboard → Enti e Annualità → Configurazione fondi incentivanti**
-- **Raccolta dati** (Accesso prioritario): compilazione guidata in 8 passaggi.
-- **Costituzione dei fondi**: allineamento dei dati e visualizzazione dei prospetti.
-- *Nota:* Il vecchio flusso "Dati iniziali / Dati Generali Ente" è stato rimosso per evitare confusioni.
+> [!IMPORTANT]
+> Puoi salvare una bozza senza indicare il numero di partecipanti. Per concludere il riparto devi inserirlo esplicitamente. Se indichi **zero**, devi motivarlo e verificare che non siano previsti premi da distribuire a partecipanti assenti.
 
-### 2. Wizard 2026 / Raccolta dati
-Il percorso guidato raccoglie ed elabora:
-- Limite Art. 23, comma 2, D.Lgs. 75/2017;
-- Incremento stabile per aumento personale in organico;
-- Adeguamenti D.L. 25/2025;
-- Incrementi stabili (0,14%) e variabili (0,22%) del CCNL 23.02.2026;
-- Effetti del conglobamento indennità comparto (Art. 60);
-- Fondo lavoro straordinario ed economie;
-- Fondi PNRR;
-- Riepilogo e trasferimento dei dati verso la Costituzione dei fondi.
+## Consultazione e assistenza
 
-### 3. Costituzione dei fondi
-Allineamento e trasferimento automatico per i seguenti schemi:
-- Fondo accessorio personale dipendente;
-- Fondo Elevate Qualificazioni (EQ);
-- Fondo Segretario Comunale;
-- Fondo Dirigenza;
-- Prospetto complessivo di verifica limite Art. 23, con separazione automatica delle risorse escluse e soggette.
+- **Normativa e pareri ARAN** — Cerca per parola, codice, contratto o articolo e consulta i collegamenti tra fonti e schede della guida.
+- **Richiedi info** — Formula domande a Gemini tenendo conto dei dati della pratica aperta. La piattaforma gestisce la chiave API. La quota iniziale è di **20 risposte completate al giorno per utente**. Gli amministratori possono modificare la soglia e consultare i consumi.
+- **NotebookLM** — Apri l’assistente sulle fonti normative dalla Toolbox. Il servizio si apre in una nuova scheda e richiede un account Google.
 
-### 4. Persistenza dei dati
-- **Supabase (Remoto)**: Database principale per il salvataggio definitivo.
-- **localStorage (Locale)**: Protegge in modo durevole le bozze di compilazione del wizard e l'ultimo snapshot di trasferimento tra sessioni e alla chiusura del browser.
-- **Chiavi locali principali**:
-  - `fl_wizard2026_draft_*`: Bozza del wizard corrente.
-  - `fl_wizard2026_last_transfer_*`: Snapshot dell'ultimo trasferimento andato a buon fine.
-  - `fl_draft_*`: Altre bozze del fondo.
-- *Nota:* Le bozze locali non sostituiscono il salvataggio remoto su Supabase.
+Verifica gli importi e i riferimenti proposti dall’AI sui documenti originali. Prima della firma, completa gli eventuali segnaposto e controlla lo stato di bozza dei documenti.
 
-### 5. Pulizia legacy
-- Rimozione del vecchio modulo legacy `dataEntry`.
-- Rimozione del vecchio Wizard "Dati Generali Ente".
-- Sostituzione di tutti i link e route legacy con il nuovo modulo unificato.
+## Sviluppo locale
 
-### 6. Stato rilascio
-La versione Beta 1.3 è predisposta per il rilascio su branch dedicato e dovrà essere portata in produzione solo dopo il superamento dei test locali, push del branch, verifica in ambiente preview e collaudo manuale.
+L’interfaccia usa React 18, TypeScript, Vite e Tailwind CSS. Supabase gestisce autenticazione, database PostgreSQL ed Edge Functions. L’applicazione è pubblicata su Cloudflare Workers con asset statici.
 
-### 7. Configurazione ambiente
-Per l'attivazione locale, creare un file `.env` o configurare le variabili d'ambiente:
+Per riprodurre l’ambiente usato dai controlli GitHub, usa Node.js 24.14.0 e npm 11.9.0.
+
 ```bash
+git clone https://github.com/dinopusceddu/entilocaliapp.git
+cd entilocaliapp
+npm ci
+```
+
+Crea un file `.env.local` nella radice del progetto e inserisci i valori di un ambiente Supabase di sviluppo configurato per l’applicazione.
+
+```dotenv
 VITE_SUPABASE_URL=
 VITE_SUPABASE_ANON_KEY=
 ```
-> [!IMPORTANT]
-> - Non committare mai i file `.env` o `.env.local`.
-> - Non inserire chiavi Supabase reali nel README.
-> - Non utilizzare mai chiavi `service_role` ad alto privilegio nel frontend.
 
----
+Usa soltanto la chiave pubblica `anon` nel frontend. Conserva le chiavi Gemini e `service_role` sul server. Tieni `.env.local` fuori da Git.
 
-## 🆕 Novità della Versione Beta 1.2
+| Comando | Funzione |
+| --- | --- |
+| `npm run dev` | Avvia il server locale |
+| `npx tsc --noEmit` | Controlla i tipi TypeScript |
+| `npx vitest run` | Esegue la suite Vitest |
+| `npm run build` | Compila l’applicazione |
+| `npm run preview` | Avvia l’anteprima della build |
 
-La nuova versione introduce strumenti avanzati per la raccolta dati e la gestione documentale:
+## Rilasci e documentazione
 
-*   **Generatore automatico lettera richiesta dati**: Creazione istantanea della lettera formale per l'ente, con evidenza automatica dei dati mancanti nel sistema;
-*   **Esportazione multi-formato**: Lettere scaricabili in PDF professionale e Markdown;
-*   **Importazione CSV Dati Ente**: Sistema di caricamento rapido per la configurazione iniziale dei dati generali dell'ente;
-*   **Template CSV Semplificato**: Modello scaricabile pronto all'uso per facilitare la raccolta dati dai delegati;
-*   **Strumenti Import/Export Centralizzati**: Nuova barra strumenti unificata che distingue chiaramente tra:
-    *   **CSV**: per la configurazione iniziale dei soli dati anagrafici e tecnici dell'ente;
-    *   **Excel**: per il backup e ripristino completo di tutto lo stato del fondo (incluse risorse e decurtazioni).
+La versione `v2.0.0` ha superato **2.764 test in 224 suite**. Il [rapporto di collaudo](docs/release/VERSIONE_2.0_COLLAUDO.md) descrive anche le verifiche nel browser, sui documenti e in staging.
 
----
-
-## 🆕 Novità della Versione Beta 1.1
-
-La versione 1.1 ha introdotto gli adeguamenti normativi per il triennio 2022-2024:
-
-*   Aggiornamento al CCNL Funzioni Locali 23.02.2026;
-*   Calcolo incrementi stabili (0,14%) e variabili (0,22%);
-*   Gestione arretrati 2024-2025 e conglobamento indennità di comparto;
-*   Verifica limite 48% (D.L. 25/2025) e stabilizzazione alias normativi;
-*   Guida normativa contestuale voce-per-voce;
-*   Aggiornamento report PDF, Determina e Tabella 15.
-
----
-
-## 🛠️ Stack Tecnico
-
-- **Frontend**: React 18 + TypeScript + Vite.
-- **Styling**: Tailwind CSS v3 (Custom Brand Theme).
-- **Backend**: Supabase.
-- **Infrastruttura**: Cloudflare Pages / Workers.
-
----
-
-## 🏃 Avvio Rapido (Sviluppo Locale)
-
-### Prerequisiti
-- **Node.js** (versione 18 o superiore)
-- **NPM** o **Yarn**
-
-### Installazione
-1. Clonare il repository:
-   ```bash
-   git clone https://github.com/dinopusceddu/entilocaliapp.git
-   ```
-2. Installare le dipendenze:
-   ```bash
-   npm install
-   ```
-3. Avviare il server di sviluppo:
-   ```bash
-   npm run dev
-   ```
-
----
-
-<div align="center">
-  <sub>Sviluppato per <b>FP CGIL Lombardia</b></sub>
-</div>
-
-
----
-
-## Rilascio B1 RBR7 - 28 ottobre 2026
-
-Il riferimento operativo e il [registro del rilascio B1 RBR7](docs/release/B1_RBR7_20261028.md), con identita del candidato, normalizzazioni, backend applicato e vincoli di deployment. I contenuti precedenti restano conservati come documentazione storica. La ricostruzione locale e nella Fase B; build/typecheck/test della Fase C non ancora eseguiti. Workers Builds resta disabilitato.
+- [Guida e note delle versioni precedenti](https://github.com/dinopusceddu/entilocaliapp/blob/backup-pre-v2.0/README.md)
+- [Registro del rilascio del 28 ottobre 2026](docs/release/B1_RBR7_20261028.md)
