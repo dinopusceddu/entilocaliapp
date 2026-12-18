@@ -1246,23 +1246,30 @@ export function Allocation2027Section({ legacyLabels }: { legacyLabels: Record<s
                   step="1"
                   className={control}
                   value={draft.performanceParticipants ?? ''}
-                  placeholder={personnelCount != null ? String(personnelCount) : 'Es. 25'}
+                  placeholder="Es. 25"
                   onChange={event => {
                     const raw = event.target.value;
                     if (raw === '') {
-                      update({ performanceParticipants: undefined });
+                      update({ performanceParticipants: undefined, zeroParticipantsReason: undefined });
                       return;
                     }
                     const parsed = Number(raw);
-                    if (Number.isFinite(parsed) && parsed >= 0) {
-                      update({ performanceParticipants: Math.floor(parsed) });
+                    if (Number.isSafeInteger(parsed) && parsed >= 0) {
+                      update({ performanceParticipants: parsed, zeroParticipantsReason: parsed === 0 ? draft.zeroParticipantsReason : undefined });
                     }
                   }}
                 />
               </label>
               <p className="text-[11px] text-slate-600">
-                Inserisci direttamente il numero totale di partecipanti (non dirigenti) senza doverli censire uno ad uno in Personale in servizio. Se lasciato vuoto viene usato l’eventuale elenco di Personale in servizio.
+                Obbligatorio per il riparto definitivo. Puoi salvare la bozza senza indicare il numero.
               </p>
+              {draft.performanceParticipants === 0 && (
+                <label className="block text-sm font-medium">
+                  Motivazione dell’assenza di partecipanti
+                  <textarea className={control} value={draft.zeroParticipantsReason ?? ''}
+                    onChange={event => update({ zeroParticipantsReason: event.target.value })} />
+                </label>
+              )}
             </div>
 
             {art48Applicable === false ? (

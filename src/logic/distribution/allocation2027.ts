@@ -299,10 +299,7 @@ export function resolveAllocation2027(fund: Pick<FundData, 'annualData' | 'distr
   };
 
   const simulation = uses.issues.length > 0 || basis == null;
-  const personnelInfo = resolveDistributionPersonnel(
-    draft?.performanceParticipants ?? annual.ccnl2024?.personaleInServizio01012026,
-    fund.personaleServizio?.dettagli ?? []
-  );
+  const personnelInfo = resolveDistributionPersonnel(draft?.performanceParticipants);
   const criteria = fund.distribuzioneRisorseData;
   const projects = draft?.organisationalProjects ?? [];
   const performancePlan = projectPerformancePlan2027({
@@ -340,6 +337,14 @@ export function resolveAllocation2027(fund: Pick<FundData, 'annualData' | 'distr
 
   const issues: { target: string; message: string }[] = [];
   const issue = (target: string, message: string) => issues.push({ target, message });
+  if (personnelInfo.count == null || !Number.isSafeInteger(personnelInfo.count)) {
+    issue('participants', 'Indicare il numero intero dei partecipanti prima di concludere il riparto.');
+  } else if (personnelInfo.count === 0) {
+    if (!draft?.zeroParticipantsReason?.trim()) issue('participants', 'Motivare l’assenza di partecipanti.');
+    if (rows.some(row => isPerformanceRow(row) && [row.proposed, row.agreed, row.paid].some(amount => (amount ?? 0) > 0))) {
+      issue('participants', 'Con zero partecipanti non è possibile assegnare o liquidare premi di performance.');
+    }
+  }
   const hasAgreement = rows.some(row => row.agreed != null);
   const isDistributionPhase = (draft?.phase ?? (hasAgreement || rows.some(r => r.paid != null || r.savings != null) || draft?.closeout?.savings != null ? 'distribution' : 'planning')) === 'distribution';
   const rowBudgetRef = (row: AllocationRow2027) =>
@@ -444,10 +449,7 @@ export function resolveAllocation2027(fund: Pick<FundData, 'annualData' | 'distr
   // Controllo art. 48 maggiorazione premio individuale (solo se riga active e criteri incoerenti)
   const premiumRows = rows.filter(row => row.institute === 'individualPremium' && (cents(row.proposed) > 0 || cents(row.agreed) > 0));
   if (premiumRows.length > 0) {
-    const personnelCheck = resolveDistributionPersonnel(
-      draft?.performanceParticipants ?? annual.ccnl2024?.personaleInServizio01012026,
-      fund.personaleServizio?.dettagli ?? []
-    );
+    const personnelCheck = personnelInfo;
     const pctMagg = fund.distribuzioneRisorseData.criteri_percMaggiorazionePremio;
     const pctBenef = fund.distribuzioneRisorseData.criteri_percDipendentiBonus;
     if (personnelCheck.count !== null && !personnelCheck.art48Applicable) {

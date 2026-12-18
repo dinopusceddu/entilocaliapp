@@ -405,6 +405,7 @@ export interface PerformanceConsuntivo2027 {
 export interface Allocation2027 {
   phase?: 'planning' | 'distribution';
   performanceParticipants?: number;
+  zeroParticipantsReason?: string;
   rows?: AllocationRow2027[];
   organisationalProjects?: OrganisationalProject2027[];
   performanceConsuntivo?: PerformanceConsuntivo2027;

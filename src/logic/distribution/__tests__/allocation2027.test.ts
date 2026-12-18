@@ -32,9 +32,24 @@ function setup() {
 }
 
 describe('Prospetto annuale di utilizzo 2027', () => {
+  it('distingue zero motivato da campo vuoto anche con personale storico', () => {
+    const { a, run } = setup();
+    Object.assign(a, { ccnl2024: { ...a.ccnl2024, personaleInServizio01012026: 12 } });
+    const messages = () => run().issues.filter(i => i.target === 'participants').map(i => i.message).join(' ');
+    expect(run().personnelCount).toBeNull();
+    expect(messages()).toMatch(/numero/);
+    a.riparto2027 = { performanceParticipants: 0, zeroParticipantsReason: '  ' };
+    expect(messages()).toMatch(/Motivare/);
+    a.riparto2027.zeroParticipantsReason = 'Nessun beneficiario';
+    expect(messages()).not.toMatch(/Motivare/);
+    a.riparto2027.rows = [{ id: 'p', institute: 'individual', agreed: 100, source: 'stable' }];
+    expect(messages()).toMatch(/premi/);
+    a.riparto2027.performanceParticipants = 8;
+    expect(messages()).toBe('');
+  });
   it('riconcilia il disponibile con liquidato, debiti residui ed economie documentate', () => {
     const { fund, a, run } = setup();
-    a.riparto2027 = { agreement: 'CCI 2027', closeout: { act: 'Consuntivo 2027', savings: 69000 }, rows: [
+    a.riparto2027 = { performanceParticipants: 5, agreement: 'CCI 2027', closeout: { act: 'Consuntivo 2027', savings: 69000 }, rows: [
       { id: 'p', institute: 'organisational', source: 'variable', agreed: 3000, proposed: 3000, paid: 1200, savings: 600, budget: 50, act: 'CCI', paymentAct: 'L1' },
       { id: 's', institute: 'individual', source: 'stable', agreed: 3600, proposed: 3600, act: 'CCI' },
       { id: 'vincolo:tech', institute: 'statutory', source: 'tech', proposed: 2000, agreed: 2000 },
@@ -200,6 +215,7 @@ describe('Prospetto annuale di utilizzo 2027', () => {
     };
     expect(FundDataSchema.safeParse(fund).success).toBe(true);
 
+    a.riparto2027 = { performanceParticipants: 5 };
     // Senza righe manuali in riparto2027, la riga vincolata generata rispecchia esattamente denominazione, norma e importo
     const initial = run();
     expect(initial.sources.find(s => s.id === 'tech')).toMatchObject({
@@ -214,6 +230,7 @@ describe('Prospetto annuale di utilizzo 2027', () => {
 
     // In difetto (€ 4.000 invece di € 5.000) -> segnala scostamento
     a.riparto2027 = {
+      performanceParticipants: 5,
       rows: [{ id: 'vincolo:tech', institute: 'statutory', source: 'tech', proposed: 4000 }],
     };
     expect(run().issues).toEqual(

@@ -474,6 +474,7 @@ export const workbookLabels: Record<string, string> = {
   'annualData.riparto2027.performanceConsuntivo.premiumSavings': 'Economie a consuntivo sulla maggiorazione del premio individuale (N03)',
   'annualData.riparto2027.performanceConsuntivo.organisationalPaid': 'Importo liquidato per la performance organizzativa netta (N01)',
   'annualData.riparto2027.performanceConsuntivo.organisationalSavings': 'Economie a consuntivo sulla performance organizzativa netta (N01)',
+  zeroParticipantsReason: 'Motivazione per assenza di partecipanti',
   performanceParticipants: 'Numero di dipendenti che partecipano alla distribuzione del Fondo 2027',
 };
 

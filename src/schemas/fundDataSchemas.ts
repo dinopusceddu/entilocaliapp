@@ -300,6 +300,7 @@ const allowanceAllocationSchema = z.object({
 export const AnnualDataSchema = z.object({
   riparto2027: z.object({
     phase: z.enum(['planning', 'distribution']).optional(),
+    zeroParticipantsReason: z.string().optional(),
     performanceParticipants: z.number().int().nonnegative().optional(),
     rows: z.array(z.object({
       id: z.string().min(1), institute: AllocationInstituteSchema.optional(), source: z.string().optional(),

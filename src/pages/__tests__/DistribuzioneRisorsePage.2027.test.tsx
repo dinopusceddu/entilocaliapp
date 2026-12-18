@@ -194,8 +194,10 @@ describe('DistribuzioneRisorsePage — Revisione 2027', () => {
       fund.distribuzioneRisorseData.criteri_percPerfIndividuale = 50;
     });
 
-    // Dicitura "Modulo dedicato" rimossa e con 1 solo dipendente, Art. 48 risulta disattivato automaticamente
+    // L’elenco storico non sostituisce la dichiarazione esplicita.
     expect(screen.queryByText(/Modulo dedicato/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId('art48-module-2027')).toHaveTextContent(/Organico da acquisire/i);
+    fireEvent.change(screen.getByLabelText(/Numero di dipendenti che partecipano/i), {target:{value:'1'}});
     expect(screen.getByTestId('art48-module-2027')).toHaveTextContent(/Disattivato \(1 dip\. ≤ 5\)/i);
 
     // Budget automatico Performance = 20.000 (10.000 ind / 10.000 org), progetti = 1.000, org netta = 9.000
