@@ -203,10 +203,7 @@ jobs:
           NODE_OPTIONS: --require=${{ runner.temp }}/f3-network-guard.cjs
           F3_CI_PHASE: typecheck
         run: node node_modules/typescript/bin/tsc --noEmit
-      # Broad tracked suite, except this file: one contract requires the
-      # untracked ASTRA_RSU_AUDIT_REPORT.md. Its 23 tests are explicitly outside
-      # this initial CI scope; no test assertions or golden files are changed.
-      - name: Offline Vitest suite with documented external-document exclusion
+      - name: Complete offline Vitest suite
         env:
           NODE_OPTIONS: --require=${{ runner.temp }}/f3-network-guard.cjs
           F3_CI_PHASE: vitest
@@ -214,14 +211,13 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import { execFileSync, spawnSync } from 'node:child_process';
-          const excluded = 'src/domain/__tests__/provenance.test.ts';
           const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0');
           const files = tracked.filter(path =>
             /\.(test|spec)\.(js|mjs|cjs|ts|mts|cts|jsx|tsx)$/.test(path) &&
-            !path.startsWith('e2e/') && path !== excluded
+            !path.startsWith('e2e/')
           );
           if (files.length === 0) throw new Error('No tracked offline tests found');
-          console.log('Running ' + files.length + ' tracked test files; excluded: ' + excluded);
+          console.log('Running ' + files.length + ' tracked test files');
           const result = spawnSync(process.execPath, [
             'node_modules/vitest/vitest.mjs', 'run', ...files, '--threads', '--isolate',
           ], { stdio: 'inherit' });
