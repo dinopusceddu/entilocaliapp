@@ -67,21 +67,6 @@ function resolveGeminiKey() {
   };
 }
 
-async function parseGeminiError(res: Response): Promise<string> {
-  try {
-    const text = await res.text();
-    try {
-      const parsed = JSON.parse(text) as { error?: { message?: string } };
-      if (parsed?.error?.message) return String(parsed.error.message).trim().slice(0, 240);
-    } catch {
-      // fall through
-    }
-    return text.trim().slice(0, 240);
-  } catch {
-    return "";
-  }
-}
-
 async function callGemini(params: {
   apiKey: string;
   modelId: string;
@@ -120,7 +105,6 @@ async function callGemini(params: {
     );
 
     if (!res.ok) {
-      const detail = await parseGeminiError(res);
       if (res.status === 401 || res.status === 403) {
         return {
           ok: false,
@@ -148,7 +132,7 @@ async function callGemini(params: {
       return {
         ok: false,
         status: 502,
-        message: `Errore Gemini (${res.status})${detail ? `: ${detail}` : "."}`,
+        message: `Errore Gemini (${res.status}).`,
       };
     }
 
@@ -162,12 +146,12 @@ async function callGemini(params: {
         .join("")
         .trim() || "";
 
-    if (!text) {
-      const reason = String(data?.candidates?.[0]?.finishReason || "");
+    const reason = String(data?.candidates?.[0]?.finishReason || "");
+    if (!text || reason !== "STOP") {
       return {
         ok: false,
         status: 502,
-        message: `Il modello AI non ha restituito testo utile${reason ? ` (${reason})` : ""}.`,
+        message: `Il modello AI non ha completato la risposta${reason ? ` (${reason})` : ""}.`,
       };
     }
 
@@ -275,182 +259,182 @@ Deno.serve(async (req) => {
     let completed = false;
     try {
 
-    interface CollectedChunk {
-      content: string;
-      metadata?: {
-        title?: string;
-        source?: string;
-        url?: string;
-        part?: number;
-      };
-    }
-
-    let chunks: CollectedChunk[] = [];
-
-    // 1. Ricerca vettoriale opzionale se OPENAI_API_KEY è disponibile
-    if (openaiKey) {
-      try {
-        const aiResponse = await fetch("https://api.openai.com/v1/embeddings", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${openaiKey}`,
-          },
-          body: JSON.stringify({
-            input: query,
-            model: "text-embedding-3-small",
-          }),
-        });
-        if (aiResponse.ok) {
-          const aiData = await aiResponse.json();
-          const queryEmbedding = aiData?.data?.[0]?.embedding;
-          if (Array.isArray(queryEmbedding)) {
-            const { data: matched } = await supabase.rpc("match_document_chunks", {
-              query_embedding: queryEmbedding,
-              match_threshold: 0.25,
-              match_count: 5,
-            });
-            if (Array.isArray(matched) && matched.length > 0) {
-              chunks = matched;
-            }
-          }
-        }
-      } catch {
-        // Fallback testuale sotto
+      interface CollectedChunk {
+        content: string;
+        metadata?: {
+          title?: string;
+          source?: string;
+          url?: string;
+          part?: number;
+        };
       }
-    }
 
-    // 2. Fallback testuale su document_chunks e pareri_aran_staging se non abbiamo risultati vettoriali
-    if (chunks.length === 0) {
-      const keywords = extractSearchKeywords(query);
-      if (keywords.length > 0) {
+      let chunks: CollectedChunk[] = [];
+
+      // 1. Ricerca vettoriale opzionale se OPENAI_API_KEY è disponibile
+      if (openaiKey) {
         try {
-          const orFilter = keywords.map((kw) => `content.ilike.%${kw}%`).join(",");
-          const { data: textChunks } = await supabase
-            .from("document_chunks")
-            .select("content, metadata")
-            .or(orFilter)
-            .limit(5);
-          if (Array.isArray(textChunks) && textChunks.length > 0) {
-            chunks = textChunks;
-          }
-        } catch {
-          // ignore if table absent
-        }
-
-        try {
-          const aranFilter = keywords
-            .slice(0, 3)
-            .flatMap((kw) => [
-              `titolo.ilike.%${kw}%`,
-              `quesito.ilike.%${kw}%`,
-              `risposta.ilike.%${kw}%`,
-            ])
-            .join(",");
-          const { data: aranRows } = await supabase
-            .from("pareri_aran_staging")
-            .select("aran_id, titolo, quesito, risposta, url_fonte")
-            .eq("stato", "published")
-            .eq("is_current", true)
-            .or(aranFilter)
-            .limit(4);
-          if (Array.isArray(aranRows) && aranRows.length > 0) {
-            for (const p of aranRows as Array<{
-              aran_id?: string;
-              titolo?: string;
-              quesito?: string;
-              risposta?: string;
-              url_fonte?: string;
-            }>) {
-              chunks.push({
-                content: `PARERE ARAN ${p.aran_id || ""} · ${p.titolo || ""}\nQuesito: ${p.quesito || ""}\nRisposta: ${p.risposta || ""}`.slice(0, 1800),
-                metadata: {
-                  title: `Parere ARAN ${p.aran_id || ""}${p.titolo ? ` — ${p.titolo}` : ""}`.trim(),
-                  url: p.url_fonte || undefined,
-                },
-              });
-            }
-          }
-        } catch {
-          // ignore if table absent
-        }
-      }
-    }
-
-    const ragSection =
-      chunks.length > 0
-        ? chunks.map((c) => c.content).join("\n\n---\n\n")
-        : "Nessun estratto testuale specifico recuperato dal database documenti locale per questa query (applica comunque la disciplina normativa e contrattuale aggiornata e i dati della pratica).";
-
-    const contextData =
-      typeof body.contextData === "string" && body.contextData.trim()
-        ? body.contextData.trim().slice(0, 24_000)
-        : "";
-
-    const historyTurns: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> =
-      Array.isArray(body.history)
-        ? body.history
-            .slice(-8)
-            .filter(
-              (m) =>
-                (m?.role === "user" || m?.role === "assistant" || m?.role === "model") &&
-                typeof m?.content === "string" &&
-                m.content.trim().length > 0
-            )
-            .map((m) => ({
-              role: m.role === "user" ? ("user" as const) : ("model" as const),
-              parts: [{ text: String(m.content).slice(0, 3000) }],
-            }))
-        : [];
-
-    const finalUserText = [
-      contextData
-        ? `=== DATI SPECIFICI DELLA PRATICA DELL'ENTE ===\n${contextData}\n=============================================`
-        : "",
-      `=== FONTI DOCUMENTALI E PARERI ARAN ESTRATTI ===\n${ragSection}\n===============================================`,
-      `DOMANDA DELL'UTENTE:\n${query}`,
-    ]
-      .filter(Boolean)
-      .join("\n\n");
-
-    const aiRes = await callGemini({
-      apiKey: keyInfo.effectiveKey,
-      modelId,
-      systemInstruction: SYSTEM_INSTRUCTION,
-      contents: [...historyTurns, { role: "user", parts: [{ text: finalUserText }] }],
-      maxOutputTokens: 4096,
-      temperature: 0.2,
-      timeoutMs: 60_000,
-    });
-
-    if (!aiRes.ok) {
-      return json({ error: aiRes.message }, aiRes.status);
-    }
-
-    const sources = chunks.flatMap((chunk) => {
-      const metadata = chunk.metadata;
-      const title = metadata?.title || metadata?.source;
-      return title
-        ? [
-            {
-              title,
-              url: metadata?.url,
-              part: metadata?.part,
-              excerpt: chunk.content,
+          const aiResponse = await fetch("https://api.openai.com/v1/embeddings", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${openaiKey}`,
             },
-          ]
-        : [];
-    });
+            body: JSON.stringify({
+              input: query,
+              model: "text-embedding-3-small",
+            }),
+          });
+          if (aiResponse.ok) {
+            const aiData = await aiResponse.json();
+            const queryEmbedding = aiData?.data?.[0]?.embedding;
+            if (Array.isArray(queryEmbedding)) {
+              const { data: matched } = await supabase.rpc("match_document_chunks", {
+                query_embedding: queryEmbedding,
+                match_threshold: 0.25,
+                match_count: 5,
+              });
+              if (Array.isArray(matched) && matched.length > 0) {
+                chunks = matched;
+              }
+            }
+          }
+        } catch {
+          // Fallback testuale sotto
+        }
+      }
 
-    const { data: counted, error: finishError } = await supabase.rpc("chat_finish", { p_id: ticket, p_success: true });
-    if (finishError || !counted) return json({ error: "Conferma quota non disponibile." }, 503);
-    completed = true;
-    return json({
-      answer: aiRes.text,
-      sources,
-      keySource: keyInfo.keySource,
-      model: modelId,
-    });
+      // 2. Fallback testuale su document_chunks e pareri_aran_staging se non abbiamo risultati vettoriali
+      if (chunks.length === 0) {
+        const keywords = extractSearchKeywords(query);
+        if (keywords.length > 0) {
+          try {
+            const orFilter = keywords.map((kw) => `content.ilike.%${kw}%`).join(",");
+            const { data: textChunks } = await supabase
+              .from("document_chunks")
+              .select("content, metadata")
+              .or(orFilter)
+              .limit(5);
+            if (Array.isArray(textChunks) && textChunks.length > 0) {
+              chunks = textChunks;
+            }
+          } catch {
+            // ignore if table absent
+          }
+
+          try {
+            const aranFilter = keywords
+              .slice(0, 3)
+              .flatMap((kw) => [
+                `titolo.ilike.%${kw}%`,
+                `quesito.ilike.%${kw}%`,
+                `risposta.ilike.%${kw}%`,
+              ])
+              .join(",");
+            const { data: aranRows } = await supabase
+              .from("pareri_aran_staging")
+              .select("aran_id, titolo, quesito, risposta, url_fonte")
+              .eq("stato", "published")
+              .eq("is_current", true)
+              .or(aranFilter)
+              .limit(4);
+            if (Array.isArray(aranRows) && aranRows.length > 0) {
+              for (const p of aranRows as Array<{
+                aran_id?: string;
+                titolo?: string;
+                quesito?: string;
+                risposta?: string;
+                url_fonte?: string;
+              }>) {
+                chunks.push({
+                  content: `PARERE ARAN ${p.aran_id || ""} · ${p.titolo || ""}\nQuesito: ${p.quesito || ""}\nRisposta: ${p.risposta || ""}`.slice(0, 1800),
+                  metadata: {
+                    title: `Parere ARAN ${p.aran_id || ""}${p.titolo ? ` — ${p.titolo}` : ""}`.trim(),
+                    url: p.url_fonte || undefined,
+                  },
+                });
+              }
+            }
+          } catch {
+            // ignore if table absent
+          }
+        }
+      }
+
+      const ragSection =
+        chunks.length > 0
+          ? chunks.map((c) => c.content).join("\n\n---\n\n")
+          : "Nessun estratto testuale specifico recuperato dal database documenti locale per questa query (applica comunque la disciplina normativa e contrattuale aggiornata e i dati della pratica).";
+
+      const contextData =
+        typeof body.contextData === "string" && body.contextData.trim()
+          ? body.contextData.trim().slice(0, 24_000)
+          : "";
+
+      const historyTurns: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> =
+        Array.isArray(body.history)
+          ? body.history
+              .slice(-8)
+              .filter(
+                (m) =>
+                  (m?.role === "user" || m?.role === "assistant" || m?.role === "model") &&
+                  typeof m?.content === "string" &&
+                  m.content.trim().length > 0
+              )
+              .map((m) => ({
+                role: m.role === "user" ? ("user" as const) : ("model" as const),
+                parts: [{ text: String(m.content).slice(0, 3000) }],
+              }))
+          : [];
+
+      const finalUserText = [
+        contextData
+          ? `=== DATI SPECIFICI DELLA PRATICA DELL'ENTE ===\n${contextData}\n=============================================`
+          : "",
+        `=== FONTI DOCUMENTALI E PARERI ARAN ESTRATTI ===\n${ragSection}\n===============================================`,
+        `DOMANDA DELL'UTENTE:\n${query}`,
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+
+      const aiRes = await callGemini({
+        apiKey: keyInfo.effectiveKey,
+        modelId,
+        systemInstruction: SYSTEM_INSTRUCTION,
+        contents: [...historyTurns, { role: "user", parts: [{ text: finalUserText }] }],
+        maxOutputTokens: 4096,
+        temperature: 0.2,
+        timeoutMs: 60_000,
+      });
+
+      if (!aiRes.ok) {
+        return json({ error: aiRes.message }, aiRes.status);
+      }
+
+      const sources = chunks.flatMap((chunk) => {
+        const metadata = chunk.metadata;
+        const title = metadata?.title || metadata?.source;
+        return title
+          ? [
+              {
+                title,
+                url: metadata?.url,
+                part: metadata?.part,
+                excerpt: chunk.content,
+              },
+            ]
+          : [];
+      });
+
+      const { data: counted, error: finishError } = await supabase.rpc("chat_finish", { p_id: ticket, p_success: true });
+      if (finishError || !counted) return json({ error: "Conferma quota non disponibile." }, 503);
+      completed = true;
+      return json({
+        answer: aiRes.text,
+        sources,
+        keySource: keyInfo.keySource,
+        model: modelId,
+      });
     } finally {
       if (!completed) await supabase.rpc("chat_finish", { p_id: ticket, p_success: false });
     }

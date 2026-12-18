@@ -19,8 +19,14 @@ export function seedDocuments2027(fund, index, year) {
     opinionOutcome: 'FAVORABLE', firmaDigitale: 'Responsabile sintetico',
   };
   if (index === 1) return;
+  a.aperturaFondo2027.compartment60 = { actAmount: 0, included: 0, actSource: 'Riscontro sintetico R1: assenza di destinatari 2026',
+    rosterSource: 'Prospetto sintetico P1 al 1° gennaio 2026', rosterComplete: true, population: [], originalBase: 100000 };
+  a.costituzione2027.adoption = 'adopted';
+  Object.assign(fund.fondoElevateQualificazioniData, {
+    st_art16c2_retribuzionePosizione: 24000, va_art16c3_retribuzioneRisultato: 6000,
+  });
   const act = 'Ipotesi di riparto sintetica P1/2027';
-  a.riparto2027 = { agreement: 'CCI sintetico n. 12/2027 (registrazione parziale)', rows: [
+  a.riparto2027 = { performanceParticipants: 5, agreement: 'CCI sintetico n. 12/2027 (registrazione parziale)', rows: [
     { id: 'performance-docs', institute: 'organisational', source: 'variable', proposed: 1400, act },
     { id: 'specifiche-docs', institute: 'responsibilities', source: 'variable', proposed: 1200, act },
     { id: 'welfare-docs', institute: 'welfare', source: 'variable', proposed: 2400, act },
@@ -77,11 +83,11 @@ export async function verifyDocuments2027({ entities, openSession, openFund, wiz
     hasPair(determina, 'Parte stabile prima delle decurtazioni', 100000);
     hasPair(determina, 'Parte variabile prima delle decurtazioni', 8000);
     hasPair(determina, 'Decurtazioni documentate', 1000);
-    hasPair(determina, 'Fondo costituito dopo le decurtazioni', 107000);
+    hasPair(determina, 'Fondo dopo le decurtazioni', 107000);
     hasPair(determina, 'Comparto rilevante per il limite', 105000);
     assert.match(determina, /Determina sintetica 2027 F1/);
     const determinaTxt = await download(page, 'Scarica TXT', 'determina-costituzione-2027.txt');
-    hasPair(determinaTxt, 'Fondo costituito dopo le decurtazioni', 107000);
+    hasPair(determinaTxt, 'Fondo dopo le decurtazioni', 107000);
     await pick(page, 'Relazione tecnico-finanziaria');
     const relazione = await download(page, 'Scarica TXT', 'relazione-tecnico-finanziaria-2027.txt');
     hasPair(relazione, 'Limite applicabile', 220000);
@@ -103,7 +109,7 @@ export async function verifyDocuments2027({ entities, openSession, openFund, wiz
       assert.ok(row, name + ' · ' + label);
       return row.values.slice(2);
     }
-    assert.equal(cells('Costituzione', 'Fondo costituito dopo le decurtazioni')[0], 107000);
+    assert.equal(cells('Costituzione', 'Fondo dopo le decurtazioni')[0], 107000);
     assert.equal(cells('Costituzione', 'Comparto rilevante per il limite')[0], 105000);
     assert.equal(cells('Limite', 'Risorse complessive rilevanti')[0], 145000);
     assert.equal(cells('Utilizzi', 'Oneri fissi già spettanti')[0], 30000);
@@ -124,10 +130,10 @@ export async function verifyDocuments2027({ entities, openSession, openFund, wiz
     await previewRow.getByRole('button').click();
     const perf = page.locator('#riparto-performance-docs');
     const welfare = page.locator('#riparto-welfare-docs');
-    await expect(perf.locator('summary')).toBeFocused();
-    await perf.getByLabel('Importo proposto', { exact: true }).fill('1500');
-    await welfare.locator('summary').click();
-    await welfare.getByLabel('Importo proposto', { exact: true }).fill('2300');
+    await expect(perf.locator(':scope > summary')).toBeFocused();
+    await perf.getByLabel('Importo stanziato / concordato (€)', { exact: true }).fill('1500');
+    await welfare.locator(':scope > summary').click();
+    await welfare.getByLabel('Importo stanziato / concordato (€)', { exact: true }).fill('2300');
     await page.getByRole('button', { name: 'Salva il riparto 2027' }).click();
     await expect(page.getByText('Riparto salvato nella pratica 2027.')).toBeVisible();
     await page.getByRole('button', { name: 'Torna al documento aggiornato' }).click();

@@ -219,14 +219,14 @@ try {
     const open = page.getByTestId('btn-open-fondo-' + entity.id + '-2027');
     await expect(async () => {
       if (await open.isVisible()) await open.click({ timeout: 3000 });
-      await nav(page, 'nav-raccolta-dati').waitFor({ timeout: 4000 });
+      await nav(page, 'nav-cabina-regia').waitFor({ timeout: 4000 });
     }).toPass({ timeout: 25000 }).catch(async error => {
       console.error((await page.locator('body').innerText()).slice(0, 1300));
       throw error;
     });
   }
   const nav = (page, id) => page.getByTestId(id).filter({ visible: true }).first();
-  const wizard = page => nav(page, 'nav-raccolta-dati').click();
+  const wizard = page => nav(page, 'nav-cabina-regia').click();
   const personnel = page => nav(page, 'nav-costituzione-personale').click();
   const field = (page, name) => name === 'Provenienza' ? page.locator('label').filter({ hasText: /^Provenienza/ }).locator('select') : page.getByLabel(name);
   const conditions = 'Confermare adeguamento €1.859,50, basi del riparto allo 0,22% e copertura di bilancio inclusi incentivi, oneri e IRAP.';
