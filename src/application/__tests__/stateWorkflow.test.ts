@@ -83,6 +83,7 @@ describe('stateWorkflow', () => {
     it('mostra il catalogo ma non apre automaticamente enti altrui per un admin senza enti', async () => {
       const admin = { id: 'admin1', role: UserRole.ADMIN };
       const data = [{ id: 'external', user_id: 'another' }];
+      localStorage.setItem('fl_last_context_admin1', JSON.stringify({ entityId: 'external', year: 2027 }));
       mockDeps.entityRepository.getAll.mockResolvedValue({ data, error: null });
       expect(await loadEntitiesWorkflow(mockDeps, admin, mockDispatch)).toBeNull();
       expect(mockDispatch).toHaveBeenCalledWith({ type: 'SET_ENTITIES', payload: data });

@@ -68,7 +68,7 @@ export const loadEntitiesWorkflow = async (
         try {
           const ctx = JSON.parse(lastContextStr);
           if (ctx && ctx.entityId) {
-            const found = data.find((e: any) => e.id === ctx.entityId);
+            const found = data.find((e: any) => e.id === ctx.entityId && (filterUserId || e.user_id === user.id));
             if (found) {
               targetEntity = found;
               targetYear = parseAutoSelectableContextYear(ctx.year);

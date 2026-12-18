@@ -1053,7 +1053,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [roleReadyFor, setRoleReadyFor] = React.useState<string | null>(null);
   useEffect(() => {
     let active = true;
-    if (!user) setRoleReadyFor(null);
+    setRoleReadyFor(previous => previous === user?.id ? previous : null);
     if (user) {
       const authUser = {
         id: user.id,

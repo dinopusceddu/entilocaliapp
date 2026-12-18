@@ -7,6 +7,7 @@ export class SupabaseUserRepository implements IUserRepository {
       .from('profiles')
       .select('role')
       .eq('id', userId)
+      .abortSignal(AbortSignal.timeout(15000))
       .maybeSingle();
     
     return { data: data?.role || null, error };
