@@ -73,7 +73,7 @@ export function resolveStable2027(
         ? 'Completa il prospetto delle cessazioni 2026 con riferimenti distinti, importi mensili e tredicesima.' : '')
       || (!absent && (letter === 'a' || letter === 'c') && !censusReady
         ? 'Acquisisci il prospetto dei destinatari in servizio al 31 dicembre 2023.' : '')
-      || (!(absent || gross != null) ? 'Indica l’importo o attesta l’assenza della risorsa.' : '')
+      || (!(absent || gross != null) ? 'Indicare l’importo della voce «' + stable2027Catalog[letter].name + '» oppure attestarne l’assenza.' : '')
       || (absent && (gross ?? 0) > 0 ? 'Riconcilia l’importo presente con l’attestazione di assenza.' : '')
       || (!absent && (included == null || included > gross! || (included > 0 && (base == null || included > base)))
         ? 'Indica la quota già compresa nella base e riconciliala con il prospetto.' : '')

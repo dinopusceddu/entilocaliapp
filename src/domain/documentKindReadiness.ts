@@ -1,3 +1,4 @@
+import { fundMessage } from './fundMessages';
 import type { CanonicalFundResult } from './canonicalFundLedger';
 import type { CabinaIssue } from '../logic/cabina/resolveChecklist';
 
@@ -49,11 +50,11 @@ export function resolveDocumentKindReadiness(input: {
   const prerequisites = issues.filter(issue => issue.severity === 'MISSING_PREREQUISITE');
   const reasons: string[] = [];
   if (!previewAvailable) reasons.push('Eseguire il calcolo del fondo per generare il documento.');
-  if (!canonicalFund) reasons.push('Il risultato canonico del fondo non è disponibile.');
+  if (!canonicalFund) reasons.push('Il prospetto di costituzione del Fondo non è disponibile.');
   else if (canonicalFund.status !== 'VALID' || canonicalFund.total === null) {
     reasons.push('Il fondo non è ancora validato o il totale non è determinato.');
   }
-  reasons.push(...(canonicalFund?.missingPrerequisites ?? []));
+  reasons.push(...(canonicalFund?.missingPrerequisites ?? []).map(fundMessage));
   reasons.push(...prerequisites.map(issue => issue.userMessage));
   reasons.push(...blockingIssues.map(issue => issue.userMessage));
   const status = !previewAvailable ? 'UNAVAILABLE' : reasons.length ? 'DRAFT_ONLY' : 'FINAL_READY';

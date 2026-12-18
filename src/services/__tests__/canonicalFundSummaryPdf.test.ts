@@ -1,3 +1,4 @@
+import { fundLabel } from '../../domain/fundMessages';
 // @vitest-environment node
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -29,7 +30,7 @@ it('NORM02 real PDF shows partial recovery competence/recognition and actual 100
   const result = { ...baseResult(), canonicalFund: canonical, metadata: { ...baseResult().metadata, annoRiferimento: 2026 } };
   const pdf = await inspect(createReportViewModel(result, 'Comune Astra'), 'ccnl-recovery-partial');
   expect(pdf.text).toContain('competenza 2025, riconoscimento 2026');
-  expect(pdf.text).toContain('RECOVER_PARTIAL');
+  expect(pdf.text).toContain('Recupero parziale');
   expect(pdf.text).toContain(formatCurrency(1000));
   expect(canonical.entries.find(e => e.id === 'CCNL_014_RECOVERY_2025')?.amount).toBe(1000);
 });
@@ -40,7 +41,7 @@ it('NORM02 unresolved real PDF remains draft with no authoritative recovery mone
   const result = { ...baseResult(), canonicalFund: canonical, metadata: { ...baseResult().metadata, annoRiferimento: 2026 } };
   const vm = createReportViewModel(result, 'Comune Astra');
   const pdf = await inspect(vm, 'ccnl-recovery-uninstructed');
-  expect(pdf.text).toContain('UNDETERMINED');
+  expect(pdf.text).toContain('Da completare');
   expect(vm.fadCanonical.authoritativeTotal).toBeNull();
   expect(vm.fadCanonical.rows.filter(row => row.source === 'RECOVERY').every(row => row.signedAmount === null)).toBe(true);
 });
@@ -143,7 +144,7 @@ async function inspect(vm: ReportViewModel, name: string) {
   const { fadCanonical: fad } = vm;
   expect(inspected.pages.length).toBeGreaterThanOrEqual(3);
   expect(inspected.pages[0]).toContain('FONDO PERSONALE DIPENDENTE (FAD)');
-  expect(inspected.pages[0]).toContain(`STATO ECONOMICO FAD: ${fad.status}`);
+  expect(inspected.pages[0]).toContain(`STATO DEL FONDO: ${fundLabel(fad.status)}`);
   expect(inspected.pages[1]).toContain('DETTAGLIO FONDO PERSONALE DIPENDENTE');
   expect(inspected.pages[inspected.pages.length - 1]).toContain('QUADRO ALTRI FONDI');
   const draft = !fad.canonicalAvailable || fad.status !== 'VALID' || fad.authoritativeTotal === null;
@@ -159,7 +160,7 @@ async function inspect(vm: ReportViewModel, name: string) {
   expect(inspected.text).toContain('Verifica limite Art. 23 c. 2: Non rappresentato in questo prospetto');
   expect(inspected.text).toContain('Quadro B: Utilizzo del Fondo (Destinazioni) Non rappresentato in questo prospetto');
   for (const row of fad.rows) {
-    const suffix = row.signedAmount === null ? ` [${row.status} - DA ISTRUIRE]` : '';
+    const suffix = row.signedAmount === null ? ` [${fundLabel(row.status)} - DA ISTRUIRE]` : '';
     expect(inspected.text).toContain(row.description + suffix);
     if (row.signedAmount !== null) expect(inspected.text).toContain(formatNumber(row.signedAmount, 2));
   }
@@ -196,9 +197,9 @@ describe('CANONICAL_FUND_SUMMARY_PDF — real PDFs and canonical cross-consumer 
     expect(pdf.text).toContain(formatNumber(2000, 2));
     expect(pdf.text).toContain(formatNumber(1400, 2));
     expect(pdf.text).toContain(`Decurtazione stabile per conglobamento indennità comparto (Art. 60 c. 2 CCNL 2026) ${formatNumber(0, 2)}`);
-    expect(pdf.text).toContain('UNDETERMINED - DA ISTRUIRE');
+    expect(pdf.text).toContain('Da completare - DA ISTRUIRE');
     expect(pdf.text).toContain(`importo informativo: ${formatCurrency(2800)} (escluso dai subtotali)`);
-    expect(pdf.text).toContain('Aggregato legacy privo di istruttoria distinta per annualità di origine.');
+    expect(pdf.text).toContain('Distinguere gli importi per anno di competenza e documentare le somme già riconosciute.');
     for (const forbidden of ['4.800,00', '6.072,56', '-127,44', formatNumber(4800, 2), formatNumber(6072.56, 2), formatNumber(-127.44, 2)]) {
       expect(pdf.text).not.toContain(forbidden);
     }
@@ -238,7 +239,7 @@ describe('CANONICAL_FUND_SUMMARY_PDF — real PDFs and canonical cross-consumer 
       entry({ id: 'Verified base', amount: 120 }),
       entry({ id: 'Recovery', amount: 2800, status: 'UNDETERMINED', component: 'VARIABLE', source: 'RECOVERY', provenance: { reason: 'Eligibility pending' } }),
     ]), 'Comune Astra'), 'P5-recovery');
-    expect(pdf.text).toContain(`Recovery [UNDETERMINED - DA ISTRUIRE] Eligibility pending; importo informativo: ${formatCurrency(2800)} (escluso dai subtotali) NON DETERMINATO`);
+    expect(pdf.text).toContain(`Recovery [Da completare - DA ISTRUIRE] Eligibility pending; importo informativo: ${formatCurrency(2800)} (escluso dai subtotali) NON DETERMINATO`);
     expect(pdf.text).toContain(`Subtotale verificato FAD: ${formatCurrency(120)}`);
   });
 
@@ -246,7 +247,7 @@ describe('CANONICAL_FUND_SUMMARY_PDF — real PDFs and canonical cross-consumer 
     const result = withEntries([entry({ id: 'Verified base', amount: 100 }), entry({ id: 'Invalid limit', amount: -1, status: 'INVALID', economicEffect: false })]);
     expect(result.canonicalFund.total).toBe(100);
     const pdf = await inspect(createReportViewModel(result, 'Comune Astra'), 'P6-invalid');
-    expect(pdf.text).toContain('Invalid limit [INVALID]');
+    expect(pdf.text).toContain('Invalid limit [Dati da rettificare]');
     expect(pdf.isDraft).toBe(true);
   });
 
@@ -260,7 +261,7 @@ describe('CANONICAL_FUND_SUMMARY_PDF — real PDFs and canonical cross-consumer 
 
   it('P7 missing canonical row preserves null and MISSING qualification', async () => {
     const pdf = await inspect(createReportViewModel(withEntries([entry({ id: 'Missing amount', amount: null, status: 'MISSING' })]), 'Comune Astra'), 'P7-missing-entry');
-    expect(pdf.text).toContain('Missing amount [MISSING - DA ISTRUIRE] NON DETERMINATO');
+    expect(pdf.text).toContain('Missing amount [Dato mancante - DA ISTRUIRE] NON DETERMINATO');
   });
 
   it('P8 fractions reflect the canonical cents, without additional rounding', async () => {
@@ -336,7 +337,7 @@ describe('CANONICAL_FUND_SUMMARY_PDF — real PDFs and canonical cross-consumer 
     expect(uiText).toContain(`SOMMA RISORSE VARIABILI SOGGETTE AL LIMITE ${formatCurrency(0)}`);
     expect(uiText).toContain(`SOMMA RISORSE VARIABILI NON SOGGETTE AL LIMITE ${formatCurrency(0)}`);
     expect(uiText).toContain('Fondo Costituito Totale Non determinabile');
-    expect(uiText).toContain('Risultato canonico non determinabile');
+    expect(uiText).toContain('Totale del Fondo non determinabile');
     const workbook = buildFondoDipendenteWorkbook(vm);
     const loaded = new ExcelJS.Workbook();
     await loaded.xlsx.load(await workbook.workbook.xlsx.writeBuffer());

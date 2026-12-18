@@ -476,7 +476,8 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
       checkWarnings.push("Adeguamento Art. 33 non applicato in base alla policy di applicabilità risolta.");
     }
   }
-  if (mancaStraordinario2016) {
+  if (mancaStraordinario2016 && !(reviewYear && historicalCoreResult.status === 'VALID' &&
+    historicalCoreResult.fonte === 'CERTIFICATO' && historicalData.quadroStorico2016?.scope === 'entity')) {
     checkWarnings.push("Fondo straordinario 2016 storico non inserito. Nessun importo dell'anno corrente viene usato per ricostruire il limite storico.");
   }
   if (hasDoubleNeutralizationWarning) {

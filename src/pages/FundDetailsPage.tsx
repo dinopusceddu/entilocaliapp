@@ -1,3 +1,4 @@
+import { fundMessage, fundLabel } from '../domain/fundMessages';
 import { presentArt23Verification } from '../domain/art23Verification';
 // pages/FundDetailsPage.tsx
 import React from 'react';
@@ -64,7 +65,7 @@ export const FundDetailsPage: React.FC = () => {
           <SummaryRow label="Fondo Dipendenti - Risorse Soggette Art. 23" value={fad.subject} />
           <SummaryRow label="Fondo Dipendenti - Risorse Escluse Art. 23" value={fad.excluded} />
           {fad.status !== 'VALID' && <div role="status" data-testid="fad-unresolved" className="p-3 rounded-[6px] bg-amber-50 border border-amber-200 space-y-2 text-sm text-amber-900">
-            <strong>Risultato canonico {fad.status === 'INVALID' ? 'non valido' : 'non determinabile'}.</strong>
+            <strong>Totale del Fondo {fad.status === 'INVALID' ? 'non valido' : 'non determinabile'}.</strong>
             {fad.verifiedTotal !== null && <>
               <SummaryRow label="Subtotale verificato Fondo Dipendenti" value={fad.verifiedTotal} />
               <SummaryRow label="Subtotale verificato Stabili" value={detail.verifiedStableTotal} />
@@ -72,7 +73,7 @@ export const FundDetailsPage: React.FC = () => {
               <SummaryRow label="Subtotale verificato Soggette Art. 23" value={fad.verifiedSubject} />
               <SummaryRow label="Subtotale verificato Escluse Art. 23" value={fad.verifiedExcluded} />
             </>}
-            {detail.missingPrerequisites.map(item => <p key={item}>{item}</p>)}
+            {detail.missingPrerequisites.map(item => <p key={item}>{fundMessage(item)}</p>)}
           </div>}
           <SummaryRow label="Totale Risorse - Fondo Elevate Qualificazioni" value={fondi.eq.summary.totaleFondo} />
           <SummaryRow label="Totale Risorse - Risorse Segretario Comunale" value={fondi.segretario.summary.totaleFondo} />
@@ -139,10 +140,10 @@ export const FundDetailsPage: React.FC = () => {
               row.component === 'VARIABLE' && row.art23Treatment === (key === 'vs_soggette' ? 'SUBJECT' : key === 'vn_non_soggette' ? 'EXCLUDED' : 'UNDETERMINED'))
               .map(row => <div key={row.id} data-semantic-id={row.id} className="py-2 border-b border-slate-100 text-sm">
                 <div className="flex justify-between gap-3"><span className="text-slate-900">{row.description}</span>
-                  <strong className="fp-tabular">{row.signedAmount === null ? `Non determinabile (${row.status})` : formatCurrency(row.signedAmount)}</strong></div>
-                <p className="text-xs text-slate-500 fp-tabular">{row.id} · {row.source} · {row.art23Treatment} · {row.normativeRef}
-                  {row.originYear != null && ` · Origine ${row.originYear}`} · {row.status}</p>
-                {row.reason && <p className="text-xs text-slate-600 mt-0.5">{row.reason}</p>}
+                  <strong className="fp-tabular">{row.signedAmount === null ? 'Non determinabile' : formatCurrency(row.signedAmount)}</strong></div>
+                <p className="text-xs text-slate-500 fp-tabular">{fundLabel(row.source)} · {fundLabel(row.art23Treatment)} · {row.normativeRef}
+                  {row.originYear != null && ` · Origine ${row.originYear}`} · {fundLabel(row.status)}</p>
+                {row.reason && <p className="text-xs text-slate-600 mt-0.5">{fundMessage(row.reason)}</p>}
               </div>)}
           </div>
         ))}

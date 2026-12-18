@@ -23,7 +23,7 @@ describe('Dirigenza Art23 display and read-only derivation', () => {
     const derived = screen.getByLabelText('lim_totaleParzialeRisorseConfrontoTetto2016');
     expect(derived).toHaveValue('280000');
     expect(derived).toBeDisabled();
-    expect(screen.getByText(/totale legacy salvato non coincide/i)).toBeInTheDocument();
+    expect(screen.getByText(/totale registrato in precedenza non coincide/i)).toBeInTheDocument();
     view.rerender(<FondoDirigenzaPage />);
     expect(dispatch).not.toHaveBeenCalled();
     expect(JSON.stringify(state)).toBe(before);

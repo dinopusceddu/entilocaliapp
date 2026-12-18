@@ -1,3 +1,4 @@
+import { fundLabel, fundMessage } from '../../../domain/fundMessages';
 import type { CcnlRecoveryInstruction } from '../../../domain/ccnlRecovery';
 import { useId } from 'react';
 import { resolveCcnlRecoveries } from '../../../logic/shared/ccnlRecovery';
@@ -71,8 +72,8 @@ export function CcnlRecoveryEditor({ state, year, onChange, readOnly = false }: 
         <dl><dt>Massimo di competenza</dt><dd>{show(r.theoreticalMaximum)}</dd>
           <dt>Residuo recuperabile Fondo / EQ</dt><dd>{show(r.recoverableResidual)} / {show(r.recoverableEqResidual)}</dd>
           <dt>Residuo dopo riconoscimento Fondo / EQ</dt><dd>{show(r.remainingResidual)} / {show(r.remainingEqResidual)}</dd>
-          <dt>Stato e destinazione</dt><dd>{r.status} — {r.decision} — {r.route ?? 'Da istruire'}</dd></dl>
-        {r.issues.length > 0 && <p id={`${id}-instruction-error`} role={r.status === 'INVALID' ? 'alert' : 'status'}>{r.issues.join('; ')}</p>}
+          <dt>Stato e destinazione</dt><dd>{fundLabel(r.status)} — {fundLabel(r.decision)} — {r.route ? fundLabel(r.route) : 'Da istruire'}</dd></dl>
+        {r.issues.length > 0 && <p id={`${id}-instruction-error`} role={r.status === 'INVALID' ? 'alert' : 'status'}>{r.issues.map(fundMessage).join(' ')}</p>}
       </fieldset>;
     })}
   </section>;

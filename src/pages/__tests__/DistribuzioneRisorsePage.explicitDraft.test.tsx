@@ -129,7 +129,7 @@ describe('Distribution explicit draft: real page and external boundaries', () =>
     setup({ canonicalFund: null, data: { p_performanceIndividuale: { stanziate: 777 } } });
     const before = structuredClone(boundary.state.fundData);
     render(<DistribuzioneRisorsePage />);
-    expect(proposal()).toHaveTextContent('Proposta non disponibile: base canonica assente');
+    expect(proposal()).toHaveTextContent('Proposta non disponibile: completare la costituzione del Fondo');
     expect(screen.queryByRole('button', { name: 'Applica la proposta di riparto' })).not.toBeInTheDocument();
     expect(boundary.dispatch).not.toHaveBeenCalled();
     expect(boundary.state.fundData).toEqual(before);

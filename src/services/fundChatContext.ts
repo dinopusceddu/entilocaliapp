@@ -1,3 +1,4 @@
+import { fundMessage } from '../domain/fundMessages';
 import type { CalculationResult, FundData } from '../domain';
 import { presentArt23Verification } from '../domain/art23Verification';
 import { allocationInstitutes } from '../domain/allocation2027';
@@ -52,7 +53,7 @@ export function buildFundChatContext(params: {
   lines.push('VERIFICA COMPLESSIVA LIMITE ART. 23, C. 2, D.LGS. 75/2017:');
   lines.push(`- Totale Risorse Costituzione Fondo dell'anno in corso (calcolato): € ${calculationResult.totals.totaleFondo.toFixed(2)}`);
   lines.push(`- Esito qualificato Art. 23: ${art23View.label}`);
-  lines.push(`- Prerequisiti mancanti Art. 23: ${art23View.issues.join(', ') || 'nessuno segnalato'}`);
+  lines.push(`- Prerequisiti mancanti Art. 23: ${art23View.issues.map(fundMessage).join(', ') || 'nessuno segnalato'}`);
   lines.push(`- Risorse soggette Art. 23 (dato diagnostico): € ${c.valoreSoggetto.toFixed(2)}`);
   lines.push(`- Limite Art. 23: ${art23View.formattedLimit}`);
   if (art23View.ready) {
@@ -105,7 +106,7 @@ export function buildFundChatContext(params: {
     lines.push(`- Risorse EQ nette: ${eur(eq2027.netTotal)} (Soggette limite: ${eur(eq2027.subjectNet)} | Escluse: ${eur(eq2027.excludedNet)})`);
     lines.push(`- Destinazione Posizione: ${eur(eq2027.posizione)} | Risultato: ${eur(eq2027.risultato)} (${eq2027.resultPercentage != null ? `${eq2027.resultPercentage}%` : 'n.d.'}, minimo contrattuale 15% = ${eur(eq2027.minResultAmount)})`);
     if (eq2027.issues.length > 0) {
-      lines.push(`- Rilievi EQ: ${eq2027.issues.join(' ; ')}`);
+      lines.push(`- Rilievi EQ: ${eq2027.issues.map(fundMessage).join(' ; ')}`);
     }
 
     const ot2027 = resolveOvertime2027(annual, fundData.fondoAccessorioDipendenteData || {});

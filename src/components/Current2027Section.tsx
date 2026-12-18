@@ -1,3 +1,4 @@
+import { fundMessage } from '../domain/fundMessages';
 import { fund2027Input, fund2027LinkBtn, fund2027Surface, fund2027Panel } from './fund2027Appearance';
 import { useMemo, useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
@@ -174,7 +175,7 @@ export function Current2027Section({ normative }: { normative: NormativeData }) 
                 {row.evidence?.source && <p>{row.evidence.source}</p>}
                 {row.evidence?.reason && <p>{row.evidence.reason}</p>}
                 {!!row.reconciliation && <p>Importo da riconciliare · {formatCurrency(row.reconciliation)}</p>}
-                {row.issues.length > 0 && <ul className="list-disc pl-4">{row.issues.map(issue => <li key={issue}>{issue}</li>)}</ul>}
+                {row.issues.length > 0 && <ul className="list-disc pl-4">{row.issues.map(issue => <li key={issue}>{fundMessage(issue)}</li>)}</ul>}
               </td>
             </tr>;
           })}</tbody>

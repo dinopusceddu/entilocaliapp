@@ -28,7 +28,7 @@ describe('UX01 reachable Verifica consultation', () => {
     expect(screen.getByText('Origine degli importi e verifiche RSU')).toBeTruthy();
     expect(document.querySelector('[data-rsu-question="1"]')?.textContent).toContain(formatCurrency(1400));
     expect(screen.getByText(/Atto di costituzione: Dato mancante/)).toBeTruthy();
-    fireEvent.click(screen.getByText('Origine di ogni voce e input utilizzati'));
+    fireEvent.click(screen.getByText('Dettaglio delle voci e dei dati utilizzati'));
     expect(document.querySelector('[data-provenance-entry="CCNL_014_CURRENT"]')?.textContent).toContain('Calcolato');
     expect(document.querySelector('[data-provenance-entry="CCNL_014_CURRENT"]')?.textContent).toContain('Escluso dal limite');
     expect(boundary.dispatch).not.toHaveBeenCalled(); expect(boundary.saveState).not.toHaveBeenCalled();
@@ -36,6 +36,16 @@ describe('UX01 reachable Verifica consultation', () => {
   it.each(['UNDETERMINED', 'INVALID'] as const)('no definitive economic escape from %s', status => {
     mount(makeResult(status)); expect(document.querySelector('[data-rsu-question="1"]')?.textContent).not.toContain('€');
     expect(document.querySelector('[data-rsu-question="1"]')?.textContent).toContain(status === 'INVALID' ? 'Dato invalido' : 'Non determinabile');
+  });
+  it('descrive i rilievi senza mostrare codici, percorsi o strutture di dati alla RSU', () => {
+    const result = makeResult('UNDETERMINED');
+    result.canonicalFund.missingPrerequisites.push('CCNL2026-022-MS2021-MISSING', 'DIRIGENZA_RESOURCE_DETAIL_MISSING');
+    mount(result);
+    const panel = document.querySelector('[aria-labelledby="provenance-title"]')!;
+    const text = panel.textContent;
+    expect(text).toContain('monte salari 2021');
+    expect(text).toContain('Fondo della dirigenza');
+    expect(text).not.toMatch(/CCNL2026-|DIRIGENZA_|canonicalFund\.|annualData\.|compliance\.|"description":|MS2021 ×/);
   });
   it('empty CLOSED is read-only; consultation never persists or invents actor', () => {
     mount(undefined, true); expect(document.querySelectorAll('[data-rsu-question]')).toHaveLength(15);

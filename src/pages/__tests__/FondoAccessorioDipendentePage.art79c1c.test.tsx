@@ -181,7 +181,8 @@ describe('FondoAccessorioDipendentePage — Art. 79 c. 1 lett. c Safety', () => 
     render(<FondoAccessorioDipendentePage />);
 
     // Verifica etichette corrette
-    expect(screen.getByText(/Stima istruttoria legacy — non trasferita:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Stima precedente non riportata nel Fondo/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Stima istruttoria legacy/i)).not.toBeInTheDocument();
     expect(screen.getByText('SOLO CONTROLLO')).toBeInTheDocument();
     expect(
       screen.getByText(/non modifica la voce effettiva del Fondo/i)

@@ -1,3 +1,4 @@
+import { fundMessage } from '../domain/fundMessages';
 import { appPath } from '../utils/appPaths';
 import React, { useEffect, useMemo } from 'react';
 import { presentArt23Verification } from '../domain/art23Verification';
@@ -122,7 +123,7 @@ function buildIssueRows(issues: readonly CabinaIssue[]) {
       .map(issue => {
         const identity = issue.code
           ? `code:${issue.code}`
-          : `content:${issue.severity}\u0000${issue.message}\u0000${issue.userMessage}\u0000${issue.target ?? ''}`;
+          : `content:${issue.severity}\u0000${fundMessage(issue.message)}\u0000${fundMessage(issue.userMessage)}\u0000${issue.target ?? ''}`;
         const occurrence = occurrences.get(identity) ?? 0;
         occurrences.set(identity, occurrence + 1);
         return { issue, key: `${identity}\u0000${occurrence}` };
@@ -469,7 +470,7 @@ export const CabinaDiRegiaPage: React.FC = () => {
     {
       number: 2,
       title: 'Costituzione',
-      subtitle: `Stato canonico: ${viewModel.constitution.canonicalStatus}`,
+      subtitle: constitutionLabel,
       label: constitutionLabel,
       target: 'fondoDipendenti',
       icon: Landmark,
@@ -853,7 +854,7 @@ export const CabinaDiRegiaPage: React.FC = () => {
       <div className="bg-white rounded-[8px] p-5 border border-slate-200">
         <h3 className="font-semibold text-slate-900 text-base mb-4 flex items-center gap-2 fp-tabular">
           <Layers className="size-4 text-[#C8102E]" strokeWidth={1.75} />
-          <span>Sintesi canonica del Fondo dipendenti {currentYear}</span>
+          <span>Riepilogo del Fondo del personale dipendente {currentYear}</span>
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <DocumentSummary testId="constitution-status" label="Stato costituzione" value={constitutionLabel} />

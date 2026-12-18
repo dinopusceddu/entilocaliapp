@@ -1,3 +1,4 @@
+import { fundMessage } from '../domain/fundMessages';
 import { confirmationAfterEdit } from '../domain/documentReferences2027';
 import { useState } from 'react';
 import { type Current2027Evidence } from '../domain/current2027';
@@ -1107,7 +1108,7 @@ export function Constitution2027Sections({
                 const target = reductionIndex >= 0 ? 'costituzione-riduzione-' + reductionIndex : route(row.id, row.component, row.operation);
                 return <li key={row.id}>
                   {sourceButton('Apri: ' + row.description, target)}
-                  {row.reason && <p className="text-xs text-slate-600">{row.reason}</p>}
+                  {row.reason && <p className="text-xs text-slate-600">{fundMessage(row.reason)}</p>}
                 </li>;
               })}
             </ul>
@@ -1192,7 +1193,7 @@ export function Constitution2027Sections({
               return <tr key={row.id} className="hover:bg-slate-50 align-top">
                 <td className="px-3 py-2.5"><strong>{row.description}</strong>
                   {row.normativeRef && <div className="text-xs text-slate-600">{row.normativeRef}</div>}
-                  {(ref?.act || ref?.source || row.reason) && <div className="text-xs text-slate-500">{ref?.act || ref?.source} {row.reason}</div>}
+                  {(ref?.act || ref?.source || row.reason) && <div className="text-xs text-slate-500">{ref?.act || ref?.source} {row.reason && fundMessage(row.reason)}</div>}
                 </td>
                 <td className="px-3 py-2.5 text-right whitespace-nowrap fp-tabular">{row.competenceYear}{row.id === savingsId && row.originYear != null ? ' da ' + row.originYear : ''}</td>
                 <td className="px-3 py-2.5 text-right whitespace-nowrap font-medium fp-tabular">{money(row.signedAmount ?? row.amount)}{row.status !== 'VALID' && row.amount != null ? ' · in bozza' : ''}</td>

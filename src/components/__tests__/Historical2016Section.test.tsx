@@ -8,6 +8,19 @@ beforeEach(() => {
 });
 
 describe('Historical2016Section - flag fonti del quadro documentale', () => {
+  it('accetta il totale ente senza richiedere le componenti e le rende consultabili', () => {
+    const history = createEmptyFundData(2027).historicalData;
+    history.manualPersonalFundLimit2016 = 2165071;
+    history.quadroStorico2016 = { scope: 'entity', perimeter: 'Definito nella relazione' };
+    const { rerender } = render(<Historical2016Section defaultOpen history={history} disabled={false} update={vi.fn()} />);
+    expect(screen.getByText(/Limite storico 2016 acquisito.*2\.165\.071,00/)).toBeVisible();
+    expect(screen.queryByText(/Da acquisire o qualificare/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Mostra componenti/ }));
+    expect(screen.getAllByText(/Dettaglio facoltativo/)).toHaveLength(5);
+    rerender(<Historical2016Section defaultOpen history={{...history, quadroStorico2016: {scope: 'partial'}}} disabled={false} update={vi.fn()} />);
+    expect(screen.queryByText(/Limite storico 2016 acquisito/)).toBeNull();
+    expect(screen.getAllByText(/Da acquisire o qualificare/)).toHaveLength(5);
+  });
   it('nasconde il riquadro delle fonti per default e lo apre al clic sul flag', () => {
     const fund = createEmptyFundData(2027);
 

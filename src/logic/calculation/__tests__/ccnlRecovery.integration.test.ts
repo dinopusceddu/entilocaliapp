@@ -88,7 +88,7 @@ describe('CCNL recovery canonical/workflow integration', () => {
     const doc = projectFundDocument(result);
     const row = doc.variableEntries.find(e => e.id === 'CCNL_014_RECOVERY_2025')!;
     expect(row.signedAmount).toBe(1000); expect(row.description).toContain('competenza 2025, riconoscimento 2026');
-    expect(row.description).toContain('RECOVER_PARTIAL');
+    expect(row.description).toContain('Recupero parziale');
     const { workbook } = buildFondoDipendenteWorkbook({ fadCanonical: projectFadReport(result.canonicalFund), annoRiferimento: 2026, denominazioneEnte: 'Ente Recovery' });
     const values: unknown[] = []; workbook.worksheets[0].eachRow(row => row.eachCell(cell => values.push(cell.value)));
     expect(values).toContain(1000); expect(values).toContain(row.description);

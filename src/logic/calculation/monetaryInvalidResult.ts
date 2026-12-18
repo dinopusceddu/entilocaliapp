@@ -1,3 +1,4 @@
+import { monetaryMessage } from '../../domain/fundMessages';
 import type { CalculationResult, NormalizedInput, FundResult } from '../../domain';
 import type { MonetaryIssue } from '../../domain/monetaryBoundary';
 import { resolveDirigenzaArt23Subject, reconcileDirigenzaArt23Cache } from './dirigenzaArt23';
@@ -14,9 +15,9 @@ export function monetaryInvalidResult(input: NormalizedInput, issues: readonly M
       verifiedStableTotal: 0, verifiedVariableTotal: 0, verifiedTotal: 0, verifiedArt23Subject: 0, verifiedArt23Excluded: 0,
       entries: [], warnings: issues.map(i => `${i.code}: ${i.path}`), missingPrerequisites: issues.map(i => i.code) },
     compliance: { dirigenzaArt23: { ...dirigenza, reconciliation: reconcileDirigenzaArt23Cache(dirigenza, input.fondi.dirigenza.lim_totaleParzialeRisorseConfrontoTetto2016) }, art23c2: { status: 'INVALID', comparisonReady: false, missingPrerequisites: issues.map(i => i.code), limite: 0, valoreSoggetto: 0, delta: 0, isCompliant: false }, checks: issues.map((i, n) => ({
-      id: `${i.code}_${n}`, descrizione: 'Validazione monetaria', isCompliant: false, messaggio: `${i.path}: ${i.message}`,
-      riferimentoNormativo: 'Vincolo tecnico di rappresentazione monetaria', gravita: 'error', relatedPage: 'datiGenerali' })) },
+      id: `${i.code}_${n}`, descrizione: 'Verifica degli importi', isCompliant: false, messaggio: monetaryMessage(i),
+      riferimentoNormativo: 'Controllo formale degli importi', gravita: 'error', relatedPage: 'datiGenerali' })) },
     totals: { stabile: 0, variabile: 0, totaleFondo: 0 },
-    alerts: issues.map(i => ({ id: i.code, message: `${i.path}: ${i.message}`, severity: 'error' })), monetaryIssues: issues,
+    alerts: issues.map(i => ({ id: i.code, message: monetaryMessage(i), severity: 'error' })), monetaryIssues: issues,
   };
 }

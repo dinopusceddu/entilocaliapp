@@ -151,7 +151,7 @@ describe('real files in TEMP; real writers, only download boundary intercepted',
         if (scenario === 'BLOCKING') {
           expect(text).not.toContain('NON ANCORA DETERMINABILE');
           expect(text).not.toContain('Del rispetto degli obiettivi');
-          if (!file.filename.startsWith('Determina')) expect(text).toMatch(/economico canonico/i);
+          if (!file.filename.startsWith('Determina')) expect(text).toMatch(/Totale del Fondo/i);
         }
       } else {
         const workbook = new ExcelJS.Workbook(); await workbook.xlsx.readFile(target);

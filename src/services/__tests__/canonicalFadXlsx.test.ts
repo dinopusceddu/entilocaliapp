@@ -1,3 +1,4 @@
+import { fundLabel } from '../../domain/fundMessages';
 import { resolvedZeroState } from '../../test/fixtures/ccnlRecovery';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
@@ -96,7 +97,7 @@ async function inspect(model: FadReportReadModel, year = 2026) {
   expect(built.isDraft).toBe(draft);
   expect(built.filename).toBe(`Fondo_Dipendenti_${draft ? 'BOZZA_' : ''}Comune Astra_${year}.xlsx`);
   expect(sheet.getCell('A1').text.startsWith('BOZZA')).toBe(draft);
-  expect(sheet.getCell('A3').text).toContain(model.status);
+  expect(sheet.getCell('A3').text).toContain(fundLabel(model.status));
   const final = findRow(sheet, labels.final).getCell(4);
   expect(final.value).toBe(draft ? 'NON DETERMINATO' : model.authoritativeTotal);
   expect(final.type).toBe(draft ? ExcelJS.ValueType.String : ExcelJS.ValueType.Number);
@@ -161,9 +162,9 @@ describe('CANONICAL_FAD_XLSX — real serialized workbook', () => {
     expect(findRow(sheet, labels.verified).getCell(4).value).toBe(3400);
     const recovery = findRow(sheet, 'Arretrati 0,14% 2024-2025');
     expect(recovery.getCell(4).value).toBeNull();
-    expect(recovery.getCell(2).text).toContain('UNDETERMINED - DA ISTRUIRE');
+    expect(recovery.getCell(2).text).toContain('Da completare - DA ISTRUIRE');
     expect(recovery.getCell(2).text).toContain(formatCurrency(2800));
-    expect(recovery.getCell(2).text).toContain('Aggregato legacy privo di istruttoria');
+    expect(recovery.getCell(2).text).toContain('Distinguere gli importi per anno di competenza');
     for (const forbidden of [-127.44, 2800, 4800, 6072.56]) expect(allValues(sheet)).not.toContain(forbidden);
   });
 
@@ -200,7 +201,7 @@ describe('CANONICAL_FAD_XLSX — real serialized workbook', () => {
     ]);
     expect(canonical.total).toBe(100);
     const { sheet } = await inspectCanonical(canonical);
-    expect(findRow(sheet, 'Invalid limit').getCell(2).text).toContain('INVALID');
+    expect(findRow(sheet, 'Invalid limit').getCell(2).text).toContain('Dati da rettificare');
     expect(findRow(sheet, 'Invalid limit').getCell(4).value).toBeNull();
   });
 
@@ -213,7 +214,7 @@ describe('CANONICAL_FAD_XLSX — real serialized workbook', () => {
     const { sheet } = await inspectCanonical(deriveCanonicalFundResult([
       entry({ id: 'Missing amount', amount: null, status: 'MISSING' }),
     ]));
-    expect(findRow(sheet, 'Missing amount').getCell(2).text).toContain('MISSING');
+    expect(findRow(sheet, 'Missing amount').getCell(2).text).toContain('Dato mancante');
     expect(findRow(sheet, labels.verified).getCell(4).value).toBe(0);
   });
 
@@ -275,7 +276,7 @@ describe('CANONICAL_FAD_XLSX — real serialized workbook', () => {
     const undetermined = deriveCanonicalFundResult([entry({ id: 'Base', amount: 42 })], [], ['EXTERNAL_MISSING']);
     expect(undetermined.total).toBe(42);
     const { sheet } = await inspectCanonical(undetermined);
-    expect(findRow(sheet, 'EXTERNAL_MISSING').getCell(4).value).toBeNull();
+    expect(findRow(sheet, 'Verificare i dati e gli atti di riferimento').getCell(4).value).toBeNull();
     await inspectCanonical({ ...deriveCanonicalFundResult([entry({ id: 'Base', amount: 42 })]), total: null });
   });
 

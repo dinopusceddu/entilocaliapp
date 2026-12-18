@@ -1,3 +1,4 @@
+import { fundMessage, monetaryMessage } from '../../domain/fundMessages';
 import { Wizard2026Check } from '../../logic/wizard2026';
 import { Wizard2026DraftState } from './types';
 import { validateMonetaryData } from '../../domain/monetaryBoundary';
@@ -10,7 +11,7 @@ export function selectCcnlRecoveryChecks(state: Wizard2026DraftState): Wizard202
     state.ente.annoRiferimento ?? 2026, state.ccnl2026.monteSalari2021Consolidato2026 ?? state.ccnl2026.monteSalari2021)
     .flatMap(r => r.issues.map(id => ({ id, step: 'Step 4 — Recuperi CCNL',
       severity: r.status === 'INVALID' ? 'error' as const : 'warning' as const,
-      message: `${r.instruction.kind} competenza ${r.instruction.competenceYear}: ${id}` })));
+      message: fundMessage([id, r.instruction.kind, r.instruction.competenceYear].join(':')) })));
 }
 
 export function selectWizard2026CurrentStep(state: Wizard2026DraftState): number {
@@ -20,7 +21,7 @@ export function selectWizard2026CurrentStep(state: Wizard2026DraftState): number
 export function selectWizard2026AllChecks(state: Wizard2026DraftState): Wizard2026Check[] {
   return [
     ...[...(state.meta.monetaryIssues ?? []), ...validateMonetaryData(state, 'wizard')].map(issue => ({
-      id: issue.code, severity: 'error' as const, step: 'Monetary boundary', message: `${issue.path}: ${issue.message}`,
+      id: issue.code, severity: 'error' as const, step: 'Verifica degli importi', message: monetaryMessage(issue),
     })),
     ...state.art23.checks,
     ...state.dl25.checks,

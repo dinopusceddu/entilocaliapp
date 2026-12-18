@@ -21,7 +21,7 @@ describe('CCNL recovery real Step4 controls', () => {
     expect(screen.getByText('0,14% — competenza 2024, riconoscimento 2026')).toBeInTheDocument();
     expect(screen.getAllByRole('combobox', { name: 'Stato amministrativo annualità originaria' })).toHaveLength(3);
     expect(screen.getAllByRole('combobox', { name: 'Clausola automatica residui alla performance' })).toHaveLength(3);
-    expect(screen.getAllByText(/VALID — RESOLVED_ZERO/)).toHaveLength(3);
+    expect(screen.getAllByText(/Determinato — Nessuna somma da recuperare/)).toHaveLength(3);
   });
   it.each(['-1', 'malformed', '1e308', '123.456'])('invalid %s never commits, exposes aria error, then clears after valid zero', raw => {
     const spy = vi.fn(); render(<Harness spy={spy} />); const input = fundInput();
@@ -37,7 +37,7 @@ describe('CCNL recovery real Step4 controls', () => {
     const spy = vi.fn(); render(<Harness spy={spy} initial={initial} />);
     fireEvent.change(fundInput(), { target: { value: '1201' } });
     expect(fundInput()).toHaveAttribute('aria-invalid', 'true');
-    expect(errorElement(fundInput())).toHaveTextContent('EXCEEDS_RESIDUAL');
+    expect(errorElement(fundInput())).toHaveTextContent('supera il residuo disponibile');
     fireEvent.change(fundInput(), { target: { value: '1000' } });
     expect(fundInput()).toHaveAttribute('aria-invalid', 'false');
     expect(spy.mock.calls[spy.mock.calls.length - 1][0].recoveryInstructions).toHaveLength(3);
@@ -45,7 +45,7 @@ describe('CCNL recovery real Step4 controls', () => {
   it('new missing instructions are not initialized as administrative zero', () => {
     const initial = base(); delete initial.recoveryInstructions;
     const spy = vi.fn(); render(<Harness spy={spy} initial={initial} />);
-    expect(screen.getAllByText(/UNDETERMINED — UNINSTRUCTED/)).toHaveLength(3);
+    expect(screen.getAllByText(/Da completare — Istruttoria da completare/)).toHaveLength(3);
     expect(spy).not.toHaveBeenCalled();
   });
   it('CLOSED recovery controls disabled without edit/writeback', () => {

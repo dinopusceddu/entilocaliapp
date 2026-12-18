@@ -57,7 +57,6 @@ export const ImportPreviewTable: React.FC<ImportPreviewTableProps> = ({ rows }) 
                         <tr key={idx} className={row.status !== 'invariato' ? 'bg-amber-50/30' : ''}>
                             <td className="px-4 py-2.5 whitespace-nowrap">
                                 <div className="text-sm font-medium text-slate-900">{row.field}</div>
-                                <div className="text-[11px] text-slate-400 font-mono">{row.path}</div>
                             </td>
                             <td className="px-4 py-2.5 whitespace-nowrap text-sm text-slate-500 fp-tabular">
                                 {formatValue(row.currentValue)}

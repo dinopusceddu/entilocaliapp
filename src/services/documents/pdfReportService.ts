@@ -1,3 +1,4 @@
+import { fundMessage, fundLabel } from '../../domain/fundMessages';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { CalculationResult, User } from '../../domain';
@@ -149,7 +150,7 @@ const buildCover = (doc: jsPDF, vm: SummaryInput, user: User, options?: Document
     doc.setTextColor(...C.primaryDark);
     doc.setFontSize(9);
     doc.setFont('helvetica', 'bold');
-    doc.text(`STATO ECONOMICO FAD: ${fad.status}${isEconomicDraft(vm) ? ' - BOZZA / NON DETERMINATO' : ''}`, 105, Y + 7.5, { align: 'center' });
+    doc.text(`STATO DEL FONDO: ${fundLabel(fad.status)}${isEconomicDraft(vm) ? ' - BOZZA / NON DETERMINATO' : ''}`, 105, Y + 7.5, { align: 'center' });
     Y += 20;
 
     if (options?.mode === 'DRAFT_PREVIEW' && options.draftReason) {
@@ -199,7 +200,7 @@ const buildDettaglioDipendenti = (doc: jsPDF, vm: SummaryInput) => {
             head: [[section.title, 'Importo (€)', 'Art. 23']],
             body: fad.rows.filter(row => row.component === section.component).map(row => [
                 row.description + (row.signedAmount === null
-                    ? ` [${row.status} - DA ISTRUIRE]${row.reason ? ` ${row.reason}` : ''}${row.amount !== null ? `; importo informativo: ${formatCurrency(row.amount)} (escluso dai subtotali)` : ''}`
+                    ? ` [${fundLabel(row.status)} - DA ISTRUIRE]${row.reason ? ` ${fundMessage(row.reason)}` : ''}${row.amount !== null ? `; importo informativo: ${formatCurrency(row.amount)} (escluso dai subtotali)` : ''}`
                     : ''),
                 row.signedAmount === null ? 'NON DETERMINATO' : formatNumber(row.signedAmount, 2),
                 row.art23Treatment === 'SUBJECT' ? 'Sì' : row.art23Treatment === 'EXCLUDED' ? 'No' : 'Da verificare'
@@ -222,8 +223,8 @@ const buildDettaglioDipendenti = (doc: jsPDF, vm: SummaryInput) => {
     doc.text(`Totale Fondo Dipendenti: ${money(fad.authoritativeTotal)}`, M, Y + 10);
     Y += 18;
     const notes = [
-        ...fad.unresolvedItems.filter(row => row.economicEffect === false).map(row => `${row.description} [${row.status}]${row.reason ? ` ${row.reason}` : ''}`),
-        ...fad.missingPrerequisites
+        ...fad.unresolvedItems.filter(row => row.economicEffect === false).map(row => `${row.description} [${fundLabel(row.status)}]${row.reason ? ` ${fundMessage(row.reason)}` : ''}`),
+        ...fad.missingPrerequisites.map(fundMessage)
     ];
     notes.forEach(note => {
         doc.setFontSize(8); doc.setFont('helvetica', 'normal');
