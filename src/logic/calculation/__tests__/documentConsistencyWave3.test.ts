@@ -185,7 +185,8 @@ describe('Wave 3 - Document & Export Consistency Suite (D1 - D14)', () => {
     expect(txt).toContain('[DOCUMENTO NON DEFINITIVO - BOZZA IN ISTRUTTORIA]');
     expect(txt).toContain('COMPONENTI IN CORSO DI ISTRUTTORIA / DA DETERMINARE');
     expect(txt).toContain('Arretrati 0,14% 2024-2025');
-    expect(txt).toContain('UNDETERMINED');
+    expect(txt).toContain('Da completare');
+    expect(txt).not.toContain('UNDETERMINED');
   });
 
   it('D9 — Case A/2025 Prospetto Contrattazione: shows Subtotale Risorse Verificate and marks total undetermined', () => {

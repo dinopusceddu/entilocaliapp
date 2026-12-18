@@ -570,7 +570,7 @@ export const ReportsPage: React.FC = () => {
               </div>
               {isTabella15DefinitiveReady ? (
                 <div className="text-xs text-emerald-900 bg-emerald-50 p-2.5 rounded-[6px] border border-emerald-200">
-                  <strong>Quadratura Aritmetica: COMPLETATA.</strong> Tutte le voci sono riconciliate con il fondo canonico.
+                  <strong>Quadratura verificata.</strong> Le singole voci coincidono con il totale del Fondo.
                 </div>
               ) : (
                 <div className="text-xs text-amber-900 bg-amber-50 p-2.5 rounded-[6px] border border-amber-200">

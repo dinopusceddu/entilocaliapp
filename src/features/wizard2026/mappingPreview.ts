@@ -37,7 +37,7 @@ export function buildWizard2026LegacyMappingPreview(state: Wizard2026DraftState)
       targetLegacyField: 'fondoAccessorioDipendenteData.st_incrementoDL25_2025',
       value: dl25Carry.currentCumulativeApplied ?? null,
       status: dl25Carry.state === 'VALID' ? 'READY' : 'REQUIRES_REVIEW',
-      note: 'Stock cumulativo stabile: prior più delta dell’anno; massimo e residuo restano distinti.',
+      note: 'La parte stabile comprende gli incrementi già consolidati e l’incremento annuale. Il prospetto indica separatamente il massimo e il margine residuo.',
     });
   } else if (dl25Res?.applicabilityStatus === 'TRANSFER_ONLY') {
     items.push({

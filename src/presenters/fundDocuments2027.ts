@@ -1,3 +1,4 @@
+import { fundMessage } from '../domain/fundMessages';
 import { documentReminder } from '../domain/documentReferences2027';
 import type { CalculationResult, FundData } from '../domain';
 import { allocationInstitutes } from '../domain/allocation2027';
@@ -82,7 +83,7 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
       : 'Riconcilia il totale netto dell’atto con il prospetto di costituzione.', constitutionTarget));
   for (const row of constitu.report.rows.filter(row => row.status !== 'VALID'))
     constitutionNotices.push(needs(row.description, 'Importo da qualificare prima dell’uso del prospetto.',
-      row.reason ?? 'Acquisisci l’importo e il titolo della voce.', personnel(constitutionSource2027(row.id, row.component, row.operation), row.description)));
+      row.reason ? fundMessage(row.reason) : 'Acquisire l’importo e il titolo della voce.', personnel(constitutionSource2027(row.id, row.component, row.operation), row.description)));
 
   const reminder = documentReminder(fund);
   if (reminder) constitutionNotices.push(needs('Promemoria per la firma', 'Estremi facoltativi in bozza.', reminder, openingTarget));
@@ -96,7 +97,7 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
       : issue.source === 'art33' ? personnel('istruttoria-art33-2027', 'Adeguamento per variazione del personale')
         : { tab: 'fondoSegretario', id: 'risorse2027-segretario', path: 'Costituzione → Segretario' }));
   for (const component of review?.rows ?? []) for (const action of component.issues)
-    limitNotices.push(needs(current2027Labels[component.id], 'Quota rilevante o esclusione da verificare.', action,
+    limitNotices.push(needs(current2027Labels[component.id], 'Quota rilevante o esclusione da verificare.', fundMessage(action),
       (component.id === 'eq' || component.id === 'segretario' || component.id === 'dirigenza') && !component.notApplicable
         ? { tab: { eq: 'fondoEQ', dirigenza: 'fondoDirigenza', segretario: 'fondoSegretario' }[component.id],
           id: 'risorse2027-' + component.id, path: 'Costituzione → ' + current2027Labels[component.id] }
@@ -186,7 +187,7 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
     rows: (partitions?.report.rows ?? []).filter(row => row.amount !== 0 || row.status !== 'VALID').map(row => [
       refs(row.provenance).title || row.description, row.signedAmount ?? undefined,
       row.art23Treatment === 'SUBJECT' ? 'Rilevante' : row.art23Treatment === 'EXCLUDED' ? 'Esclusa' : 'Da qualificare',
-      joined(refs(row.provenance).act ?? refs(row.provenance).source, row.normativeRef, row.reason),
+      joined(refs(row.provenance).act ?? refs(row.provenance).source, row.normativeRef, row.reason && fundMessage(row.reason)),
     ]) };
   const limit = metrics('Prospetto B · Verifica complessiva del limite', [
     ['Limite iniziale 2016', review?.initialLimit], ['Fonte del limite storico e perimetro', joined(history?.source, history?.perimeter)],

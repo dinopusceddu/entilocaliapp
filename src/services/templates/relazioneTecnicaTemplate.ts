@@ -1,3 +1,4 @@
+import { fundLabel, fundMessage } from '../../domain/fundMessages';
 import type { DocumentOutputOptions } from '../../domain/documentKindReadiness';
 import { document2027Text } from '../documents/fundDocuments2027';
 import { DocumentViewModel } from '../../presenters/documentPresenter';
@@ -62,14 +63,14 @@ export const generateRelazioneTecnicaTXT = (vm: DocumentViewModel, options?: Doc
     } else {
         txt += `SUBTOTALE DELLE RISORSE VERIFICATE: Euro ${formatCurrency(dip.verifiedSubtotal)}\n`;
         txt += dip.isDetermined && options?.draftReason
-            ? `TOTALE ECONOMICO CANONICO: Euro ${formatCurrency(dip.totale!)} (documento non definitivo)\n\n`
+            ? `TOTALE DEL FONDO: Euro ${formatCurrency(dip.totale!)} (documento non definitivo)\n\n`
             : `TOTALE COMPLESSIVO DEL FONDO: NON ANCORA DETERMINABILE\n\n`;
     }
 
     if (vm.unresolvedItems && vm.unresolvedItems.length > 0) {
         txt += `COMPONENTI IN CORSO DI ISTRUTTORIA / DA DETERMINARE:\n`;
         for (const item of vm.unresolvedItems) {
-            txt += `- ${item.description}: Euro ${item.formattedAmount} [Stato: ${item.status}] - ${item.reason || 'in corso di accertamento'}\n`;
+            txt += `- ${item.description}: Euro ${item.formattedAmount} [Stato: ${fundLabel(item.status)}] - ${item.reason ? fundMessage(item.reason) : 'in corso di accertamento'}\n`;
         }
         txt += `\n`;
     }

@@ -62,7 +62,7 @@ describe('Distribution page uses qualified canonical budgets and preserves alloc
     setup({ ...canonical(3400), status: 'INVALID', total: 10000 });
     render(<DistribuzioneRisorsePage />);
     expect(card('Totale da Distribuire')).toHaveTextContent('Non determinato');
-    expect(screen.getByRole('status')).toHaveTextContent('INVALID');
+    expect(screen.getByRole('status')).toHaveTextContent('Rettificare i dati di costituzione del Fondo');
     expect(card('Rimanenza (bozza)')).toHaveTextContent(normalizedCurrency(1900));
   });
   it('missing canonical shows unknown budgets and skips all budget-driven automatic mutations', () => {
@@ -71,7 +71,7 @@ describe('Distribution page uses qualified canonical budgets and preserves alloc
     expect(card('Totale da Distribuire')).toHaveTextContent('Non determinato');
     expect(card('Disponibile Contrattazione (bozza)')).toHaveTextContent('Non determinato');
     expect(card('Rimanenza (bozza)')).toHaveTextContent('Non determinato');
-    expect(screen.getByRole('status')).toHaveTextContent('Base canonica assente');
+    expect(screen.getByRole('status')).toHaveTextContent('Completare la costituzione del Fondo');
     expect(boundary.dispatch).not.toHaveBeenCalled();
   });
   it('changing legacy only cannot alter rendering or dispatch; poison getter is never read', () => {

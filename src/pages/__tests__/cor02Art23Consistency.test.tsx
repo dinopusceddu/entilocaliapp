@@ -33,7 +33,8 @@ describe('COR-02 engine / Compliance / actual FAD banner / summary agree', () =>
       expect(context).toContain('Esito qualificato Art. 23: NON DETERMINABILE');
       expect(context).toContain('Limite Art. 23: Non determinabile');
       expect(context).toContain('Non dedurre la conformità');
-      expect(context).toContain('HISTORICAL_2016_MISSING');
+      expect(context).toContain('Indicare l’importo 2016');
+      expect(context).not.toContain('HISTORICAL_2016_MISSING');
     } finally { HTMLElement.prototype.scrollIntoView = previous; }
   });
 

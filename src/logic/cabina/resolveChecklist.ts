@@ -1,3 +1,4 @@
+import { fundMessage } from '../../domain/fundMessages';
 import type { CanonicalFundResult, ComplianceCheck } from '../../domain';
 
 export interface CabinaIssue {
@@ -14,11 +15,6 @@ export interface ResolveChecklistInput {
 }
 
 const GENERAL_CONSTITUTION_TARGET = 'fondoDipendenti';
-const prerequisiteLabels: Record<string, string> = {
-  CCNL_014_MS2021_MISSING: 'Acquisire il monte salari 2021 per verificare la quota dello 0,14%.',
-  ART60_BASE_2026_UNDETERMINED: 'Verificare come la base 2026 recepisce lo scorporo dell’indennità di comparto.',
-  DIRIGENZA_APPLICABILITY_MISSING: 'Indicare se nell’ente è presente personale dirigente nel 2027.',
-};
 
 /** Proietta controlli e segnalazioni canoniche senza deduzione testuale o deduplicazione. */
 export function resolveChecklist({
@@ -43,8 +39,8 @@ export function resolveChecklist({
     prerequisite => ({
       severity: 'MISSING_PREREQUISITE',
       code: prerequisite,
-      message: prerequisiteLabels[prerequisite] ?? prerequisite,
-      userMessage: prerequisiteLabels[prerequisite] ?? prerequisite,
+      message: fundMessage(prerequisite),
+      userMessage: fundMessage(prerequisite),
       target: prerequisite.startsWith('CCNL_RECOVERY_') || prerequisite.startsWith('CCNL_022_ACTIVATION_')
         || prerequisite.startsWith('CCNL_FIRST_QUALIFICATION_') ? 'wizard2026Preview' : GENERAL_CONSTITUTION_TARGET,
     })

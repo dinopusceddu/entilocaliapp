@@ -76,6 +76,44 @@ const getArt33Increment = (res: any): number => {
 };
 
 describe('Fund Engine — Art. 33 Application Policy Gate (Sections 31, 32, 33)', () => {
+  it('mantiene la base storica ma non convalida il limite 2027 se manca la base 2018', () => {
+    const input = createBaseFundInput({
+      annualData: {
+        annoRiferimento: 2027, entityClassification: { entityType: 'COMUNE' },
+        art33Evidence: { perimeter: 'Dipendenti e PO', staff2027Period: '2027', staff2027Kind: 'actual' },
+      },
+    });
+    input.historicalData = {
+      manualPersonalFundLimit2016: 2165071,
+      quadroStorico2016: { scope: 'entity', perimeter: 'Tutto l’ente' },
+    };
+    const review = calculateFundCompletely(input, mockNormativeData).compliance.art23c2?.review2027;
+    expect(review?.initialLimit).toBe(2165071);
+    expect(review?.art33).toBeUndefined();
+    expect(review?.limitReady).toBe(false);
+  });
+  it.each([[12, 20000], [10, 0], [8, 0]])('2027 con totale ente e %i unità equivalenti conserva il limite storico', (fte, incremento) => {
+    const input = createBaseFundInput({
+      annualData: {
+        annoRiferimento: 2027, entityClassification: { entityType: 'COMUNE' },
+        manualDipendentiEquivalentiAnnoRif: fte,
+        art33Evidence: { perimeter: 'Dipendenti e PO', staff2027Period: '2027', staff2027Kind: 'actual' },
+      },
+    });
+    input.historicalData = {
+      manualPersonalFundLimit2016: 2165071,
+      quadroStorico2016: { scope: 'entity', perimeter: 'Tutto l’ente' },
+      fondoPersonaleNonDirEQ2018_Art23: 90000, fondoEQ2018_Art23: 10000,
+    };
+    const result = calculateFundCompletely(input, mockNormativeData);
+    expect(result.compliance.art23c2).toMatchObject({
+      limite: 2165071 + incremento,
+      review2027: { initialLimit: 2165071, art33: incremento, limitReady: true },
+    });
+    expect(input.historicalData.manualPersonalFundLimit2016).toBe(2165071);
+    expect(result.compliance.art23Compliance?.showWarningStraordinario2016).toBe(false);
+    expect(result.compliance.art23Compliance?.warnings?.join(' ')).not.toContain('Fondo straordinario 2016 storico non inserito');
+  });
   describe('Section 31.A — Entità Canoniche', () => {
     it('1. COMUNE 2026 ordinario -> APPLY -> adeguamento calcolato', () => {
       const input = createBaseFundInput({

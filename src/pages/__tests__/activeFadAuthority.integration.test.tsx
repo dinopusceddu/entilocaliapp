@@ -94,7 +94,7 @@ describe('ARCH01 active FAD modules and issue navigation', () => {
   it('U6 missing calculationResult retains input fields and shows no independent total', () => {
     setState(); boundary.state.calculationResult = undefined;
     mountModule('fondoDipendenti');
-    expect(screen.getByRole('status')).toHaveTextContent('Risultato canonico non disponibile');
+    expect(screen.getByRole('status')).toHaveTextContent('Totale del Fondo non disponibile');
     expand(/^FONTI DI FINANZIAMENTO STABILI/i);
     expect(screen.getByText('SOMMA RISORSE STABILI').parentElement).toHaveTextContent('Non disponibile');
     expect(screen.queryByText('Fondo Costituito Totale')).not.toBeInTheDocument();
@@ -125,7 +125,7 @@ describe('ARCH01 active FAD modules and issue navigation', () => {
     expect(result.canonicalFund.status).toBe('UNDETERMINED');
     mountModule('fundDetails'); expectRow('Totale Risorse - Fondo Personale Dipendente', null);
     cleanup(); mountModule('fondoDipendenti'); expectRow('Fondo Costituito Totale', null);
-    expect(screen.getByText(/Risultato canonico non determinabile/)).toBeInTheDocument();
+    expect(screen.getByText(/Totale del Fondo non determinabile/)).toBeInTheDocument();
   });
   it.each([false, true])('N1-N2 PNRR raw positive only authoritative when eligibility is validated (%s)', validated => {
     const fund = engineFund(0, 0);

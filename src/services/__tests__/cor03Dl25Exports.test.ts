@@ -1,3 +1,4 @@
+import { fundLabel } from '../../domain/fundMessages';
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
 import ExcelJS from 'exceljs';
@@ -69,10 +70,10 @@ describe('COR-03 canonical reports and actual serialized exports', () => {
     const sheet = book.worksheets[0];
     const dl25 = findRows(sheet, 'Incremento D.L. 25/2025'); expect(dl25).toHaveLength(1);
     expect(dl25[0].getCell(4).value).toBeNull();
-    expect(dl25[0].getCell(2).text).toContain(status); expect(dl25[0].getCell(2).text).toContain(formatCurrency(7000).slice(2));
+    expect(dl25[0].getCell(2).text).toContain(fundLabel(status)); expect(dl25[0].getCell(2).text).toContain(formatCurrency(7000).slice(2));
     expect(findRows(sheet, 'TOTALE GENERALE RISORSE DISPONIBILI (FAD)')[0].getCell(4).value).toBe('NON DETERMINATO');
     const text = await pdfText(buildFundSummaryPdf(report, user).doc);
-    expect(text).toContain(status); expect(text).toContain(formatCurrency(7000).slice(2)); expect(text).toContain('NON DETERMINATO');
+    expect(text).toContain(fundLabel(status)); expect(text).toContain(formatCurrency(7000).slice(2)); expect(text).toContain('NON DETERMINATO');
     expect(text).toContain(status === 'UNDETERMINED' ? 'NON DETERMINABILE' : 'VERIFICA NON VALIDA');
     expect(text).not.toMatch(/\bCONFORME\b/);
     expect(JSON.stringify(fund)).toBe(before);

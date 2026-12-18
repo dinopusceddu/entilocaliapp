@@ -796,10 +796,10 @@ export const DistribuzioneRisorsePage: React.FC = () => {
 
       {isDraftBudget && (
         <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-[8px] text-amber-900 text-[13px]" role="status">
-          <strong>Budget del Fondo non determinato ({fundBudget.canonicalStatus}).</strong>{' '}
+          <strong>{fundBudget.canonicalStatus === 'INVALID' ? 'Rettificare i dati di costituzione del Fondo.' : 'Risorse del Fondo non ancora determinate.'}</strong>{' '}
           {fundBudget.basis.mode === 'VERIFIED_DRAFT'
             ? <>Subtotale verificato: <span className="fp-tabular">{budgetMoney(fundBudget.verifiedFundSubtotal)}</span>. Base di simulazione BOZZA: disponibilità, residui e performance sono provvisori e non attestano la costituzione del Fondo.</>
-            : 'Base canonica assente: disponibilità, residui e performance non determinati.'}
+            : 'Completare la costituzione del Fondo per determinare le disponibilità, le somme residue e le risorse destinate alla performance.'}
         </div>
       )}
 
@@ -818,7 +818,7 @@ export const DistribuzioneRisorsePage: React.FC = () => {
             <div className="bg-[#F8F9FA] rounded-[8px] p-3.5 border border-slate-200 flex flex-col">
               <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Totale da Distribuire</span>
               <span className="text-xl font-bold text-slate-900 fp-tabular">{budgetMoney(fundBudget.authoritativeFundTotal)}</span>
-              <span className="text-[11px] text-slate-500 mt-auto pt-1.5">Totale canonico del Fondo Personale</span>
+              <span className="text-[11px] text-slate-500 mt-auto pt-1.5">Totale del Fondo del personale dipendente</span>
             </div>
 
             {/* Disponibile Contrattazione */}
@@ -891,7 +891,7 @@ export const DistribuzioneRisorsePage: React.FC = () => {
                 <Button onClick={handleApplyProposal} disabled={proposalBlocked}>Applica la proposta di riparto</Button>
                 {hasBlockingIssues && <p className="mt-2 text-sm text-amber-900">Risolvere le criticità bloccanti nelle verifiche prima di applicare la proposta.</p>}
               </>
-            ) : <p className="text-sm text-gray-600">Proposta non disponibile: {proposal.reason === 'MISSING_BUDGET' ? 'base canonica assente.' : 'verificare gli importi e i criteri inseriti.'}</p>}
+            ) : <p className="text-sm text-gray-600">Proposta non disponibile: {proposal.reason === 'MISSING_BUDGET' ? 'completare la costituzione del Fondo.' : 'verificare gli importi e i criteri inseriti.'}</p>}
           </div>
         </Card>
       )}

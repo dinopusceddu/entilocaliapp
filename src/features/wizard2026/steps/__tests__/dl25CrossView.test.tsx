@@ -65,11 +65,11 @@ it('Step3 collects delta, prior, business provenance, date and explicit legacy q
   const d = dl25Draft(); d.dl25.legacyStoredAmount = 19000;
   const onChange = vi.fn();
   render(<Step3Dl25 state={d.dl25} enteState={d.ente} entityType="COMUNE" onChange={onChange} />);
-  fireEvent.change(screen.getByLabelText('Stock DL25 precedente'), { target: { value: '5000' } });
-  fireEvent.change(screen.getByLabelText('Fonte dello stock DL25 precedente'), { target: { value: 'Determina 123' } });
+  fireEvent.change(screen.getByLabelText('Incrementi già consolidati ai sensi del D.L. 25/2025'), { target: { value: '5000' } });
+  fireEvent.change(screen.getByLabelText('Atto di riferimento degli incrementi già consolidati'), { target: { value: 'Determina 123' } });
   fireEvent.change(screen.getByLabelText('Nuovo incremento DL25 dell’anno'), { target: { value: '10000' } });
-  fireEvent.change(screen.getByLabelText('Data business DL25'), { target: { value: '2026-08-07' } });
-  fireEvent.change(screen.getByLabelText('Significato dell’importo DL25 legacy'), { target: { value: 'CUMULATIVE_STOCK' } });
+  fireEvent.change(screen.getByLabelText('Data di riferimento del D.L. 25/2025'), { target: { value: '2026-08-07' } });
+  fireEvent.change(screen.getByLabelText('Natura dell’importo riportato ai sensi del D.L. 25/2025'), { target: { value: 'CUMULATIVE_STOCK' } });
   expect(onChange.mock.calls.map(c => c[0])).toEqual([{ priorCumulativeApplied: 5000 }, { priorStockProvenance: 'Determina 123' }, { currentYearDelta: 10000 }, { regimeDate: '2026-08-07' }, { legacyQualification: 'CUMULATIVE_STOCK' }]);
 });
 
@@ -87,7 +87,7 @@ it('simulator CLOSED inputs are disabled, no calculation dispatch and source unc
   const before = JSON.stringify(fund);
   render(<SimulatoreIncrementoForm />);
   fireEvent.click(screen.getByRole('button', { name: 'Simulatore Incremento Potenziale Fondo Salario Accessorio' }));
-  expect(screen.getByLabelText('Stock DL25 precedente')).toBeDisabled();
+  expect(screen.getByLabelText('Incrementi già consolidati ai sensi del D.L. 25/2025')).toBeDisabled();
   expect(screen.getByLabelText('Nuovo incremento DL25 dell’anno')).toBeDisabled();
   expect(dispatch).not.toHaveBeenCalled();
   expect(JSON.stringify(fund)).toBe(before);
@@ -96,9 +96,9 @@ it('simulator CLOSED inputs are disabled, no calculation dispatch and source unc
 it('exhausted plafond is explicit and no previous stock is assumed from a blank field', () => {
   const d = dl25Draft(2027, 24000, 0);
   const r = render(<Step3Dl25 state={d.dl25} enteState={d.ente} entityType="COMUNE" onChange={vi.fn()} />);
-  expect(screen.getByTestId('dl25-carry-summary')).toHaveTextContent('Plafond DL25 già integralmente utilizzato');
+  expect(screen.getByTestId('dl25-carry-summary')).toHaveTextContent('Limite massimo di incremento già raggiunto');
   r.unmount(); d.dl25.priorCumulativeApplied = undefined;
   render(<Step3Dl25 state={d.dl25} enteState={d.ente} entityType="COMUNE" onChange={vi.fn()} />);
-  expect(screen.getByLabelText('Stock DL25 precedente')).toHaveValue('');
-  expect(screen.getByTestId('dl25-carry-summary')).toHaveTextContent('Indicare lo stock DL25');
+  expect(screen.getByLabelText('Incrementi già consolidati ai sensi del D.L. 25/2025')).toHaveValue('');
+  expect(screen.getByTestId('dl25-carry-summary')).toHaveTextContent('Indicare gli incrementi già consolidati');
 });

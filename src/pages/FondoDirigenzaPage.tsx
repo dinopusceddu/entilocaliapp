@@ -1,3 +1,4 @@
+import { fundMessage } from '../domain/fundMessages';
 // pages/FondoDirigenzaPage.tsx
 import React, { useState } from 'react';
 import { useAppContext } from '../contexts/AppContext.tsx';
@@ -873,7 +874,7 @@ export const FondoDirigenzaPage: React.FC = () => {
                           <strong>Riferimento normativo/giurisprudenziale:</strong> {item.exclusionReference}
                         </p>
                       )}
-                      {issue && <p className="text-xs font-medium text-amber-900">{issue}</p>}
+                      {issue && <p className="text-xs font-medium text-amber-900">{fundMessage(issue)}</p>}
                       {!isClosed && (
                         <div className="flex flex-wrap gap-3 pt-1">
                           <button
@@ -1090,7 +1091,7 @@ export const FondoDirigenzaPage: React.FC = () => {
 
               {reconciliation.status === 'MISMATCH' && (
                 <p className="mt-3 text-xs text-amber-900">
-                  Il totale legacy salvato non coincide con le risorse attuali. Il confronto usa il totale derivato, senza riscrivere i dati salvati.
+                  Il totale registrato in precedenza non coincide con le singole voci. La verifica considera il totale ricalcolato senza modificare gli importi registrati.
                 </p>
               )}
 
@@ -1102,7 +1103,7 @@ export const FondoDirigenzaPage: React.FC = () => {
                     title="Rilievi aperti (la riga Dirigenza resta «Proposto in bozza»)"
                   >
                     <ul className="list-disc pl-5 space-y-0.5 text-xs">
-                      {analysis.validationIssues.map((issue, idx) => <li key={`${issue}-${idx}`}>{issue}</li>)}
+                      {analysis.validationIssues.map((issue, idx) => <li key={`${issue}-${idx}`}>{fundMessage(issue)}</li>)}
                     </ul>
                   </StatusAlert>
                 </div>
@@ -1299,7 +1300,7 @@ export const FondoDirigenzaPage: React.FC = () => {
       <Card title="CALCOLO DEL RISPETTO DEI LIMITI DEL SALARIO ACCESSORIO" className="mb-6" isCollapsible={true} defaultCollapsed={true}>
         <FundingItem<FondoDirigenzaData> id="lim_totaleParzialeRisorseConfrontoTetto2016" description="Totale parziale risorse disponibili per il fondo anno corrente ai fini del confronto con il tetto complessivo del salario accessorio dell'anno 2016." riferimentoNormativo={RIF_ART23_DLGS75_2017} value={lim_totaleParzialeRisorseConfrontoTetto2016_calculated} onChange={() => { }} disabled={true} inputInfo={infoTotaleRisorseRilevantiLimite} />
         {dirigenzaArt23.status !== 'VALID' && <p className="text-sm text-amber-900">Consumo Dirigenza Art. 23 da verificare: completare o correggere il dettaglio delle risorse.</p>}
-        {reconciliation.status === 'MISMATCH' && <p className="text-sm text-amber-900">Il totale legacy salvato non coincide con le risorse attuali. Il confronto usa il totale derivato, senza riscrivere i dati salvati.</p>}
+        {reconciliation.status === 'MISMATCH' && <p className="text-sm text-amber-900">Il totale registrato in precedenza non coincide con le singole voci. La verifica considera il totale ricalcolato senza modificare gli importi registrati.</p>}
         <FundingItem<FondoDirigenzaData> id="lim_art23c2_DLGS75_2017_adeguamentoAnnualeTetto2016" description="Eventuale decurtazione o aumento annuale rispetto il tetto complessivo del salario accessorio dell'anno 2016." riferimentoNormativo={RIF_ART23_DLGS75_2017} value={data.lim_art23c2_DLGS75_2017_adeguamentoAnnualeTetto2016} onChange={handleChange} disabled={isClosed} />
       </Card>
 

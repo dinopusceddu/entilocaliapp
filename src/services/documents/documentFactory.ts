@@ -50,7 +50,7 @@ export const buildProspettoContrattazione = (vm: DocumentViewModel, options?: Do
                    `Ente: ${vm.ente.denominazione}\n` +
                    `Subtotale Risorse Verificate: ${dip.formattedVerifiedSubtotal}\n` +
                    (dip.isDetermined && options?.draftReason
-                     ? `Totale economico canonico: ${dip.formattedTotale} (documento non definitivo)\n\n`
+                     ? `Totale del Fondo: ${dip.formattedTotale} (documento non definitivo)\n\n`
                      : `Totale Complessivo Fondo: NON ANCORA DETERMINABILE\n\n`) +
                    `Dettaglio Risorse Verificate:\n` +
                    `- Stabili: ${formatCurrency(netStabile)}\n` +

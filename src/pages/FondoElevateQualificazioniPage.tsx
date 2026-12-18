@@ -1,3 +1,4 @@
+import { fundMessage } from '../domain/fundMessages';
 // pages/FondoElevateQualificazioniPage.tsx
 import React, { useEffect, useRef, useState } from 'react';
 import { eqWith2027Splits, resolveSplit2027 } from '../logic/calculation/constitution2027';
@@ -700,7 +701,7 @@ export const FondoElevateQualificazioniPage: React.FC = () => {
                 title="Rilievi da risolvere per la validazione definitiva EQ 2027"
               >
                 <ul className="list-disc pl-5 space-y-0.5 text-xs">
-                  {analysis.issues.map((issue, idx) => <li key={`${issue}-${idx}`}>{issue}</li>)}
+                  {analysis.issues.map((issue, idx) => <li key={`${issue}-${idx}`}>{fundMessage(issue)}</li>)}
                 </ul>
               </StatusAlert>
             )}

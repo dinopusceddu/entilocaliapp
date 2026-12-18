@@ -1,3 +1,4 @@
+import { fundLabel } from '../../domain/fundMessages';
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import ExcelJS from 'exceljs';
@@ -36,7 +37,7 @@ describe('COR-04 actual canonical report exports', () => {
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.js');
     const pdf = await pdfjs.getDocument({ data: new Uint8Array(doc.output('arraybuffer')), useSystemFonts: true }).promise;
     let text = ''; for (let i = 1; i <= pdf.numPages; i++) text += (await (await pdf.getPage(i)).getTextContent()).items.map((x: any) => x.str).join(' ');
-    await pdf.destroy(); expect(text).toContain(state); expect(text).toContain(formatCurrency(fondo).slice(2));
+    await pdf.destroy(); expect(text).toContain(fundLabel(state)); expect(text).toContain(formatCurrency(fondo).slice(2));
     if (state !== 'VALID') { expect(text).toContain('NON DETERMINATO'); expect(text).not.toMatch(/\bCONFORME\b/); }
     expect(JSON.stringify(f)).toBe(before);
   });

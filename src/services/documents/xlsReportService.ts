@@ -1,3 +1,4 @@
+import { fundMessage, fundLabel } from '../../domain/fundMessages';
 // services/xlsReportService.ts
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
@@ -77,7 +78,7 @@ export const buildFondoDipendenteWorkbook = (
     titleRow.eachCell(c => c.style = titleStyle);
 
     worksheet.addRow(['Ente:', denominazioneEnte]);
-    worksheet.addRow([`Stato economico canonico: ${fadCanonical.status}${isEconomicDraft ? ' - TOTALE NON DETERMINATO' : ''}`]);
+    worksheet.addRow([`Stato della costituzione del Fondo: ${fundLabel(fadCanonical.status)}${isEconomicDraft ? ' - TOTALE NON DETERMINATO' : ''}`]);
     if (isDraft && options?.draftReason) worksheet.addRow([`BOZZA: ${options.draftReason}`]);
 
     // ── QUADRO A: COSTITUZIONE (RISORSE) ───────────────────────────────────────
@@ -98,7 +99,7 @@ export const buildFondoDipendenteWorkbook = (
 
         fadCanonical.rows.filter(item => item.component === section.component).forEach(item => {
             const qualification = item.signedAmount === null
-                ? ` [${item.status} - DA ISTRUIRE]${item.reason ? ` ${item.reason}` : ''}${item.amount !== null ? `; importo informativo: ${formatCurrency(item.amount)} (escluso dai subtotali)` : ''}`
+                ? ` [${fundLabel(item.status)} - DA ISTRUIRE]${item.reason ? ` ${fundMessage(item.reason)}` : ''}${item.amount !== null ? `; importo informativo: ${formatCurrency(item.amount)} (escluso dai subtotali)` : ''}`
                 : '';
             const row = worksheet.addRow([
                 '',
@@ -120,9 +121,9 @@ export const buildFondoDipendenteWorkbook = (
     totGenRes.eachCell(c => c.style = totalStyle);
     // Include unresolved figurative entries as notes, without an economic amount cell.
     fadCanonical.unresolvedItems.filter(item => item.economicEffect === false).forEach(item => {
-        worksheet.addRow(['', `${item.description} [${item.status}]${item.reason ? ` ${item.reason}` : ''}`]);
+        worksheet.addRow(['', `${item.description} [${fundLabel(item.status)}]${item.reason ? ` ${fundMessage(item.reason)}` : ''}`]);
     });
-    fadCanonical.missingPrerequisites.forEach(reason => worksheet.addRow(['', reason]));
+    fadCanonical.missingPrerequisites.forEach(reason => worksheet.addRow(['', fundMessage(reason)]));
     worksheet.addRow([]);
 
     // ── QUADRO B: UTILIZZI (DESTINAZIONI) ──────────────────────────────────────

@@ -1,3 +1,4 @@
+import { fundMessage } from '../domain/fundMessages';
 import { fund2027LinkBtn, fund2027Panel, fund2027Surface, fund2027TableHead } from './fund2027Appearance';
 import { StatusAlert } from './shared/StatusAlert';
 import { ScrollableTable } from './shared/ScrollableTable';
@@ -173,7 +174,7 @@ export function Art23Verification2027({
                 <strong className="text-slate-900">{row.status}{row.evidence?.forecast && !row.notApplicable ? ' · Previsionale' : ''}</strong>
                 {row.evidence?.source && <p className="text-xs text-slate-600">{row.evidence.source}</p>}
                 {row.evidence?.reason && <p className="text-xs text-slate-600">{row.evidence.reason}</p>}
-                {row.issues.map((issue, idx) => <p key={`${row.id}-${issue}-${idx}`} className="text-xs text-amber-800">{issue}.</p>)}
+                {row.issues.map((issue, idx) => <p key={`${row.id}-${issue}-${idx}`} className="text-xs text-amber-800">{fundMessage(issue)}</p>)}
                 <div className="flex flex-wrap gap-3 pt-0.5">
                   {(!row.notApplicable || row.issues.length > 0) &&
                     <button type="button" className={linkStyle} onClick={() => openSource(row.id, row.subject)}>Verifica {current2027Labels[row.id]}</button>}

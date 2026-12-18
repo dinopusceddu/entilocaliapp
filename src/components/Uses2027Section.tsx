@@ -1,3 +1,4 @@
+import { fundMessage } from '../domain/fundMessages';
 import { useState } from 'react';
 import { DocumentReference2027 } from './DocumentReference2027';
 import { fund2027Input, fund2027LinkBtn, fund2027Panel, fund2027PrimaryBtn, fund2027Surface } from './fund2027Appearance';
@@ -398,7 +399,7 @@ export function Uses2027Section() {
               {e.mode === 'personnel' &&
                 row.personnelIssues.map(issue => (
                   <p key={issue} className="text-xs font-medium text-amber-900">
-                    {issue}
+                    {fundMessage(issue)}
                   </p>
                 ))}
 

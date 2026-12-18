@@ -285,7 +285,7 @@ const Step8Content: React.FC = () => {
           </div>
         </div>
         <div className="bg-[#FFF4F2] p-3 rounded-lg border border-[#FCE7E2] text-slate-700 text-[11px] leading-relaxed">
-          <strong>Nota esplicativa:</strong> Il plafond complessivo è teorico; il Fondo riceve lo stock cumulativo risultante dalla scelta annuale, previa verifica della sostenibilità e dell’equilibrio pluriennale.
+          <strong>Nota esplicativa:</strong> Il limite massimo indica quanto l’ente può stanziare. Il Fondo comprende gli incrementi già consolidati e quello deliberato per l’anno, previa verifica della sostenibilità e dell’equilibrio pluriennale.
         </div>
         <Dl25CarryForwardSummary facts={wizardDl25Facts(state.dl25, state.ente.annoRiferimento)} referenceYear={state.ente.annoRiferimento} />
         <Dl25FinancialSummary result={resolveWizardDl25Simulation(state)} regime={resolveWizardDl25Regime(state)} />

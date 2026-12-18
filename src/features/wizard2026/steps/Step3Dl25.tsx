@@ -920,7 +920,7 @@ export const Step3Dl25: React.FC<Step3Dl25Props> = ({ state, entityType, enteSta
               <Dl25FinancialFields value={state.simulationInput} onChange={simulationInput => onChange({ simulationInput })} />
               <Dl25FinancialSummary result={resolveWizardDl25Simulation({ dl25: state, ente: enteState ?? { entityType } })} regime={resolveWizardDl25Regime({ dl25: state, ente: enteState ?? { entityType } })} />
               <p className="text-xs text-slate-500 leading-relaxed">
-                Il trasferimento sostituisce lo stock stabile corrente con stock precedente più nuovo incremento dell’anno. Con nuovo incremento zero, lo stock precedente resta presente una sola volta.
+                L’importo riportato nel Fondo comprende gli incrementi già consolidati e quello dell’anno in corso. Se il nuovo incremento è pari a zero, le somme già consolidate restano invariate.
               </p>
               {carry.issues.includes('DL25_DELTA_EXCEEDS_RESIDUAL') && (
                   <div className="p-3 bg-rose-50 border border-rose-200 text-[#A83226] rounded-lg text-xs font-semibold" data-testid="dl25-applicato-over-max">

@@ -1,3 +1,4 @@
+import { fundMessage, fundLabel, transferFieldLabel } from '../domain/fundMessages';
 import { presentArt23Verification } from '../domain/art23Verification';
 import { current2027Labels } from '../domain/current2027';
 import { presentTransferredArt23 } from '../features/wizard2026/art23Presentation';
@@ -110,7 +111,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
     if (!userId || !entityId) return;
     const snapshotStr = sessionStorage.getItem(snapshotKey);
     if (!snapshotStr) {
-      alert("Nessuno snapshot di backup trovato per il rollback.");
+      alert("Non è disponibile una copia per il ripristino dei dati precedenti.");
       return;
     }
     try {
@@ -239,7 +240,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
     }
     return (
       <Card title={cardTitle} className="mb-6" isCollapsible={true} defaultCollapsed={true}>
-        <p className="text-xs text-[#5f5252] mb-3">Campi di input / fonte. Gli importi riconosciuti nel fondo e i subtotali derivano dal risultato canonico.</p>
+        <p className="text-xs text-[#5f5252] mb-3">Indicare gli importi e i relativi atti di riferimento. Il prospetto riepiloga le risorse riconosciute nel Fondo.</p>
         {fadFieldDefinitions.filter(def => {
           if (def.isHidden) return false;
           const isYear2026 = Number(state.fundData.annualData.annoRiferimento) === 2026;
@@ -724,6 +725,20 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
               update={payload => dispatch({ type: 'UPDATE_HISTORICAL_DATA', payload })}
             />
             <Art33Instruction2027 key={entityId + ':art33'} normative={normativeData} />
+            {art23Review2027?.initialLimit != null && (
+              <section className="rounded-[8px] border border-slate-200 bg-white p-4 text-sm space-y-2 fp-tabular">
+                <h3 className="font-semibold">Dal limite 2016 al limite 2027</h3>
+                <p>Base storica 2016 · {formatCurrency(art23Review2027.initialLimit)}</p>
+                {art23Review2027.secretaryNeutralization != null && (
+                  <p>Rettifica per il segretario · {formatCurrency(art23Review2027.secretaryNeutralization)}</p>
+                )}
+                <p>Adeguamento per il personale{state.fundData.annualData.art33Evidence?.staff2027Kind === 'forecast' && ' (previsione)'} · {art23Review2027.art33 == null
+                  ? 'Da determinare nella sezione Art. 33'
+                  : formatCurrency(art23Review2027.art33)}</p>
+                <p className="font-semibold">Limite 2027 · {art23Review2027.limitReady ? art23View.formattedLimit : 'Da determinare'}</p>
+                {art23Review2027.limitReady && !art23View.ready && <p>Per verificare il rispetto del limite, completa le risorse soggette del 2027.</p>}
+              </section>
+            )}
           </div>
 
           {/* FASE 2: Risorse Stabili */}
@@ -834,7 +849,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
           </SlideOverDrawer>
         </>
       )}
-      {!show2027Path && !fadProjection.canonicalAvailable && <p role="status">Risultato canonico non disponibile. Calcolo in attesa; nessun totale economico disponibile.</p>}
+      {!show2027Path && !fadProjection.canonicalAvailable && <p role="status">Totale del Fondo non disponibile. Attendere il completamento del calcolo.</p>}
 
       {!show2027Path && isClosed && (
         <div className="p-4 bg-amber-50 border border-amber-300 rounded-xl flex items-center gap-3 text-amber-900 text-sm font-medium shadow-sm">
@@ -846,7 +861,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
       )}
 
       {canonicalFund && canonicalFund.status !== 'VALID' && (() => {
-        const uniquePrereqs = Array.from(new Set(canonicalFund.missingPrerequisites));
+        const uniquePrereqs = Array.from(new Set(canonicalFund.missingPrerequisites.map(fundMessage)));
         const body = (
           <>
             <span>
@@ -862,13 +877,13 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
         return show2027Path ? (
           <StatusAlert
             variant="warning"
-            title={`Risultato canonico ${canonicalFund.status === 'INVALID' ? 'non valido' : 'non determinabile'}`}
+            title={`Risorse 2027 · Totale ${canonicalFund.status === 'INVALID' ? 'non valido' : 'ancora da determinare'}`}
           >
             {body}
           </StatusAlert>
         ) : (
           <div className="p-4 bg-amber-50 border border-amber-300 rounded-[8px] text-sm text-amber-900">
-            <strong>Risultato canonico {canonicalFund.status === 'INVALID' ? 'non valido' : 'non determinabile'}.</strong>{' '}
+            <strong>Totale del Fondo {canonicalFund.status === 'INVALID' ? 'non valido' : 'non determinabile'}.</strong>{' '}
             {body}
           </div>
         );
@@ -879,7 +894,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
           <div className="flex items-start sm:items-center gap-3">
             <AlertCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
             <div className="text-xs leading-relaxed">
-              <strong>Trasferimento completato.</strong> È stato creato uno snapshot di sicurezza dello stato precedente.
+              <strong>Trasferimento completato.</strong> È stata salvata una copia dei dati precedenti.
             </div>
           </div>
           <div className="flex flex-col items-end gap-1">
@@ -1057,7 +1072,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
               : 'Margine residuo disponibile nel limite: ' + art23View.formattedMargin + '.'}</div>
             {art23Compliance?.warnings && art23Compliance.warnings.length > 0 && (
               <ul className="list-disc pl-5 mt-2 space-y-1 text-xs text-amber-800">
-                {art23Compliance.warnings.map((w, idx) => <li key={idx}>{w}</li>)}
+                {art23Compliance.warnings.map((w, idx) => <li key={idx}>{fundMessage(w)}</li>)}
               </ul>
             )}
             {art23Compliance?.errors && art23Compliance.errors.length > 0 && (
@@ -1072,7 +1087,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
       )}
       {year !== 2027 && (
         <>
-          <Card title="Riepilogo economico canonico Fondo Dipendenti">
+          <Card title="Prospetto di costituzione del Fondo del personale dipendente">
             <SectionTotal label="TOTALE RISORSE VARIABILI" total={fadProjection.canonicalAvailable ? canonicalFund?.verifiedVariableTotal : null} status={fadProjection.status} />
             <SectionTotal label="RISORSE FAD SOGGETTE ART. 23" total={fadProjection.verifiedSubject} status={fadProjection.status} />
             <SectionTotal label="RISORSE FAD ESCLUSE ART. 23" total={fadProjection.verifiedExcluded} status={fadProjection.status} />
@@ -1163,7 +1178,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
                     <div>Fondo certificato parte stabile 2018: <span className="font-semibold text-gray-900">{formatCurrency(state.fundData.wizard2026TransferSnapshot.input.fondoCertificatoParteStabile2018 || 0)}</span></div>
                     <div>Personale al 31.12.2018: <span className="font-semibold text-gray-900">{(state.fundData.wizard2026TransferSnapshot.computed.dipendentiEquivalenti2018 || 0).toFixed(4)} FTE</span></div>
                     <div>Personale previsto nel 2026 (PIAO): <span className="font-semibold text-gray-900">{(state.fundData.wizard2026TransferSnapshot.computed.dipendentiEquivalenti2026 || 0).toFixed(4)} FTE</span></div>
-                    <div>Stima istruttoria legacy — non trasferita: <span className="font-semibold text-emerald-700">{formatCurrency(state.fundData.wizard2026TransferSnapshot.computed.incrementoStabileAumentoPersonale || 0)}</span></div>
+                    <div>Stima precedente non riportata nel Fondo: <span className="font-semibold text-emerald-700">{formatCurrency(state.fundData.wizard2026TransferSnapshot.computed.incrementoStabileAumentoPersonale || 0)}</span></div>
                     <div className="sm:col-span-2">Trattamento della stima: <span className="font-semibold text-blue-700">SOLO CONTROLLO</span></div>
                   </div>
                   <div className="mt-2 pt-2 border-t border-gray-100 text-[11px] text-gray-500 leading-relaxed">
@@ -1174,18 +1189,18 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
 
               {state.fundData.wizard2026TransferSnapshot.transferPlan && state.fundData.wizard2026TransferSnapshot.transferPlan.length > 0 && (
                 <div className="p-3 bg-white border border-gray-150 rounded-lg shadow-2xs">
-                  <span className="font-semibold text-gray-800 block mb-1 text-[13px]">Stato dei Campi del Piano di Trasferimento</span>
+                  <span className="font-semibold text-gray-800 block mb-1 text-[13px]">Esito del trasferimento per voce</span>
                   <div className="space-y-1 text-xs">
                     {state.fundData.wizard2026TransferSnapshot.transferPlan.map((planItem: any, idx: number) => (
                       <div key={idx} className="flex justify-between border-b border-gray-100 pb-1 last:border-0">
-                        <span className="font-mono text-[10px] text-gray-500">{planItem.destinationPath}</span>
+                        <span className="text-xs text-gray-600">{transferFieldLabel(planItem.destinationPath, fadFieldDefinitions)}</span>
                         <div className="space-x-2">
-                          <span className="text-gray-400">({formatCurrency(planItem.proposedValue)})</span>
+                          <span className="text-gray-400">({typeof planItem.proposedValue === 'number' ? formatCurrency(planItem.proposedValue) : typeof planItem.proposedValue === 'boolean' ? (planItem.proposedValue ? 'Sì' : 'No') : fundLabel(planItem.proposedValue ?? 'MISSING')})</span>
                           <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                             planItem.status === 'READY' ? 'bg-emerald-100 text-emerald-800' :
                             planItem.status === 'CONFLICT' ? 'bg-rose-100 text-rose-800' :
                             'bg-amber-100 text-amber-800'
-                          }`}>{planItem.status}</span>
+                          }`}>{fundLabel(planItem.status)}</span>
                         </div>
                       </div>
                     ))}

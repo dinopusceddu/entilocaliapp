@@ -41,6 +41,9 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
   const inputs = readHistorical2016(history, 2027);
   const result = calculateHistoricalLimit2016Core(inputs);
   const documented = history.manualPersonalFundLimit2016;
+  const wholeEntity = evidence.scope === 'entity';
+  const certified = wholeEntity && result.status === 'VALID' && result.fonte === 'CERTIFICATO';
+  const [showDetail, setShowDetail] = useState(false);
   const reconstructed = FinancialMath.sumAll(...historical2016Components.map(([, key]) => inputs[key] ?? 0));
   const hasDetail = historical2016Components.some(([, key]) => inputs[key] != null);
   const partial = historical2016Components.some(([, key]) => inputs[key] == null);
@@ -53,9 +56,11 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
     <label>{label}<textarea className={fieldClass} value={value ?? ''} placeholder={placeholder}
       onChange={event => onChange(event.target.value)} /></label>;
   const scopeHint = evidence.scope === 'entity'
-    ? (!evidence.perimeter?.trim()
+    ? (documented == null || !Number.isFinite(documented) || documented < 0
+        ? { text: 'Inserisci un importo complessivo valido per il 2016.', cls: 'text-amber-700' }
+        : !evidence.perimeter?.trim()
         ? { text: 'Compila anche «Perimetro documentato 2016» per validare questo totale come base storica.', cls: 'text-amber-700' }
-        : { text: 'Usato direttamente come limite storico complessivo 2016.', cls: 'text-emerald-700' })
+        : { text: 'Il totale comprende tutte le voci del 2016. Non occorre ripartirlo.', cls: 'text-emerald-700' })
     : evidence.scope === 'partial'
     ? { text: 'Non usato come tetto unico: compila o qualifica le 5 Componenti 2016 qui sotto.', cls: 'text-slate-600' }
     : { text: '«Tutto l’ente» usa questo totale come tetto 2016; «Solo una parte» richiede le componenti sotto.', cls: 'text-slate-500' };
@@ -79,6 +84,15 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
         </select><span className={'mt-1 block text-xs ' + scopeHint.cls}>{scopeHint.text}</span></label>
         {note('Perimetro documentato 2016', evidence.perimeter, perimeter => edit({ perimeter }), 'Es. Fondo dipendenti, PO/EQ, Segretario e Straordinario')}
       </div>
+      {certified && <p className="rounded-[8px] bg-emerald-50 p-3 text-sm text-emerald-900">
+        <strong>Limite storico 2016 acquisito · {formatCurrency(result.limite2016Base)}</strong>
+        <span className="block">L’adeguamento per il personale si applica al limite 2027. Il totale storico resta invariato.</span>
+      </p>}
+      {wholeEntity && <button type="button" className={fund2027LinkBtn} aria-expanded={showDetail}
+        onClick={() => setShowDetail(value => !value)}>
+        {showDetail ? 'Nascondi' : 'Mostra'} componenti 2016 (facoltative)
+      </button>}
+      {(!wholeEntity || showDetail) && <>
       <h3 className="font-semibold">Componenti 2016</h3>
       <p className="text-xs text-slate-600">Per ricostruire il tetto 2016 per dettaglio, indica per ciascuna voce sia il «Trattamento» (se concorre alla somma o vale € 0) sia una breve «Motivazione». La Dirigenza 2016 resta indipendente dalla dirigenza 2027.</p>
       {historical2016Components.map(([key, target, label]) => {
@@ -110,7 +124,7 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
             : row.treatment === 'excluded'
             ? 'Es. Voce esclusa dal tetto ex art. 23, c. 2'
             : 'Es. Come da determina di costituzione 2016';
-        const status = inputs[target] == null ? 'Da acquisire o qualificare'
+        const status = inputs[target] == null ? (wholeEntity ? 'Dettaglio facoltativo' : 'Da acquisire o qualificare')
           : row.treatment === 'notApplicable' ? 'Inapplicabile'
           : row.treatment === 'includedElsewhere' ? 'Compresa in altra voce'
           : row.treatment === 'excluded' ? 'Esclusa'
@@ -129,6 +143,7 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
           </div>
         </details>;
       })}
+      </>}
       <div className="pt-1">
         <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
           <input
@@ -151,7 +166,7 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
           </div>
         )}
       </div>
-      <div className={fund2027Panel}>
+      {(!certified || showDetail) && <div className={fund2027Panel}>
         <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
           Riepilogo calcolato automaticamente
         </p>
@@ -173,7 +188,7 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
           <div>
             <dt className="text-xs text-slate-500">Scostamento (totale − componenti)</dt>
             <dd className="text-sm font-semibold text-slate-900 fp-tabular">
-              {(evidence.scope === 'partial' || !hasDetail || documented == null)
+              {(evidence.scope === 'partial' || partial || documented == null)
                 ? 'Non confrontabile (perimetro incompleto)'
                 : formatCurrency(FinancialMath.subtractExact(documented, reconstructed))}
             </dd>
@@ -189,7 +204,7 @@ export function Historical2016Section({ history, currentAmount, currentNotes, di
             Base storica 2016: da acquisire — inserisci l’Importo documentato come «Tutto l’ente» con Perimetro, oppure qualifica tutte le 5 Componenti 2016.
           </p>
         )}
-      </div>
+      </div>}
       <div className="pt-1">
         <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
           <input

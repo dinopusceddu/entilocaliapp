@@ -1,3 +1,4 @@
+import { fundMessage, monetaryMessage } from './fundMessages';
 import { presentArt23Verification } from './art23Verification';
 import type { CalculationResult } from './calculationResult';
 import type { FundLedgerEntry, FundLedgerSource, FundLedgerEntryStatus } from './canonicalFundLedger';
@@ -43,13 +44,13 @@ export interface ResourceProvenance {
 
 /** The numbers refer to the original numbered RSU items, not a replacement questionnaire. */
 export const RSU_AUDIT_ITEMS = [
-  'Fondo costituito univoco', 'Risorse stabili', 'Risorse variabili',
+  'Importo complessivo del Fondo costituito', 'Risorse stabili', 'Risorse variabili',
   'Perimetro soggetto al limite complessivo', 'Risorse escluse dal limite',
   'Limite storico e adeguamento', 'Esito e margine dei controlli',
   'Titoli delle esclusioni e computo figurativo', 'Dati e condizioni ancora mancanti',
-  'Origine amministrativa e certificazione dei dati', 'Regole e input del calcolo',
+  'Origine amministrativa e certificazione dei dati', 'Criteri di calcolo e dati utilizzati',
   'Massimi teorici e stanziamenti scelti', 'Competenze ente e contrattazione',
-  'Budget e disponibilità negoziale', 'Documenti da richiedere e contestazioni',
+  'Risorse disponibili per la contrattazione integrativa', 'Documenti da richiedere e contestazioni',
 ] as const;
 export interface RsuAnswer {
   readonly number: number;
@@ -107,16 +108,16 @@ function documents(meta?: DocumentMetadata): DocumentSupport[] {
     support('Parere dei revisori e trasmissione', 'numVerbaleRevisori', meta?.numVerbaleRevisori,
       meta?.dataVerbaleRevisori, meta?.opinionOutcome !== undefined && meta.opinionOutcome !== 'UNKNOWN' && meta?.transmissionStatus === 'DOCUMENTED_SENT'),
     support('Delibera di indirizzo', 'numDeliberaGc', meta?.numDeliberaGc, meta?.dataDeliberaGc, meta?.adoptionStatus === 'DOCUMENTED_ADOPTED'),
-    { label: 'Atti storici 2016/2018, basi salariali, personale e certificazioni degli input',
+    { label: 'Atti storici 2016/2018, basi salariali, personale e certificazioni dei dati',
       status: 'UNDETERMINED', reference: null, dataPath: 'historicalData / annualData' },
     { label: 'CCDI, impieghi ed economie documentati', status: 'UNDETERMINED', reference: null, dataPath: 'distribuzioneRisorseData' },
   ];
 }
 const RULES: Record<string, { rule: string; input: readonly string[] }> = {
-  CCNL_014_CURRENT: { rule: 'MS2021 × 0,14%; importo della voce corrente qualificata', input: ['annualData.ccnl2024.monteSalari2021'] },
-  CCNL_022_CURRENT: { rule: 'Quota Fondo dello stanziamento scelto entro il massimo 0,22%; riparto Fondo/EQ', input: ['annualData.ccnl2024.monteSalari2021', 'fondoAccessorioDipendenteData.vn_art58c2_CCNL2026_incremento022_MS2021'] },
-  PNRR_APPLIED: { rule: 'Facoltà istruita: requisiti, scelta e cap verificati', input: ['annualData.pnrrExerciseDecision', 'annualData.fondoStabile2016PNRR', 'fondoAccessorioDipendenteData.vn_dl13_art8c3_incrementoPNRR_max5stabile2016'] },
-  DL25_CURRENT: { rule: 'Stock stabile applicato e riporto qualificato secondo il risultato del calcolo', input: ['annualData.dl25', 'fondoAccessorioDipendenteData.st_incrementoDL25_2025'] },
+  CCNL_014_CURRENT: { rule: 'Incremento stabile pari allo 0,14% del monte salari 2021', input: ['annualData.ccnl2024.monteSalari2021'] },
+  CCNL_022_CURRENT: { rule: 'Quota destinata al Fondo dopo il riparto con le Elevate qualificazioni, entro lo 0,22% del monte salari 2021', input: ['annualData.ccnl2024.monteSalari2021', 'fondoAccessorioDipendenteData.vn_art58c2_CCNL2026_incremento022_MS2021'] },
+  PNRR_APPLIED: { rule: 'Verifica dei requisiti, della decisione dell’ente e del limite massimo per il PNRR', input: ['annualData.pnrrExerciseDecision', 'annualData.fondoStabile2016PNRR', 'fondoAccessorioDipendenteData.vn_dl13_art8c3_incrementoPNRR_max5stabile2016'] },
+  DL25_CURRENT: { rule: 'Incrementi già consolidati nella parte stabile e nuovo incremento deliberato per l’anno', input: ['annualData.dl25', 'fondoAccessorioDipendenteData.st_incrementoDL25_2025'] },
   ART60_CONSOLIDATION: { rule: 'Decurtazione per conglobamento; computo figurativo del limite distinto', input: ['annualData.ccnl2024'] },
 };
 
@@ -143,7 +144,7 @@ export function projectProvenance(
       : instruction.kind === 'CCNL_022' || entry.id.startsWith('CCNL_022_RECOVERY_') ? '0,22%' : 'contrattuale da qualificare';
     const projectedDescription = fad.rows.find(r => r.id === entry.id)?.description?.replace(/\[alias\]/g, '');
     const qualifiedDescription = projectedDescription !== entry.id && projectedDescription !== field ? projectedDescription : null;
-    const rule = recovery ? 'Competenza e scelta istruite; già riconosciuto distinto dal recuperato; residuo derivato' : RULES[entry.id]?.rule;
+    const rule = recovery ? 'Il residuo tiene conto delle somme già riconosciute e del recupero disposto per l’annualità' : RULES[entry.id]?.rule;
     const paths = [...(RULES[entry.id]?.input ?? []), ...(field ? [`fondoAccessorioDipendenteData.${field}`] : [])];
     return {
       entryId: entry.id,
@@ -195,23 +196,23 @@ export function projectProvenance(
     'canonicalFund.entries.provenance / normativeRef', 'canonicalFund.entries.provenance / annualData.ccnlRecovery',
     'annualData.documentMetadata / distribuzioneRisorseData', 'resolveDistributionFundBudget / distribuzioneRisorseData',
     'annualData.documentMetadata / historicalData'];
-  const missing = [...(canonical?.missingPrerequisites ?? []), ...(result?.monetaryIssues ?? []).map(i => `${i.path}: ${i.message}`),
+  const missing = [...(canonical?.missingPrerequisites ?? []).map(fundMessage), ...(result?.monetaryIssues ?? []).map(monetaryMessage),
     ...(result?.compliance.checks ?? []).filter(c => !c.isCompliant).map(c => c.messaggio)];
   const explanations = [
     'Importo definitivo solo se la costituzione è determinata; il subtotale verificato non lo sostituisce.',
     'Parte stabile dalla costituzione; dettaglio delle fonti sotto.', 'Parte variabile dalla costituzione; recuperi distinti per competenza.',
     'Perimetro complessivo ente: Comparto, EQ, Segretario, Dirigenza, straordinario e altre voci nel controllo condiviso.',
     'Quota esclusa del Fondo dipendenti come classificata nelle voci; altre componenti dell’ente nel controllo complessivo. Escluso non significa importo nullo.',
-    'Limite e adeguamento dal controllo corrente; la certificazione delle basi storiche resta da documentare.',
+    'Il limite applicabile tiene conto della base storica del 2016, delle eventuali rettifiche e dell’adeguamento per variazione del personale.',
     !canonical || canonical.status !== 'VALID' || !result?.compliance.checks?.length ? 'Non determinabile: dati o verifiche incompleti.'
       : missing.length ? 'Verifiche da completare: consultare le criticità; nessuna attestazione automatica di conformità.' : 'Esiti dei controlli disponibili; non sostituiscono parere o certificazione.',
     'Titolo normativo per voce e movimenti figurativi distinti dall’importo del Fondo.',
-    missing.length ? missing.join('; ') : 'Nessuna mancanza economica segnalata dal calcolo; verificare separatamente i supporti amministrativi.',
-    'Fonte registrata per voce; un input dell’operatore non è una certificazione. Il supporto non censito è dichiarato sotto.',
-    'Regola descrittiva e input consultabili per voce; gli importi non sono ricalcolati da questa vista.',
+    missing.length ? [...new Set(missing)].join(' ') : 'Nessuna mancanza economica segnalata dal calcolo; verificare separatamente i supporti amministrativi.',
+    'Fonte registrata per voce; il dato inserito dall’operatore non è una certificazione. Il supporto non censito è dichiarato sotto.',
+    'Per ogni risorsa sono indicati i dati utilizzati e il criterio di determinazione dell’importo.',
     'Scelte facoltative e massimi distinti nelle istruttorie PNRR, DL25 e 0,22%; nessun massimo automaticamente spendibile.',
     'Scelte dell’ente e impieghi della contrattazione da documentare: CCDI, stanziamenti, condizioni finanziarie e vincoli. Supporto non verificato.',
-    'Budget del Fondo distinto dalla disponibilità negoziale: impieghi fissi, personale ed economie da verificare nella Distribuzione; nessuna allocazione automatica qui.',
+    'Per determinare le somme disponibili per la contrattazione integrativa, verificare gli impieghi fissi, il personale interessato e le economie nella sezione Distribuzione.',
     'Richiedere gli atti e le certificazioni non documentati, le basi storiche e salariali, il personale, i requisiti finanziari, gli stanziamenti e gli impieghi.',
   ];
   const questionDetails: InputReference[][] = [
