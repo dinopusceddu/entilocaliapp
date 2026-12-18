@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Download, FileSpreadsheet, Upload } from 'lucide-react';
+import { Download, FileEdit, FileSpreadsheet, Sparkles, Upload } from 'lucide-react';
 import { useAppContext } from '../contexts/AppContext';
 import type { FundData } from '../domain';
 import type { FundWorkbookImport } from '../services/fundWorkbook2027';
 import { isFondo2027Suspended } from '../application/fondo2027Availability';
+import { FundPdfToExcel2027Modal, type AiExtractionInputMode } from './FundPdfToExcel2027Modal';
 import { Button } from './shared/Button';
 import { Modal } from './shared/Modal';
 import { ScrollableTable } from './shared/ScrollableTable';
@@ -18,6 +19,7 @@ export function FundWorkbook2027Panel() {
   const fileInput = useRef<HTMLInputElement>(null);
   const processing = useRef(false);
   const [busy, setBusy] = useState(false);
+  const [aiModalMode, setAiModalMode] = useState<AiExtractionInputMode | null>(null);
   const [preview, setPreview] = useState<Preview>();
   const [page, setPage] = useState(0);
   const [message, setMessage] = useState<{ text: string; error?: boolean }>();
@@ -99,7 +101,12 @@ export function FundWorkbook2027Panel() {
         setMessage({ error: true, text: result.error ?? 'Salvataggio dell’importazione non confermato.' });
         return;
       }
-      setMessage({ text: `${preview.changes.length} modifiche da Excel salvate nella pratica.` });
+      const sourceLabel = preview.name.startsWith('Da descrizione')
+        ? 'da descrizione'
+        : preview.name.startsWith('Da PDF:') || /^Da \d+ determine PDF$/i.test(preview.name)
+          ? 'da PDF'
+          : 'da Excel';
+      setMessage({ text: `${preview.changes.length} modifiche ${sourceLabel} salvate nella pratica.` });
       if (active.current.ready && active.current.selection === selection) {
         setRecalculate(selection);
       }
@@ -112,20 +119,45 @@ export function FundWorkbook2027Panel() {
     }
   }
 
-  return <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-slate-900" aria-label="Dati Excel del Fondo 2027">
-    <h3 className="flex items-center gap-2 font-semibold"><FileSpreadsheet className="size-5 text-emerald-800" />Dati Excel del Fondo 2027</h3>
-    <p className="text-sm text-slate-600">Compila importi, parametri e classificazioni. Gli estremi degli atti sono facoltativi e raccolti nel foglio «Atti principali (facoltativi)». L’importazione mostra le differenze prima del salvataggio.</p>
+  return <section className="space-y-3 rounded-[8px] border border-slate-200 bg-white p-4 text-[13.5px] text-slate-900" aria-label="Dati Excel del Fondo 2027">
+    <h3 className="flex items-center gap-2 font-semibold text-slate-900"><FileSpreadsheet className="size-4 text-slate-600" strokeWidth={1.75} />Dati Excel e compilazione guidata (AI) 2027</h3>
+    <p className="text-sm text-slate-600">Compila importi e classificazioni da modello Excel, estrai i dati automaticamente da determine e relazioni PDF (Circolare RGS n. 25/2012) oppure usa <strong>«Compila da descrizione (AI)»</strong> per scrivere o incollare le voci a parole tue: l’AI riconosce i campi corrispondenti anche da diciture sintetiche o parziali e mostra sempre le differenze prima di salvare.</p>
     <div className="flex flex-wrap gap-2">
       {!closed && <Button variant="secondary" disabled={busy || !normativeData} leftIcon={<Download className="size-4" />} onClick={() => void exportFile(false)}>Scarica modello Excel</Button>}
       <Button variant="secondary" disabled={busy || !normativeData} leftIcon={<Download className="size-4" />} onClick={() => void exportFile(true)}>Scarica dati Excel</Button>
+      {!closed && <Button variant="secondary" disabled={busy || !normativeData} leftIcon={<Sparkles className="size-4 text-emerald-700" />} onClick={() => setAiModalMode('pdf')}>Compila da PDF (AI)</Button>}
+      {!closed && <Button variant="secondary" disabled={busy || !normativeData} leftIcon={<FileEdit className="size-4 text-emerald-700" />} onClick={() => setAiModalMode('description')}>Compila da descrizione (AI)</Button>}
       {!closed && <Button disabled={busy || !normativeData} leftIcon={<Upload className="size-4" />} onClick={() => fileInput.current?.click()}>Carica dati Excel</Button>}
       <input ref={fileInput} type="file" accept=".xlsx" hidden onChange={openFile} />
     </div>
-    {message && <div role={message.error ? 'alert' : 'status'} className={message.error ? 'text-sm text-red-800' : 'text-sm text-emerald-800'}>
+    {normativeData && currentEntity && <FundPdfToExcel2027Modal
+      isOpen={aiModalMode !== null}
+      initialMode={aiModalMode ?? 'pdf'}
+      onClose={() => setAiModalMode(null)}
+      fundData={fundData}
+      normativeData={normativeData}
+      entityName={currentEntity.name}
+      onApplyDirectImport={(result, sourceName) => {
+        const wasDescription = sourceName.startsWith('Da descrizione');
+        setAiModalMode(null);
+        setMessage(undefined);
+        if (result.changes.length) {
+          setPage(0);
+          setPreview({ ...result, context, base: fundData, name: sourceName });
+        } else {
+          setMessage({
+            text: wasDescription
+              ? 'Le voci riconosciute dalla descrizione coincidono già con la pratica corrente.'
+              : 'I dati estratti dai PDF coincidono già con la pratica corrente.',
+          });
+        }
+      }}
+    />}
+    {message && <div role={message.error ? 'alert' : 'status'} className={`rounded-[6px] border px-3 py-2 text-[13px] ${message.error ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
       {message.text.split('\n').slice(0, 25).map((line, index) => <p key={index}>{line}</p>)}
       {message.text.split('\n').length > 25 && <p>Sono presenti ulteriori righe da verificare.</p>}
     </div>}
-    <Modal isOpen={!!preview} title="Verifica importazione Excel" size="xl" onClose={() => { if (!processing.current) setPreview(undefined); }}
+    <Modal isOpen={!!preview} title={preview?.name.startsWith('Da descrizione') ? 'Verifica inserimento da descrizione (AI)' : 'Verifica importazione Excel'} size="xl" onClose={() => { if (!processing.current) setPreview(undefined); }}
       footer={<div className="flex flex-wrap justify-end gap-2">
         <Button variant="secondary" disabled={busy} onClick={() => setPreview(undefined)}>Annulla</Button>
         <Button isLoading={busy} onClick={() => void confirmImport()}>Importa e salva nella pratica</Button>
@@ -133,10 +165,10 @@ export function FundWorkbook2027Panel() {
       {preview && <div className="space-y-3">
         <p className="text-sm text-slate-700">{currentEntity?.name} · Fondo 2027</p>
         <p className="text-sm text-slate-700">{preview.name} · {preview.changes.length} modifiche</p>
-        <ScrollableTable label="Confronto tra la pratica e il file Excel">
+        <ScrollableTable label="Confronto tra la pratica e i dati proposti">
           <table className="w-full min-w-[32rem] text-left text-sm">
-            <thead className="bg-slate-100"><tr><th className="p-2">Voce</th><th className="p-2">Dato corrente</th><th className="p-2">Dato dal file</th></tr></thead>
-            <tbody>{preview.changes.slice(page * pageSize, (page + 1) * pageSize).map((item, index) => <tr key={index} className="border-b border-slate-200">
+            <thead className="bg-slate-100"><tr><th className="p-2">Voce</th><th className="p-2">Dato corrente</th><th className="p-2">{preview.name.startsWith('Da descrizione') ? 'Dato proposto' : 'Dato dal file'}</th></tr></thead>
+            <tbody>{preview.changes.slice(page * pageSize, (page + 1) * pageSize).map((item, index) => <tr key={index} className="border-b border-slate-200 fp-tabular">
               <th scope="row" className="p-2 font-medium"><small className="block text-slate-600">{item.sheet}</small>{item.label}</th>
               <td className="p-2 break-words">{item.before || 'Vuoto'}</td><td className="p-2 break-words">{item.after || 'Vuoto'}</td>
             </tr>)}</tbody>

@@ -88,39 +88,39 @@ export const IvcConglobationModal: React.FC<IvcConglobationModalProps> = ({
 
 
     return (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black bg-opacity-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-[8px] border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
                 {/* Header */}
-                <div className="flex justify-between items-center p-6 border-b border-gray-200">
-                    <h3 className="text-xl font-bold text-gray-900">
+                <div className="flex justify-between items-center px-6 py-4 border-b border-slate-200">
+                    <h3 className="text-base font-bold text-slate-900">
                         Calcolo Riduzione Conglobamento Indennità di Comparto (CCNL 23.02.2026)
                     </h3>
-                    <button onClick={onClose} className="text-gray-400 hover:text-gray-500">
-                        <X className="w-6 h-6" />
+                    <button onClick={onClose} className="text-slate-400 hover:text-slate-700 p-1 rounded-[6px]">
+                        <X className="w-5 h-5" />
                     </button>
                 </div>
 
                 {/* Content */}
                 <div className="flex-1 overflow-y-auto p-6">
                     <div className="mb-6">
-                        <p className="text-sm text-gray-600 mb-4">
+                        <p className="text-sm text-slate-600 mb-4">
                             La riduzione è calcolata sommando i valori di entrambe le sezioni (Aggregata + Analitica).
                             In conformità all'Art. 60 c. 2 del CCNL 23.02.2026, gli importi della Tabella C sono applicati su base 12 mensilità.
                         </p>
-                        <div className="flex space-x-4 border-b border-gray-200">
+                        <div className="flex space-x-4 border-b border-slate-200">
                             <button
-                                className={`py-2 px-4 border-b-2 font-medium text-sm ${activeTab === 'aggregated'
-                                    ? 'border-blue-500 text-blue-600'
-                                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                                className={`py-2 px-4 border-b-2 font-semibold text-sm transition-colors ${activeTab === 'aggregated'
+                                    ? 'border-[#C8102E] text-[#C8102E]'
+                                    : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
                                     }`}
                                 onClick={() => handleModeChange('aggregated')}
                             >
                                 Sezione A: Aggregato (Teste Intere)
                             </button>
                             <button
-                                className={`py-2 px-4 border-b-2 font-medium text-sm ${activeTab === 'analytic'
-                                    ? 'border-blue-500 text-blue-600'
-                                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                                className={`py-2 px-4 border-b-2 font-semibold text-sm transition-colors ${activeTab === 'analytic'
+                                    ? 'border-[#C8102E] text-[#C8102E]'
+                                    : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
                                     }`}
                                 onClick={() => handleModeChange('analytic')}
                             >
@@ -131,12 +131,12 @@ export const IvcConglobationModal: React.FC<IvcConglobationModalProps> = ({
 
                     {activeTab === 'aggregated' ? (
                         <div className="space-y-4">
-                            <p className="text-xs text-gray-500 bg-yellow-50 p-2 rounded border border-yellow-100">
+                            <p className="text-xs text-amber-900 bg-amber-50 p-2.5 rounded-[6px] border border-amber-200">
                                 Inserisci il numero di dipendenti per ciascuna area. Il calcolo presuppone tempo pieno (1.0).
                             </p>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 {ALL_AREE_QUALIFICA.map((area) => (
-                                    <div key={area.value} className="bg-gray-50 p-4 rounded-lg flex justify-between items-center">
+                                    <div key={area.value} className="bg-[#F8F9FA] border border-slate-200 p-4 rounded-[8px] flex justify-between items-center">
                                         <div>
                                             <label className="block text-sm font-medium text-gray-700">{area.label}</label>
                                             <span className="text-xs text-gray-500">
@@ -233,22 +233,22 @@ export const IvcConglobationModal: React.FC<IvcConglobationModalProps> = ({
                 </div>
 
                 {/* Footer */}
-                <div className="bg-gray-50 px-6 py-4 flex justify-between items-center border-t border-gray-200">
+                <div className="bg-[#F8F9FA] px-6 py-4 flex justify-between items-center border-t border-slate-200">
                     <div>
-                        <span className="text-sm font-medium text-gray-700">Totale Riduzione (A + B):</span>
-                        <span className="ml-2 text-xl font-bold text-red-600">{formatCurrency(localData.totalReduction)}</span>
-                        <p className="text-xs text-gray-500">Questa somma riduce stabilmente il fondo.</p>
+                        <span className="text-sm font-medium text-slate-700">Totale Riduzione (A + B):</span>
+                        <span className="ml-2 text-lg font-bold text-[#991B1B] fp-tabular">{formatCurrency(localData.totalReduction)}</span>
+                        <p className="text-xs text-slate-500">Questa somma riduce stabilmente il fondo.</p>
                     </div>
-                    <div className="flex space-x-3">
+                    <div className="flex gap-2">
                         <button
                             onClick={onClose}
-                            className="px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none"
+                            className="px-4 py-2 border border-slate-300 text-sm font-semibold rounded-[6px] text-slate-700 bg-white hover:bg-slate-50 focus:outline-none"
                         >
                             Annulla
                         </button>
                         <button
                             onClick={handleSave}
-                            className="px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none"
+                            className="px-4 py-2 text-sm font-semibold rounded-[6px] text-white bg-[#C8102E] hover:bg-[#9E0B22] focus:outline-none"
                         >
                             Salva Calcolo
                         </button>

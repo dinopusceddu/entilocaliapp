@@ -1,4 +1,6 @@
-import { fund2027Surface } from './fund2027Appearance';
+import { fund2027LinkBtn, fund2027Panel, fund2027Surface, fund2027TableHead } from './fund2027Appearance';
+import { StatusAlert } from './shared/StatusAlert';
+import { ScrollableTable } from './shared/ScrollableTable';
 import { useEffect, useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope } from '../domain';
@@ -9,9 +11,25 @@ import { current2027Routes } from './Current2027Section';
 import { focusArt23Source, takeArt23Return, trackArt23Correction } from './art23Navigation';
 
 const money = (value?: number) => value == null ? 'Da determinare' : formatCurrency(value);
-const linkStyle = 'text-sm font-semibold text-red-800 underline';
+const linkStyle = fund2027LinkBtn;
 
-export function Art23Verification2027({ snapshotKey }: { snapshotKey: string }) {
+const componentSources: Record<Current2027Component, string> = {
+  dipendente: 'Costituzione del Fondo dipendenti',
+  eq: 'Scheda Elevate Qualificazioni',
+  dirigenza: 'Scheda Dirigenza',
+  segretario: 'Scheda Segretario comunale',
+  straordinario: 'Scheda Straordinario 2027',
+};
+
+export function Art23Verification2027({
+  snapshotKey,
+  defaultOpen = false,
+  unifiedMode = false,
+}: {
+  snapshotKey: string;
+  defaultOpen?: boolean;
+  unifiedMode?: boolean;
+}) {
   const { state, setScopeAndTab } = useAppContext();
   const result = state.calculationResult;
   const check = result?.compliance.art23c2;
@@ -19,6 +37,7 @@ export function Art23Verification2027({ snapshotKey }: { snapshotKey: string }) 
   const review = view.status !== 'STALE' ? check?.review2027 : undefined;
   const historical = state.fundData.historicalData.quadroStorico2016;
   const staffEvidence = state.fundData.annualData.art33Evidence;
+  const entityType = state.fundData.annualData.entityClassification?.entityType;
   const [origin, setOrigin] = useState<ReturnType<typeof takeArt23Return>>();
   useEffect(() => {
     const target = takeArt23Return(snapshotKey);
@@ -33,41 +52,81 @@ export function Art23Verification2027({ snapshotKey }: { snapshotKey: string }) 
       trackArt23Correction({ key: snapshotKey, component: id, previous });
       void setScopeAndTab(NavigationScope.FONDO, current2027Routes[id]);
     } else {
-      focusArt23Source(id === 'dirigenza' ? 'quadro-risorse-2027' : 'risorse2027-' + id);
+      focusArt23Source(id === 'dirigenza' ? 'verifica-art23-2027' : 'risorse2027-' + id);
     }
   }
   const changedRow = review?.rows.find(row => row.id === origin?.component);
-  return <details id="verifica-art23-2027" className={fund2027Surface}>
-    <summary className="cursor-pointer text-lg font-semibold">Verifica complessiva del limite al trattamento accessorio</summary>
+  const verdictVariant = view.isOverLimit ? 'error' : view.ready ? 'success' : 'warning';
+  const pendingSteps: { id: string; label: string; onClick: () => void }[] =
+    !view.ready && review
+      ? [
+          ...(review.initialLimit == null
+            ? [{ id: 'historical', label: 'Quadro storico 2016', onClick: () => focusArt23Source('quadro-storico-2016') }]
+            : []),
+          ...(review.art33 == null
+            ? [{ id: 'art33', label: 'Istruttoria Art. 33', onClick: () => focusArt23Source('istruttoria-art33-2027') }]
+            : []),
+          ...review.rows
+            .filter(row => !row.documented && !row.notApplicable)
+            .map(row => ({
+              id: row.id,
+              label: current2027Labels[row.id],
+              onClick: () => openSource(row.id, row.subject),
+            })),
+        ]
+      : [];
+  return <details id="verifica-art23-2027" open={defaultOpen || undefined} className={fund2027Surface}>
+    <summary className="cursor-pointer text-[15px] font-semibold flex flex-wrap items-center justify-between gap-2">
+      <span>{unifiedMode ? 'Quadro unico delle risorse e verifica limite Art. 23, c. 2' : 'Verifica complessiva del limite al trattamento accessorio'}</span>
+      <span className="text-[12.5px] font-normal text-slate-600 fp-tabular">
+        {view.outcome}{view.ready ? ` · ${view.isOverLimit ? 'Eccedenza' : 'Margine'} ${money(Math.abs(check!.delta))}` : ''}
+      </span>
+    </summary>
     <div className="mt-4 space-y-4">
-      <div role="status" data-testid="art23-2027-verdict" className={`rounded-lg border p-4 ${view.isOverLimit ? 'border-red-300 bg-red-50' : view.ready ? 'border-emerald-300 bg-emerald-50' : 'border-amber-300 bg-amber-50'}`}>
-        <h3 className="font-bold">{view.outcome}</h3>
+      <StatusAlert variant={verdictVariant} data-testid="art23-2027-verdict" title={view.outcome}>
         {view.forecast && <p>Esito previsionale da verificare a consuntivo.</p>}
-        {view.ready && <p>{view.isOverLimit ? 'Eccedenza' : 'Margine'} <strong>{money(Math.abs(check!.delta))}</strong>.
+        {view.ready && <p className="fp-tabular">{view.isOverLimit ? 'Eccedenza rispetto al limite:' : 'Margine residuo disponibile:'}{' '}<strong>{money(Math.abs(check!.delta))}</strong>.
           {view.isOverLimit && ' Riesamina le quote rilevanti e i rispettivi atti nelle righe sotto.'}</p>}
         {!view.ready && <p>{view.status === 'STALE' ? view.guidance : review?.limitReady
           ? 'Il limite è determinato. Completa le risorse correnti indicate sotto per determinare il margine.'
           : 'Completa i riscontri sul limite applicabile e sulle risorse correnti per determinare il margine.'}</p>}
-      </div>
-      <dl className="grid gap-3 md:grid-cols-2">
-        <div><dt>Limite iniziale 2016</dt><dd className="font-semibold">{money(review?.initialLimit)}</dd>
-          {historical?.source && <p className="text-sm">{historical.source} · {historical.perimeter}</p>}
+        {!view.ready && pendingSteps.length > 0 && (
+          <div data-testid="art23-pending-checklist" className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-semibold mr-1">
+              Elementi da completare ({pendingSteps.length}):
+            </span>
+            {pendingSteps.map(step => (
+              <button
+                key={step.id}
+                type="button"
+                onClick={step.onClick}
+                className="rounded-[6px] border border-amber-300 bg-white px-2.5 py-1 text-xs font-semibold text-amber-950 transition-colors hover:border-[#C8102E] hover:text-[#C8102E]"
+              >
+                {step.label} →
+              </button>
+            ))}
+          </div>
+        )}
+      </StatusAlert>
+      <dl className={`grid gap-3 md:grid-cols-2 lg:grid-cols-4 fp-tabular ${fund2027Panel}`}>
+        <div><dt className="text-xs text-slate-500">Limite iniziale 2016</dt><dd className="font-semibold text-slate-900">{money(review?.initialLimit)}</dd>
+          {historical?.source && <p className="text-xs text-slate-600">{historical.source} · {historical.perimeter}</p>}
           <button type="button" className={linkStyle} onClick={() => focusArt23Source('quadro-storico-2016')}>Apri Quadro storico 2016</button>
         </div>
-        <div><dt>Adeguamento per variazione del personale</dt><dd className="font-semibold">{money(review?.art33)}</dd>
-          {staffEvidence?.staff2027Source && <p className="text-sm">{staffEvidence.staff2027Source} · {staffEvidence.perimeter}</p>}
+        <div><dt className="text-xs text-slate-500">Adeguamento Art. 33 (personale)</dt><dd className="font-semibold text-slate-900">{money(review?.art33)}</dd>
+          {staffEvidence?.staff2027Source && <p className="text-xs text-slate-600">{staffEvidence.staff2027Source} · {staffEvidence.perimeter}</p>}
           <button type="button" className={linkStyle} onClick={() => focusArt23Source('istruttoria-art33-2027')}>Apri istruttoria art. 33</button>
         </div>
-        {review?.secretaryNeutralization != null && <div><dt>Neutralizzazione della quota storica del segretario · D.L. 19/2026</dt>
-          <dd className="font-semibold">{money(review.secretaryNeutralization)}{!review.limitReady && ' · Da verificare'}</dd>
-          <p className="text-sm">{review.secretaryHistoricalSource}</p>
+        {review?.secretaryNeutralization != null && <div><dt className="text-xs text-slate-500">Neutralizzazione segretario · D.L. 19/2026</dt>
+          <dd className="font-semibold text-slate-900">{money(review.secretaryNeutralization)}{!review.limitReady && ' · Da verificare'}</dd>
+          <p className="text-xs text-slate-600">{review.secretaryHistoricalSource}</p>
         </div>}
-        <div><dt>Limite applicabile</dt><dd data-testid="art23-2027-limit" className="font-semibold">{view.formattedLimit}</dd></div>
-        <div><dt>{view.ready ? 'Risorse correnti rilevanti' : 'Subtotale delle risorse documentate'}</dt>
-          <dd data-testid="art23-2027-current" className="font-semibold">{money(view.ready ? check?.valoreSoggetto : review?.documentedSubtotal)}</dd>
+        <div><dt className="text-xs text-slate-500">Limite applicabile</dt><dd data-testid="art23-2027-limit" className="font-semibold text-slate-900">{view.formattedLimit}</dd></div>
+        <div><dt className="text-xs text-slate-500">{view.ready ? 'Risorse correnti rilevanti' : 'Subtotale documentato'}</dt>
+          <dd data-testid="art23-2027-current" className="font-semibold text-slate-900">{money(view.ready ? check?.valoreSoggetto : review?.documentedSubtotal)}</dd>
         </div>
       </dl>
-      {review?.issues.map(issue => <p key={issue.message} className="text-sm">
+      {review?.issues.map((issue, idx) => <p key={`${issue.source}-${issue.message}-${idx}`} className="text-[13px] text-slate-700">
         {issue.message}{' '}
         <button type="button" className={linkStyle} onClick={() => {
           if (issue.source === 'segretario') openSource('segretario');
@@ -75,33 +134,59 @@ export function Art23Verification2027({ snapshotKey }: { snapshotKey: string }) 
         }}>Apri {issue.source === 'historical' ? 'Quadro storico 2016' : issue.source === 'art33' ? 'istruttoria art. 33' : 'pagina Segretario'}</button>
       </p>)}
       {changedRow?.subject != null && origin?.previous != null && changedRow.subject !== origin.previous &&
-        <p data-testid="art23-2027-change" className="rounded border bg-slate-50 p-3 text-sm">
+        <StatusAlert variant="info" data-testid="art23-2027-change">
           {current2027Labels[changedRow.id]}. La quota rilevante è passata da {money(origin.previous)} a {money(changedRow.subject)} dopo la modifica nella pagina sorgente.
-        </p>}
-      {review && <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead><tr className="border-b">
-            {['Componente', 'Quota rilevante', 'Quota esclusa', 'Riscontro e azione'].map(label => <th className="p-2" key={label} scope="col">{label}</th>)}
+        </StatusAlert>}
+      {review && <ScrollableTable label={unifiedMode ? 'Quadro delle risorse 2027' : 'Riepilogo componenti limite Art. 23'}>
+        <table className="w-full min-w-[44rem] text-left text-[13px] border border-slate-200 rounded-[8px]">
+          <thead className={fund2027TableHead}><tr>
+            <th className="px-3 py-2" scope="col">Componente</th>
+            {unifiedMode && <th className="px-3 py-2 text-right" scope="col">Importo corrente</th>}
+            <th className="px-3 py-2 text-right" scope="col">Quota rilevante</th>
+            <th className="px-3 py-2 text-right" scope="col">Quota esclusa</th>
+            <th className="px-3 py-2" scope="col">Riscontro e azione</th>
           </tr></thead>
-          <tbody>{review.rows.map(row => <tr key={row.id} className="border-b align-top">
-            <th className="p-2" scope="row">{current2027Labels[row.id]}</th>
-            <td className="whitespace-nowrap p-2">{row.notApplicable ? '—' : money(row.hasInput ? row.subject : undefined)}</td>
-            <td className="whitespace-nowrap p-2">{row.notApplicable ? '—' : money(row.hasInput ? row.excluded : undefined)}</td>
-            <td className="p-2">
-              <strong>{row.status}{row.evidence?.forecast && !row.notApplicable ? ' · Previsionale' : ''}</strong>
-              {row.evidence?.source && <p>{row.evidence.source}</p>}
-              {row.evidence?.reason && <p>{row.evidence.reason}</p>}
-              {row.issues.map(issue => <p key={issue}>{issue}.</p>)}
-              {(!row.notApplicable || row.issues.length > 0) &&
-                <button type="button" className={linkStyle} onClick={() => openSource(row.id, row.subject)}>Verifica {current2027Labels[row.id]}</button>}
-              {row.id === 'dipendente' && <p><button type="button" className={linkStyle} onClick={() => focusArt23Source('risorse-stabili-2027')}>Apri Risorse stabili 2027</button></p>}
-            </td>
-          </tr>)}</tbody>
+          <tbody className="divide-y divide-slate-200 bg-white">{review.rows.map(row => (
+            <tr key={row.id} className="align-top hover:bg-slate-50">
+              <th className="px-3 py-2.5 font-semibold text-slate-900" scope="row">
+                <div>{current2027Labels[row.id]}</div>
+                {unifiedMode && (
+                  <p className="mt-0.5 text-xs font-normal text-slate-500 fp-tabular">
+                    {row.sharedSecretary
+                      ? `${money(row.sharedSecretary.gross)} complessivi · ${row.sharedSecretary.percent.toLocaleString('it-IT')}% · ${money(row.sharedSecretary.share)} a carico ${entityType === 'COMUNE' ? 'del Comune' : 'dell’ente'}`
+                      : componentSources[row.id]}
+                  </p>
+                )}
+              </th>
+              {unifiedMode && (
+                <td className="whitespace-nowrap px-3 py-2.5 text-right fp-tabular font-medium text-slate-900">
+                  {row.notApplicable ? '—' : money(row.hasInput ? row.total : undefined)}
+                </td>
+              )}
+              <td className="whitespace-nowrap px-3 py-2.5 text-right fp-tabular font-medium text-slate-900">
+                {row.notApplicable ? '—' : money(row.hasInput ? row.subject : undefined)}
+              </td>
+              <td className="whitespace-nowrap px-3 py-2.5 text-right fp-tabular text-slate-700">
+                {row.notApplicable ? '—' : money(row.hasInput ? row.excluded : undefined)}
+              </td>
+              <td className="px-3 py-2.5 space-y-1">
+                <strong className="text-slate-900">{row.status}{row.evidence?.forecast && !row.notApplicable ? ' · Previsionale' : ''}</strong>
+                {row.evidence?.source && <p className="text-xs text-slate-600">{row.evidence.source}</p>}
+                {row.evidence?.reason && <p className="text-xs text-slate-600">{row.evidence.reason}</p>}
+                {row.issues.map((issue, idx) => <p key={`${row.id}-${issue}-${idx}`} className="text-xs text-amber-800">{issue}.</p>)}
+                <div className="flex flex-wrap gap-3 pt-0.5">
+                  {(!row.notApplicable || row.issues.length > 0) &&
+                    <button type="button" className={linkStyle} onClick={() => openSource(row.id, row.subject)}>Verifica {current2027Labels[row.id]}</button>}
+                  {row.id === 'dipendente' && <button type="button" className={linkStyle} onClick={() => focusArt23Source('risorse-stabili-2027')}>Apri Risorse stabili 2027</button>}
+                </div>
+              </td>
+            </tr>
+          ))}</tbody>
         </table>
-      </div>}
+      </ScrollableTable>}
       {!!result?.compliance.art23Compliance?.computoFigurativoArt60 && review &&
-        <p className="text-sm">La quota figurativa per l’art. 60, pari a {money(result.compliance.art23Compliance.computoFigurativoArt60)}, è già compresa nella riga Fondo dipendenti ai soli fini del limite.</p>}
-      <p className="text-sm">Il margine misura lo spazio entro il limite. Per destinare risorse alla contrattazione occorrono un titolo e uno stanziamento.</p>
+        <p className="text-[13px] text-slate-700 fp-tabular">La quota figurativa per l’art. 60, pari a <strong>{money(result.compliance.art23Compliance.computoFigurativoArt60)}</strong>, è già compresa nella riga Fondo dipendenti ai soli fini del limite.</p>}
+      <p className="text-xs text-slate-500">Il margine misura lo spazio entro il limite. Per destinare risorse alla contrattazione occorrono un titolo e uno stanziamento.</p>
     </div>
   </details>;
 }

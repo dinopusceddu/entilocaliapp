@@ -52,9 +52,9 @@ export const RequestDataLetterModal: React.FC<RequestDataLetterModalProps> = ({ 
             size="xl"
         >
             <div className="space-y-6">
-                <div className="bg-blue-50 border border-blue-100 p-4 rounded-lg flex items-start gap-3">
-                    <AlertCircle className="text-blue-600 flex-shrink-0 mt-0.5" size={20} />
-                    <p className="text-sm text-blue-800">
+                <div className="bg-[#F8F9FA] border border-slate-200 p-4 rounded-[8px] flex items-start gap-3">
+                    <AlertCircle className="text-[#C8102E] flex-shrink-0 mt-0.5" size={18} />
+                    <p className="text-sm text-slate-700">
                         Questa lettera viene generata automaticamente evidenziando i dati mancanti nel sistema. 
                         Puoi personalizzare il firmatario e l'organizzazione qui sotto.
                     </p>

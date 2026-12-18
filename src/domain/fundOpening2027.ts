@@ -26,8 +26,8 @@ export function openingRequirements(draft: FundOpening2027): string[] {
   if (draft.stableAmount == null) missing.push('Importo della parte stabile 2026');
   if (!draft.actsVerified && !(draft.determination?.trim() && draft.schedule?.trim() && draft.review?.trim()))
     missing.push('Verifica sugli atti 2026 e sul verbale del revisore');
-  if (draft.area !== 'employees') missing.push('Riscontro per il personale non dirigente');
-  if (draft.outcome !== 'favorable') missing.push(draft.outcome === 'conditional'
+  if (draft.area === 'management') missing.push('Riscontro per il personale non dirigente');
+  if (draft.outcome && draft.outcome !== 'favorable') missing.push(draft.outcome === 'conditional'
     ? 'Conferma delle condizioni poste dal revisore' : 'Parere favorevole sulla parte stabile');
   if (draft.compartment60) missing.push(...reconcileCompartmentOpening(draft).blocking);
   return missing;

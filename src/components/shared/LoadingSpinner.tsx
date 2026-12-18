@@ -11,8 +11,8 @@ interface LoadingSpinnerProps {
 export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({ 
   size = 'md', 
   text, 
-  textColor = 'text-[#1b0e0e]', // Default to main text color
-  spinnerColor = 'text-[#ea2832]' // Default to red accent
+  textColor = 'text-slate-700',
+  spinnerColor = 'text-[#C8102E]'
 }) => {
   const sizeClasses = {
     sm: 'h-6 w-6',

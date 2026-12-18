@@ -135,104 +135,104 @@ export const MessagesPage: React.FC = () => {
     };
 
     return (
-        <div className="max-w-6xl mx-auto space-y-8 animate-fade-in">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-[#f3e7e8] pb-6 gap-4">
-                <div className="flex items-center gap-4">
-                    <div className="p-4 bg-red-50 rounded-2xl text-primary">
-                        <Mail className="w-8 h-8" />
+        <div className="max-w-6xl mx-auto space-y-6 animate-fade-in">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-200 pb-5 gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="p-2.5 bg-[#FDF2F4] border border-[#C8102E]/20 rounded-[6px] text-[#C8102E]">
+                        <Mail className="w-5 h-5" />
                     </div>
                     <div>
-                        <h2 className="text-[#1b0e0e] text-3xl font-bold tracking-tight">Bacheca Messaggi</h2>
-                        <p className="text-[#5f5252] mt-1">Leggi le circolari e le comunicazioni inviate dall'amministratore.</p>
+                        <h2 className="text-slate-900 text-xl font-bold tracking-tight">Bacheca Messaggi</h2>
+                        <p className="text-slate-600 text-sm mt-0.5">Leggi le circolari e le comunicazioni inviate dall&apos;amministratore.</p>
                     </div>
                 </div>
                 {isAdmin && (
-                    <Button onClick={() => setMsgUserId('admin-form')} variant="primary" className="shadow-lg shadow-primary/20">
-                        <Plus className="w-4 h-4 mr-2" /> Nuovo Messaggio
+                    <Button onClick={() => setMsgUserId('admin-form')} variant="primary">
+                        <Plus className="w-4 h-4 mr-1.5" /> Nuovo Messaggio
                     </Button>
                 )}
             </div>
 
             {error && (
-                <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl flex items-center animate-in slide-in-from-top-2">
-                    <AlertCircle className="w-6 h-6 mr-3 shrink-0" />
+                <div role="alert" className="bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] p-4 rounded-[8px] flex items-center text-sm">
+                    <AlertCircle className="w-5 h-5 mr-2.5 shrink-0" aria-hidden="true" />
                     {error}
                 </div>
             )}
 
             {success && (
-                <div className="bg-green-50 border border-green-200 text-green-700 p-4 rounded-xl flex items-center animate-in slide-in-from-top-2">
-                    <CheckCircle className="w-6 h-6 mr-3 shrink-0" />
+                <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 p-4 rounded-[8px] flex items-center text-sm">
+                    <CheckCircle className="w-5 h-5 mr-2.5 shrink-0 text-emerald-700" aria-hidden="true" />
                     {success}
                 </div>
             )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div className="lg:col-span-2 space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 space-y-4">
                     {loading ? (
                         <div className="flex justify-center py-20">
                             <LoadingSpinner text="Caricamento messaggi..." />
                         </div>
                     ) : messages.length === 0 ? (
-                        <Card className="p-12 text-center border-dashed border-2 border-slate-200">
-                            <Mail className="w-16 h-16 text-slate-200 mx-auto mb-4" />
-                            <p className="text-slate-500 text-lg font-medium">Nessun messaggio nella tua bacheca.</p>
+                        <Card className="p-10 text-center border-dashed border-slate-300">
+                            <Mail className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                            <p className="text-slate-600 text-sm font-medium">Nessun messaggio nella tua bacheca.</p>
                         </Card>
                     ) : (
-                        <div className="space-y-4">
+                        <div className="space-y-3">
                             {messages.map((msg: AppMessage) => (
                                 <Card 
                                     key={msg.id}
-                                    className={`p-6 transition-all hover:shadow-md border-l-4 ${
-                                        msg.is_read ? 'border-l-slate-200 opacity-80' : 'border-l-primary shadow-sm bg-primary/5'
+                                    className={`transition-colors border-l-4 ${
+                                        msg.is_read ? 'border-l-slate-300' : 'border-l-[#C8102E] bg-[#FDF2F4]/40'
                                     }`}
                                 >
-                                    <div className="flex justify-between items-start mb-4">
-                                        <div className="flex items-center gap-3">
+                                    <div className="flex justify-between items-start gap-3 mb-3">
+                                        <div className="flex items-center gap-2.5 min-w-0">
                                             {!msg.is_read && (
-                                                <span className="w-2.5 h-2.5 bg-primary rounded-full animate-pulse shadow-[0_0_8px_rgba(234,40,50,0.5)]"></span>
+                                                <span className="w-2 h-2 bg-[#C8102E] rounded-full shrink-0" aria-hidden="true"></span>
                                             )}
-                                            <h3 className={`text-xl transition-all ${msg.is_read ? 'text-slate-800 font-bold' : 'text-slate-900 font-extrabold'}`}>
+                                            <h3 className={`text-base truncate ${msg.is_read ? 'text-slate-800 font-semibold' : 'text-slate-900 font-bold'}`}>
                                                 {msg.title}
                                             </h3>
                                         </div>
-                                        <div className="flex items-center gap-2 text-slate-400">
+                                        <div className="flex items-center gap-1.5 text-slate-500 shrink-0">
                                             <Clock className="w-3.5 h-3.5" />
-                                            <span className="text-xs">
+                                            <span className="text-xs fp-tabular">
                                                 {new Date(msg.created_at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                                             </span>
                                         </div>
                                     </div>
 
-                                    <div className="text-slate-700 whitespace-pre-wrap leading-relaxed mb-6 italic">
+                                    <div className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed mb-4">
                                         {msg.content}
                                     </div>
 
-                                    <div className="flex items-center justify-between mt-4 pt-4 border-t border-slate-100">
-                                        <div className="flex gap-4">
+                                    <div className="flex items-center justify-between pt-3 border-t border-slate-200">
+                                        <div className="flex items-center gap-2">
                                             {!msg.is_read && (
                                                 <button
                                                     onClick={() => handleMarkAsRead(msg.id)}
-                                                    className="flex items-center gap-2 text-sm text-primary hover:text-red-700 font-bold px-3 py-1.5 rounded-full hover:bg-white transition-all shadow-sm border border-primary/20"
+                                                    className="flex items-center gap-1.5 text-xs text-[#C8102E] hover:bg-[#FDF2F4] font-semibold px-3 py-1 rounded-[6px] border border-[#C8102E]/25 transition-colors"
                                                 >
-                                                    <CheckCircle className="w-4 h-4" /> Segna come letto
+                                                    <CheckCircle className="w-3.5 h-3.5" /> Segna come letto
                                                 </button>
                                             )}
                                             {msg.user_id && isAdmin && (
-                                                <span className="px-2 py-1 bg-blue-50 text-blue-600 text-[10px] font-bold rounded uppercase self-center">Mirato</span>
+                                                <span className="px-2 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-semibold rounded-[6px] uppercase">Mirato</span>
                                             )}
                                             {!msg.user_id && isAdmin && (
-                                                <span className="px-2 py-1 bg-purple-50 text-purple-600 text-[10px] font-bold rounded uppercase self-center">Circolare</span>
+                                                <span className="px-2 py-0.5 bg-[#FDF2F4] text-[#C8102E] border border-[#C8102E]/20 text-[10px] font-semibold rounded-[6px] uppercase">Circolare</span>
                                             )}
                                         </div>
 
                                         {isAdmin && (
                                             <button
                                                 onClick={() => handleDeleteMessage(msg.id)}
-                                                className="p-2 text-slate-300 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                                                className="p-1.5 text-slate-400 hover:text-[#991B1B] hover:bg-[#FEF2F2] rounded-[6px] transition-colors"
                                                 title="Elimina per tutti"
                                             >
-                                                <Trash2 className="w-5 h-5" />
+                                                <Trash2 className="w-4 h-4" />
                                             </button>
                                         )}
                                     </div>
@@ -244,16 +244,16 @@ export const MessagesPage: React.FC = () => {
 
                 {isAdmin && (
                     <div className="lg:col-span-1 space-y-6">
-                        <Card className="sticky top-24 border-none shadow-2xl shadow-slate-200/50 overflow-hidden">
-                            <div className="bg-gradient-to-br from-red-900 to-primary p-6 text-white">
-                                <h3 className="text-xl font-bold flex items-center gap-2">
-                                    <Send className="w-5 h-5 text-red-200" />
+                        <Card className="sticky top-24 overflow-hidden">
+                            <div className="border-b border-slate-200 pb-3 mb-4">
+                                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    <Send className="w-4 h-4 text-[#C8102E]" />
                                     Nuova Circolare
                                 </h3>
-                                <p className="text-red-100/70 text-sm mt-1">Invia messaggi importanti agli utenti.</p>
+                                <p className="text-slate-500 text-xs mt-0.5">Invia messaggi importanti agli utenti.</p>
                             </div>
 
-                            <form onSubmit={handleSendMessage} className="p-6 space-y-5 bg-white">
+                            <form onSubmit={handleSendMessage} className="space-y-4">
                                 <UserSearchSelect
                                     label="Destinatario"
                                     users={users}
@@ -268,15 +268,14 @@ export const MessagesPage: React.FC = () => {
                                     onChange={(e) => setMsgTitle(e.target.value)}
                                     placeholder="Es: Aggiornamento CCNL"
                                     required
-                                    inputClassName="bg-slate-50"
                                 />
 
                                 <div className="space-y-1.5">
-                                    <label className="block text-sm font-bold text-slate-700">Contenuto Messaggio</label>
+                                    <label className="block text-xs font-medium text-slate-700">Contenuto Messaggio</label>
                                     <textarea
                                         value={msgContent}
                                         onChange={(e) => setMsgContent(e.target.value)}
-                                        className="w-full rounded-xl border-slate-200 shadow-sm focus:border-primary focus:ring-primary focus:ring-opacity-20 sm:text-sm p-3 border bg-slate-50 min-h-[150px] resize-none transition-all placeholder:text-slate-400"
+                                        className="w-full rounded-[6px] border border-slate-300 focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/15 focus:outline-none text-sm p-3 bg-white min-h-[140px] resize-none transition-colors placeholder:text-slate-400"
                                         placeholder="Scrivi qui il corpo del messaggio..."
                                         required
                                     />
@@ -285,7 +284,7 @@ export const MessagesPage: React.FC = () => {
                                 <Button
                                     type="submit"
                                     variant="primary"
-                                    className="w-full h-12 text-lg font-bold shadow-lg shadow-primary/20"
+                                    className="w-full"
                                     isLoading={isSending}
                                 >
                                     Invia Ora

@@ -2,6 +2,7 @@ import { fondo2027SuspensionMessage, isFondo2027Suspended } from './application/
 import { appPath, appRelativePath } from './utils/appPaths';
 import { ReturnToDocument2027 } from './components/Documents2027Section';
 import React, { Suspense } from 'react';
+import { AlertTriangle, Globe } from 'lucide-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { 
   getVisibleModules, 
@@ -124,6 +125,18 @@ const AppContent: React.FC = () => {
     // [MOD-033] Alias /wizard-2026-preview rimosso — non più necessario
 
     const pathname = window.location.pathname;
+    const is2027 = Number(state.currentYear) === 2027;
+
+    if (is2027 && (activeTab === 'wizard2026Preview' || isFondoPreviewPath(appRelativePath(pathname)))) {
+      if (isFondoPreviewPath(appRelativePath(pathname))) {
+        window.history.replaceState(null, '', appPath('/'));
+      }
+      if (navigationScope !== NavigationScope.FONDO) {
+        dispatch({ type: 'SET_NAVIGATION_SCOPE', payload: NavigationScope.FONDO });
+      }
+      dispatch({ type: 'SET_ACTIVE_TAB', payload: 'fondoDipendenti' });
+      return;
+    }
 
     if (shouldSyncFondoPreviewRoute({ pathname, activeTab, navigationScope })) {
       if (navigationScope !== NavigationScope.FONDO) {
@@ -157,7 +170,7 @@ const AppContent: React.FC = () => {
     if (shouldReplaceWizardRoute({ pathname, activeTab })) {
       window.history.replaceState(null, '', appPath('/configurazione-fondo-preview'));
     }
-  }, [activeTab, navigationScope, authorizedModules, currentUser, accessOptions, dispatch, hasEntity, isLoading]);
+  }, [activeTab, navigationScope, authorizedModules, currentUser, accessOptions, dispatch, hasEntity, isLoading, state.currentYear]);
 
   const sidebarModules = React.useMemo(() => {
     return authorizedModules
@@ -207,6 +220,9 @@ const AppContent: React.FC = () => {
   }
 
   if (activeTab === 'wizard2026Preview') {
+    if (Number(state.currentYear) === 2027) {
+      return null;
+    }
     return (<>
       {persistenceNotice}
       <ErrorBoundary resetKey={activeTab}>
@@ -225,17 +241,17 @@ const AppContent: React.FC = () => {
     <MainLayout modules={sidebarModules} showSidebar={showSidebar}>
       {persistenceNotice}
       {state.currentUser.role === 'ADMIN' && state.currentEntity && state.currentEntity.user_id !== state.currentUser.id && (
-        <div className="bg-amber-500 text-white font-semibold px-4 py-2 text-center text-sm shadow-sm flex items-center justify-center gap-2">
-          <span>🌐</span>
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 font-medium px-4 py-2 text-center text-sm flex items-center justify-center gap-2">
+          <Globe className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
           <span>Vista amministratore globale: stai lavorando su un ente creato da un altro utente.</span>
         </div>
       )}
       {state.hasPendingDraft && (
-        <div className="bg-amber-50 border-b border-amber-200 p-4 text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-between gap-3 shadow-md z-50">
-          <div className="flex items-center gap-2 text-amber-800">
-            <span className="text-lg">⚠️</span>
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-3 text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-between gap-3 z-50">
+          <div className="flex items-center gap-2 text-amber-900">
+            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
             <span>
-              <strong>Bozza locale rilevata:</strong> Sono presenti modifiche locali salvate nel browser il <strong>{state.pendingDraftMetadata?.updatedAt}</strong> per l&apos;ente <strong>{state.pendingDraftMetadata?.entityName}</strong>.{' '}
+              <strong>Bozza locale rilevata:</strong> Sono presenti modifiche locali salvate nel browser il <strong className="fp-tabular">{state.pendingDraftMetadata?.updatedAt}</strong> per l&apos;ente <strong>{state.pendingDraftMetadata?.entityName}</strong>.{' '}
               {isClosed
                 ? 'La bozza non può essere applicata perché l’annualità è chiusa.'
                 : !pendingDraftMatchesContext
@@ -252,13 +268,13 @@ const AppContent: React.FC = () => {
                 : !pendingDraftMatchesContext
                   ? 'Ripristino non disponibile: la bozza appartiene a un altro contesto'
                   : undefined}
-              className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded shadow transition-colors disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-amber-600"
+              className="px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white font-semibold rounded-[6px] transition-colors disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isPendingDraftRestoreBlocked ? 'Ripristino non disponibile' : 'Consulta la bozza precedente'}
             </button>
             <button
               onClick={discardPendingDraft}
-              className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded shadow transition-colors"
+              className="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold rounded-[6px] transition-colors"
             >
               Scarta
             </button>

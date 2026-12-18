@@ -18,8 +18,8 @@ export function ProvenancePanel({ result, data, context }: {
   result?: CalculationResult; data: FundData; context: ProvenanceContext;
 }) {
   const model = useMemo(() => projectProvenance(result, data, context), [result, data, context]);
-  return <section aria-labelledby="provenance-title" className="space-y-4 border rounded-lg p-4 bg-white">
-    <h3 id="provenance-title" className="text-lg font-semibold">Origine degli importi e verifiche RSU</h3>
+  return <section aria-labelledby="provenance-title" className="space-y-4 border border-slate-200 rounded-[8px] p-4 bg-white text-[13.5px] text-slate-800">
+    <h3 id="provenance-title" className="text-base font-semibold text-slate-900">Origine degli importi e verifiche RSU</h3>
     <p>Competenza del calcolo: {model.year ?? 'Dato mancante'}. Stato: {labels[model.status]}.
       Gli importi non determinabili e i supporti mancanti restano da istruire.</p>
     <details><summary>Proprietà, autore e dati di supporto</summary>

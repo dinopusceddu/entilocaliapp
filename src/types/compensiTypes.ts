@@ -1,34 +1,35 @@
 // ============================================================
 // compensiTypes.ts
-// Tipi per il Calcolatore Compensi Delegato
-// Riferimenti normativi: CCNL Funzioni Locali 21.05.2018,
-//   CCNL Funzioni Locali 16.11.2022,
-//   CCNL Funzioni Locali 23.02.2026 (CCNL 2022-2024)
+// Tipi per il Calcolatore Straordinari, Riposo Settimanale e Turni
+// Riferimenti normativi:
+//   - CCNL Funzioni Locali 28.10.2026 (decorrenza dal 01.01.2027)
+//   - CCNL Funzioni Locali 23.02.2026 (Artt. 25, 26, 55)
+//   - CCNL Funzioni Locali 16.11.2022 (Artt. 32, 33, 73, 74)
 // ============================================================
 
 /**
- * Fase contrattuale che determina le tabelle stipendiali da applicare.
- * - REGIME_2026: Regime definitivo con nuovi tabellari CCNL 23.02.2026
+ * Decorrenza contrattuale dal 1° gennaio 2027 (CCNL 28.10.2026 a regime).
+ * - DAL_GEN_2027: Dal 01.01.2027 al 30.06.2027 (tabellare a regime 2027 + comparto 2026)
+ * - DAL_LUG_2027: Dal 01.07.2027 (tabellare a regime 2027 + comparto incrementato Tabella C)
  */
 export enum FaseContrattuale {
-  REGIME_2026 = 'REGIME_2026',
+  DAL_GEN_2027 = 'DAL_GEN_2027',
+  DAL_LUG_2027 = 'DAL_LUG_2027',
 }
 
 /**
  * Sezioni speciali del CCNL che prevedono maggiorazioni sui differenziali.
- * Artt. 92, 96, 102, 106 CCNL 2022-2024.
  */
 export enum SezioneSpeciale {
   NESSUNA = 'NESSUNA',
-  PERSONALE_EDUCATIVO = 'PERSONALE_EDUCATIVO', // Art. 92
-  POLIZIA_LOCALE = 'POLIZIA_LOCALE',       // Art. 96
-  ALBI_ORDINI_PROFESSIONALI = 'ALBI_ORDINI_PROFESSIONALI', // Art. 102
-  SANITARIO_SOCIOSANITARIO = 'SANITARIO_SOCIOSANITARIO', // Art. 106
+  PERSONALE_EDUCATIVO = 'PERSONALE_EDUCATIVO',
+  POLIZIA_LOCALE = 'POLIZIA_LOCALE',
+  ALBI_ORDINI_PROFESSIONALI = 'ALBI_ORDINI_PROFESSIONALI',
+  SANITARIO_SOCIOSANITARIO = 'SANITARIO_SOCIOSANITARIO',
 }
 
 /**
  * Area contrattuale di appartenenza del dipendente.
- * Fonte: Art. 1 CCNL Funzioni Locali - Sistema di classificazione
  */
 export enum AreaCCNL {
   OPERATORE = 'OPERATORE',
@@ -39,7 +40,6 @@ export enum AreaCCNL {
 
 /**
  * Orario contrattuale settimanale.
- * Art. 72-73 CCNL 2019-2021.
  */
 export enum TipoOrario {
   ORE_36 = 'ORE_36',
@@ -49,7 +49,6 @@ export enum TipoOrario {
 
 /**
  * Tipologia di part-time per il calcolo delle ore supplementari.
- * Art. 62 CCNL 2019-2021 comma 1.
  */
 export enum TipoPartTime {
   ORIZZONTALE = 'ORIZZONTALE',
@@ -58,9 +57,8 @@ export enum TipoPartTime {
 }
 
 /**
- * Tipologia di lavoro straordinario.
- * Art. 32 CCNL Funzioni Locali 2019-2021 (ex art. 38 CCNL 1999).
- * Percentuali su RBO (Retribuzione Oraria Base):
+ * Tipologia di lavoro straordinario (Art. 32 CCNL 16.11.2022).
+ * Percentuali su RBO (Retribuzione Oraria Base con rateo 13ª):
  * - Diurno: +15%
  * - Notturno: +30%
  * - Festivo: +30%
@@ -74,9 +72,8 @@ export enum TipoStraordinario {
 }
 
 /**
- * Tipologia di turno.
- * Art. 30 CCNL Funzioni Locali 2019-2021.
- * Percentuali su RT (Retribuzione di Turno):
+ * Tipologia di turno (Art. 25 CCNL 23.02.2026 / Art. 30 CCNL 16.11.2022).
+ * Percentuali su RT (Retribuzione Oraria di Turno, senza 13ª):
  * - Diurno: +10%
  * - Notturno: +30%
  * - Festivo: +30%
@@ -92,8 +89,8 @@ export enum TipoTurno {
 }
 
 /**
- * Indica se lo straordinario viene pagato o conferito alla banca delle ore.
- * Art. 33 CCNL 2019-2021: il dipendente può scegliere entro il 31 gennaio dell'anno successivo.
+ * Indica se lo straordinario viene liquidato interamente in busta paga
+ * o conferito alla banca delle ore (Art. 33 CCNL 16.11.2022).
  */
 export enum ModalitaRecuperoStraordinario {
   PAGAMENTO = 'PAGAMENTO',
@@ -120,41 +117,44 @@ export interface OrePerTipoTurno {
 }
 
 /**
- * Tutti i dati di input necessari per il calcolo dei compensi.
+ * Tutti i dati di input necessari per il calcolo dei compensi 2027+.
  */
 export interface InputCompensatore {
-  // Contesto temporale
-  annoRiferimento: number;
-  meseRiferimento: number;          // 1-12
+  // Contesto temporale (dal 01.01.2027)
+  annoRiferimento?: number;
+  meseRiferimento?: number;
   faseContrattuale: FaseContrattuale;
 
   // Profilo professionale
   area: AreaCCNL;
-  posizioneEconomica: string;       // Es. "C3", "D4", "B5"
+  posizioneEconomica: string;       // Es. "A1".."D7"
   sezioneSpeciale: SezioneSpeciale;
-  numeroDifferenziali: number;      // Da 0 a Numero Massimo per Area
+  numeroDifferenziali: number;      // Nuovi differenziali post-2022
 
-  // Voci retributive aggiuntive (art. 74 CCNL 2022-2024)
-  ria?: number;                     // Retribuzione Individuale di Anzianità (mensile)
-  assegnoPersonaleNonRiassorbibile?: number; // APNR mensile
-  assegnoPersonaleRiassorbibile?: number;    // Assegno riassorbibile (Progressione Area)
-  indennitaPosizioneEQ?: number;    // Solo per FUNZIONARIO_EQ
+  // Voci retributive aggiuntive (Art. 74 CCNL 16.11.2022)
+  ria?: number;
+  assegnoPersonaleNonRiassorbibile?: number;
+  assegnoPersonaleRiassorbibile?: number;
+  indennitaPosizioneEQ?: number;    // Mensile lordo (solo Funzionari/EQ)
   altriCompensiAccessoriMese?: number; // Solo per calcolo ROG (Supplementare)
 
   // Orario di lavoro
   tipoOrario: TipoOrario;
-  percentualePartTime?: number;     // 0-100, solo se PART_TIME
+  percentualePartTime?: number;     // 1-99, solo se PART_TIME
   tipoPartTime?: TipoPartTime;      // Solo se PART_TIME
 
-  // Straordinario
+  // Straordinario (solo full-time)
   orePerStraordinario: OrePerTipoStraordinario;
   modalitaRecuperoStraordinario: ModalitaRecuperoStraordinario;
 
-  // Supplementare (solo per part-time)
-  oreSupplementariEntro25?: number;  // Ore entro 25% delle ore concordate
-  oreSupplementariOltre25?: number;  // Ore oltre 25% delle ore concordate
+  // Lavoro in giorno di riposo settimanale (Art. 26 CCNL 23.02.2026)
+  oreRiposoSettimanale?: number;
 
-  // Turni
+  // Supplementare (solo per part-time, Art. 55 CCNL 23.02.2026)
+  oreSupplementariEntro25?: number;
+  oreSupplementariOltre25?: number;
+
+  // Turni (Art. 25 CCNL 23.02.2026)
   orePerTurno: OrePerTipoTurno;
 }
 
@@ -162,57 +162,55 @@ export interface InputCompensatore {
 // Interfacce di Output
 // ---------------------------------------------------------------
 
-/**
- * Singola riga nel riepilogo dei compensi calcolati.
- */
 export interface RigaRiepilogo {
-  voce: string;                     // Descrizione della voce
-  riferimentoNormativo: string;     // Es. "Art. 32 CCNL 2019-2021"
+  voce: string;
+  riferimentoNormativo: string;
   ore: number;
-  valoreOrario: number;             // Valore orario base
-  maggiorazionePercentuale: number; // Es. 0.15 per 15%
-  totale: number;                   // = ore * valoreOrario * (1 + maggiorazione) o formula specifica
+  valoreOrario: number;
+  maggiorazionePercentuale: number;
+  totale: number;
   note?: string;
 }
 
-/**
- * Riepilogo delle retribuzioni base calcolate (utile per verifica sindacale).
- */
 export interface RetribuzioniBase {
-  stipendioTabellare: number;       // Stipendio tabellare mensile
-  differenzialiAcquisiti: number;   // Valore mensile dei differenziali (Ex PEO)
-  ria: number;                      // RIA mensile
-  assegnoPersonale: number;         // APNR mensile
-  indennitaPosizioneEQ: number;     // Indennità posizione EQ mensile
+  stipendioTabellare: number;         // Tabellare mensile dell'Area dal 01.01.2027
+  differenzialeStoricoExPeo: number;  // Differenziale storico ex PEO (A1..D7)
+  nuoviDifferenziali: number;         // Quota mensile nuovi differenziali + sezione speciale
+  differenzialiAcquisiti: number;     // differenzialeStoricoExPeo + nuoviDifferenziali
+  ria: number;
+  assegnoPersonale: number;           // APNR + APR
+  indennitaPosizioneEQ: number;
+  indennitaComparto: number;          // Tabella C (pre o post 01.07.2027)
 
-  rateo13a: number;                 // (Stipendio Tabellare + Differenziali) / 12
+  rateo13a: number;                   // Retribuzione Base / 12
 
-  // Art. 73 CCNL 2022-2024
-  retribuzioneMensileBase: number;   // Stipendio tabellare + Differenziali
-  retribuzioneIndividuale: number;   // Base + RIA + APNR
-  retribuzioneGlobaleDiFatto: number; // Individuale + indennità posizione EQ
+  retribuzioneMensileBase: number;     // Art. 74 c.2 lett. b
+  retribuzioneIndividuale: number;     // Art. 74 c.2 lett. c
+  retribuzioneGlobaleDiFatto: number;  // Art. 74 c.2 lett. d
 
-  // Retribuzioni orarie
-  divisoreOrario: number;            // 156 o 151.66 o proporzionale per PT
-  rbo: number;                       // Retribuzione Oraria Base (per straordinario, art. 32)
-  rog: number;                       // Retribuzione Oraria Globale di Fatto (per supplementare, art. 62)
-  rt: number;                        // Retribuzione Oraria di Turno (per turni, art. 30)
+  divisoreOrario: number;             // 156 (36h e PT) o 151.66 (35h)
+  rbArt26: number;                    // Base oraria senza 13ª (Riposo settimanale Art. 26)
+  rbo: number;                        // Base oraria con 13ª (Straordinario Art. 32)
+  rog: number;                        // Globale oraria (Supplementare Art. 55)
+  rt: number;                         // Individuale oraria senza 13ª (Turni Art. 25)
 }
 
-/**
- * Output completo del calcolatore.
- */
 export interface RisultatoCompensatore {
   retribuzioniBase: RetribuzioniBase;
 
   righeStrordinario: RigaRiepilogo[];
+  righeRiposoSettimanale: RigaRiepilogo[];
   righeSupplementare: RigaRiepilogo[];
   righeTurni: RigaRiepilogo[];
 
   totaleStrordinario: number;
+  totaleRiposoSettimanale: number;
   totaleSupplementare: number;
   totaleTurni: number;
   totaleComplessivo: number;
 
+  totaleAccantonatoBancaOre: number;
+  oreAccantonateBancaOre: number;
   noteBancaOre?: string;
+  avvisi: string[];
 }

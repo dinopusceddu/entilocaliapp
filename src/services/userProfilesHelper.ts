@@ -18,12 +18,16 @@ export async function fetchUserProfilesMap(): Promise<Record<string, UserProfile
     return profilesCache;
   }
   try {
-    const { data } = await supabase.from('profiles').select('id, full_name, email');
+    const { data, error } = await supabase.from('profiles').select('id, email');
+    if (error) {
+      console.warn('[userProfilesHelper] Impossibile caricare profili:', error.message);
+      return {};
+    }
     const map: Record<string, UserProfileSummary> = {};
     if (data) {
       data.forEach(p => {
         map[p.id] = {
-          name: p.full_name || p.email?.split('@')[0] || 'Utente',
+          name: p.email?.split('@')[0] || 'Utente',
           email: p.email || ''
         };
       });

@@ -3,7 +3,10 @@ import { z } from 'zod';
 import type { NormativeData } from '../domain';
 import { allocationInstitutes } from '../domain/allocation2027';
 import { current2027Labels } from '../domain/current2027';
-import { variableTitles } from '../domain/constitution2027';
+import { findReductionType, findStatutoryLaw, STATUTORY_LAW_OTHER_LABEL, variableTitles } from '../domain/constitution2027';
+import { dirigenzaConditionalByCode } from '../domain/dirigenza2027';
+import { segretarioConditionalByCode } from '../domain/segretario2027';
+import { findOvertimeReduction, findOvertimeSource } from '../domain/overtime2027';
 import { historical2016Components } from '../domain/historical2016';
 import { monetaryPolicies } from '../domain/monetaryPolicies';
 import { defaultMonetaryPolicy, type MonetaryPolicy } from '../domain/monetaryBoundary';
@@ -45,6 +48,9 @@ const tableNames: Record<string, string> = {
   'annualData.costituzione2027.resources': 'Dettaglio risorse variabili',
   'annualData.costituzione2027.reductions': 'Dettaglio decurtazioni',
   'annualData.straordinario2027.specific': 'Straordinario specifico',
+  'annualData.straordinario2027.reductions': 'Riduzioni straordinario',
+  'annualData.dirigenza2027.conditionalItems': 'Fonti condizionali dirigenza',
+  'annualData.segretario2027.conditionalItems': 'Fonti condizionali segretario',
   'annualData.ccnlRecovery.instructions': 'Recuperi CCNL',
   'annualData.personale2018PerArt23': 'Personale limite 2018',
   'annualData.personaleAnnoRifPerArt23': 'Personale limite 2027',
@@ -154,7 +160,45 @@ export function buildFundWorkbook2027Catalog(normativeData: NormativeData): Work
         const area = allowanceTable[value as keyof typeof allowanceTable]?.label;
         const resource = path.startsWith('annualData.costituzione2027.') && key === 'kind'
           ? variableTitles[value as keyof typeof variableTitles] : undefined;
-        return [value, label ?? area ?? resource ?? workbookOptions[value] ?? workbookCaption(value)];
+        const statutoryLaw = key === 'statutoryCode'
+          ? value === 'other'
+            ? STATUTORY_LAW_OTHER_LABEL
+            : (() => {
+                const entry = findStatutoryLaw(value);
+                return entry ? `${entry.number}. ${entry.label} (${entry.normativeSource})` : undefined;
+              })()
+          : undefined;
+        const reductionType = path.endsWith('costituzione2027.reductions.*.code')
+          ? (() => {
+              const entry = findReductionType(value);
+              return entry ? `${entry.code} · ${entry.label}` : undefined;
+            })()
+          : undefined;
+        const overtimeSource = path.endsWith('straordinario2027.specific.*.sourceCode')
+          ? (() => {
+              const entry = findOvertimeSource(value);
+              return entry ? `${entry.code} · ${entry.label}` : undefined;
+            })()
+          : undefined;
+        const overtimeReduction = path.endsWith('straordinario2027.reductions.*.code')
+          ? (() => {
+              const entry = findOvertimeReduction(value);
+              return entry ? `${entry.code} · ${entry.label}` : undefined;
+            })()
+          : undefined;
+        const dirigenzaConditional = path.endsWith('dirigenza2027.conditionalItems.*.code')
+          ? (() => {
+              const entry = dirigenzaConditionalByCode[value as keyof typeof dirigenzaConditionalByCode];
+              return entry ? `${entry.code} · ${entry.label}` : undefined;
+            })()
+          : undefined;
+        const segretarioConditional = path.endsWith('segretario2027.conditionalItems.*.code')
+          ? (() => {
+              const entry = segretarioConditionalByCode[value as keyof typeof segretarioConditionalByCode];
+              return entry ? `${entry.code} · ${entry.label}` : undefined;
+            })()
+          : undefined;
+        return [value, label ?? area ?? resource ?? statutoryLaw ?? reductionType ?? overtimeSource ?? overtimeReduction ?? dirigenzaConditional ?? segretarioConditional ?? workbookOptions[value] ?? workbookCaption(value)];
       })) : undefined;
     const parent = parents[parents.length - 1];
     const field = { path, schema, options, reference: legalReferences.get(path) ?? workbookReferences[path],
@@ -170,7 +214,7 @@ export function buildFundWorkbook2027Catalog(normativeData: NormativeData): Work
     const fields = Object.entries(shape).flatMap(([key, schema]) => collect(`${base}.${key}`, schema));
     if (fields.length) sections.push({ name, fields });
   }
-  const { aperturaFondo2027, risorseStabili2027, costituzione2027, straordinario2027,
+  const { aperturaFondo2027, risorseStabili2027, costituzione2027, straordinario2027, dirigenza2027, segretario2027,
     quadroRisorse2027, dl25, ccnlRecovery, utilizzi2027, riparto2027, documentMetadata,
     simulatoreInput, ccnl2024, ...ente } = AnnualDataSchema.shape;
   section('Dati generali e vincoli', 'annualData', ente);
@@ -195,12 +239,14 @@ export function buildFundWorkbook2027Catalog(normativeData: NormativeData): Work
     fadEntries.filter(([key]) => key.startsWith('fin_') || key.startsWith('cl_'))));
   section('Elevate qualificazioni', 'fondoElevateQualificazioniData', FondoElevateQualificazioniDataSchema.shape);
   section('Dirigenza', 'fondoDirigenzaData', FondoDirigenzaDataSchema.shape);
+  section('Dirigenza 2027', 'annualData', { dirigenza2027 });
   section('Segretario', 'fondoSegretarioComunaleData', {
     ...FondoSegretarioComunaleDataSchema.shape,
     st_art36_CCNL2022_2024_incrementoRetribuzionePosizione: z.number().optional(),
     va_art40c1_CCNL2022_2024_incremento0_80MonteSalari2021: z.number().optional(),
     va_art40c2_CCNL2022_2024_incremento0_22MonteSalari2021: z.number().optional(),
   });
+  section('Segretario 2027', 'annualData', { segretario2027 });
   section('Oneri fissi e riparto', 'annualData', { utilizzi2027, riparto2027 });
   section('Oneri dal personale', 'personaleServizio', {
     isManualMode: z.boolean().optional(), manualProgressioni: z.number().optional(),
@@ -228,7 +274,9 @@ const principal: Record<string, string> = {
 };
 
 export function secondaryReference(field: WorkbookField) {
-  return isDocumentPath(field.path) || /\.(?:missingEvidence|fundNotes|limitNotes|adjustedNotes|eligibilityNote|notes|firmaDigitale)$/.test(field.path);
+  return field.path === 'annualData.entityClassification.territorialContext'
+    || isDocumentPath(field.path)
+    || /\.(?:missingEvidence|fundNotes|limitNotes|adjustedNotes|eligibilityNote|notes|firmaDigitale)$/.test(field.path);
 }
 
 // Il catalogo completo rimane la lista dei percorsi ammessi anche per i file 31e5d93.

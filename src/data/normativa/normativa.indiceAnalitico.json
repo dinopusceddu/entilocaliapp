@@ -3,7 +3,9 @@
     "id": "indice-0-age-management",
     "label": "Age management",
     "pageRefsOriginali": "121; 125",
-    "relatedArticleIds": [],
+    "relatedArticleIds": [
+      "ccnl-23022026-art-38"
+    ],
     "relatedSchedaIds": [],
     "relatedParereIds": []
   },
@@ -12,45 +14,56 @@
     "label": "Aspettative",
     "pageRefsOriginali": "103; 106; 114; 115; 116; 118; 119; 210",
     "relatedArticleIds": [
+      "ccnl-14092000-art-47",
       "ccnl-16112022-art-43",
-      "ccnl-23022026-art-51",
-      "ccnl-22012004-art-20",
-      "ccnl-21052018-art-66",
       "ccnl-23022026-art-34",
       "ccnl-21052018-art-44",
-      "ccnl-23022026-art-52",
+      "ccnl-28102026-art-27",
+      "ccnl-16112022-art-52",
       "ccnl-21052018-art-39",
       "ccnl-21052018-art-41",
+      "ccnl-21052018-art-49",
       "ccnl-16112022-art-75"
     ],
     "relatedSchedaIds": [
-      "scheda-permessi-per-diritto-allo-studio-24"
+      "scheda-assenze-per-malattia-11",
+      "scheda-congedo-non-retribuito-per-gravi-patologie",
+      "scheda-permessi-per-diritto-allo-studio-24",
+      "scheda-aspettative-motivi-personali-familiari-studio",
+      "scheda-congedo-donne-vittime-di-violenza",
+      "scheda-diritto-di-assemblea-sindacale"
     ],
     "relatedParereIds": [
-      "36576",
-      "32501",
-      "31407",
-      "31389",
-      "29863",
-      "29846",
       "29840",
-      "36572",
-      "34448",
-      "31457",
-      "31448",
-      "32535",
+      "29842",
+      "29863",
+      "31389",
       "31395",
-      "32321",
+      "31407",
+      "31448",
+      "31457",
       "31674",
-      "29842"
+      "32321",
+      "32501",
+      "32535",
+      "34448",
+      "36572",
+      "36576",
+      "37485",
+      "CFL226",
+      "CFL235"
     ]
   },
   {
     "id": "indice-2-aspettative--ricongiungimento-",
     "label": "Aspettative, ricongiungimento all'estero",
     "pageRefsOriginali": "119",
-    "relatedArticleIds": [],
-    "relatedSchedaIds": [],
+    "relatedArticleIds": [
+      "ccnl-21052018-art-41"
+    ],
+    "relatedSchedaIds": [
+      "scheda-aspettative-motivi-personali-familiari-studio"
+    ],
     "relatedParereIds": []
   },
   {
@@ -58,19 +71,21 @@
     "label": "Assemblea sindacale",
     "pageRefsOriginali": "31",
     "relatedArticleIds": [
-      "ccnl-23022026-art-11",
+      "ccnl-28102026-art-11",
       "ccnl-23022026-art-41"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-diritto-di-assemblea-sindacale"
+    ],
     "relatedParereIds": [
-      "36574",
-      "31461",
-      "31457",
-      "31444",
-      "31442",
       "31436",
+      "31438",
       "31440",
-      "31438"
+      "31442",
+      "31444",
+      "31457",
+      "31461",
+      "36574"
     ]
   },
   {
@@ -78,25 +93,38 @@
     "label": "Assenze per malattia",
     "pageRefsOriginali": "94; 98; 99; 110; 114; 119; 165; 197",
     "relatedArticleIds": [
+      "ccnl-23022026-art-21",
       "ccnl-23022026-art-28",
+      "ccnl-28102026-art-30",
       "ccnl-23022026-art-29",
-      "ccnl-23022026-art-30",
-      "ccnl-23022026-art-33",
+      "ccnl-28102026-art-28",
+      "ccnl-28102026-art-32",
       "ccnl-23022026-art-36",
       "ccnl-21052018-art-44",
       "ccnl-21052018-art-39",
+      "ccnl-21052018-art-49",
       "ccnl-16112022-art-72",
-      "ccnl-23022026-art-52-v2",
+      "ccnl-23022026-art-52",
       "ccnl-23022026-art-55"
     ],
     "relatedSchedaIds": [
       "scheda-part-time-5",
       "scheda-assenze-per-malattia-11",
-      "scheda-permessi-per-visite-specialistiche-23"
+      "scheda-permessi-per-controlli-prenatali-17",
+      "scheda-permessi-per-visite-specialistiche-23",
+      "scheda-permessi-retribuiti-gravi-patologie",
+      "scheda-aspettative-motivi-personali-familiari-studio",
+      "scheda-congedo-obbligatorio-di-maternit-a-paternit-a-25",
+      "scheda-congedo-di-paternit-a-obbligatorio-27",
+      "scheda-indennit-a-di-specifiche-responsabilit-a-31",
+      "scheda-indennit-a-funzione-per-la-polizia-locale-33",
+      "scheda-indennit-a-di-qualifica-a-e-b-36",
+      "scheda-indennit-a-tempo-potenziato-39"
     ],
     "relatedParereIds": [
+      "29846",
       "31687",
-      "29846"
+      "37485"
     ]
   },
   {
@@ -105,15 +133,21 @@
     "pageRefsOriginali": "65; 94; 95",
     "relatedArticleIds": [
       "ccnl-23022026-art-21",
-      "ccnl-23022026-art-30"
+      "ccnl-28102026-art-28"
     ],
     "relatedSchedaIds": [
       "scheda-periodo-di-prova-1",
-      "scheda-assenze-per-malattia-11"
+      "scheda-part-time-5",
+      "scheda-assenze-per-malattia-11",
+      "scheda-permessi-per-visite-specialistiche-23",
+      "scheda-congedo-non-retribuito-per-gravi-patologie",
+      "scheda-permessi-retribuiti-gravi-patologie",
+      "scheda-congedo-straordinario-disabilita-grave",
+      "scheda-aspettative-motivi-personali-familiari-studio"
     ],
     "relatedParereIds": [
-      "31652",
-      "29836"
+      "29836",
+      "31652"
     ]
   },
   {
@@ -121,42 +155,53 @@
     "label": "Assenze per visite, terapie ed esami",
     "pageRefsOriginali": "94; 95; 98; 100; 113; 115; 166; 186",
     "relatedArticleIds": [
-      "ccnl-23022026-art-30",
-      "ccnl-23022026-art-33",
+      "ccnl-23022026-art-21",
+      "ccnl-28102026-art-28",
+      "ccnl-28102026-art-32",
       "ccnl-23022026-art-36",
       "ccnl-21052018-art-44",
       "ccnl-16112022-art-72",
-      "ccnl-23022026-art-52-v2"
+      "ccnl-23022026-art-52"
     ],
     "relatedSchedaIds": [
+      "scheda-banca-delle-ore",
       "scheda-assenze-per-malattia-11",
       "scheda-ferie-12",
+      "scheda-permessi-brevi-14",
       "scheda-permessi-per-controlli-prenatali-17",
+      "scheda-permessi-per-donazione-di-sangue-e-midollo-osseo-18",
       "scheda-permessi-per-portatori-di-handicap-20",
+      "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
       "scheda-permessi-per-visite-specialistiche-23",
-      "scheda--45"
+      "scheda-permessi-retribuiti-gravi-patologie",
+      "scheda-congedo-straordinario-disabilita-grave",
+      "scheda-fondo-perseo-sirio-45"
     ],
     "relatedParereIds": [
-      "35270",
-      "32469",
-      "32207",
-      "31652",
-      "31638",
+      "CFL 30",
       "29791",
       "29802",
-      "29857",
       "29836",
       "29844",
+      "29857",
+      "29963",
       "30201",
       "30203",
-      "29963"
+      "31638",
+      "31652",
+      "32207",
+      "32469",
+      "35270",
+      "39257"
     ]
   },
   {
     "id": "indice-7-assenze--tassi-elevati",
     "label": "Assenze, tassi elevati",
     "pageRefsOriginali": "232",
-    "relatedArticleIds": [],
+    "relatedArticleIds": [
+      "ccnl-21052018-art-70"
+    ],
     "relatedSchedaIds": [],
     "relatedParereIds": []
   },
@@ -165,10 +210,13 @@
     "label": "Attività di comunicazione e informazione",
     "pageRefsOriginali": "58; 150; 280",
     "relatedArticleIds": [
-      "ccnl-21052018-art-18",
-      "ccnl-16112022-art-84"
+      "ccnl-21052018-art-18-bis",
+      "ccnl-16112022-art-84",
+      "extra-21052018-dichiarazione-congiunta-n-8-ccnl-21-5-2018"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-indennit-a-di-specifiche-responsabilit-a-31"
+    ],
     "relatedParereIds": []
   },
   {
@@ -186,18 +234,22 @@
     "label": "Banca delle ore",
     "pageRefsOriginali": "24; 101",
     "relatedArticleIds": [
-      "ccnl-23022026-art-4",
-      "ccnl-23022026-art-6",
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-4",
+      "ccnl-28102026-art-6",
+      "ccnl-28102026-art-7",
       "ccnl-16112022-art-33",
-      "ccnl-23022026-art-33"
+      "ccnl-28102026-art-32"
     ],
     "relatedSchedaIds": [
-      "scheda-lavoro-straordinario-6"
+      "scheda-lavoro-straordinario-6",
+      "scheda-banca-delle-ore",
+      "scheda-permessi-per-visite-specialistiche-23",
+      "scheda-indennit-a-di-reperibilit-a-34"
     ],
     "relatedParereIds": [
+      "32774",
       "35268",
-      "32774"
+      "RAL1964"
     ]
   },
   {
@@ -207,10 +259,13 @@
     "relatedArticleIds": [
       "ccnl-23022026-art-21",
       "ccnl-23022026-art-29",
-      "ccnl-16112022-art-47"
+      "ccnl-16112022-art-47",
+      "ccnl-21052018-art-49"
     ],
     "relatedSchedaIds": [
-      "scheda-assenze-per-malattia-11"
+      "scheda-periodo-di-prova-1",
+      "scheda-assenze-per-malattia-11",
+      "scheda-aspettative-motivi-personali-familiari-studio"
     ],
     "relatedParereIds": [
       "29846"
@@ -221,7 +276,7 @@
     "label": "Centralinisti non vedenti",
     "pageRefsOriginali": "27; 157",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-7",
       "ccnl-23022026-art-49"
     ],
     "relatedSchedaIds": [],
@@ -232,13 +287,17 @@
     "label": "Compensi ISTAT",
     "pageRefsOriginali": "48; 76; 152",
     "relatedArticleIds": [
-      "ccnl-23022026-art-17",
-      "ccnl-21052018-art-79",
+      "ccnl-28102026-art-2",
+      "ccnl-28102026-art-22",
+      "ccnl-01041999-art-14",
+      "ccnl-21052018-art-70-ter",
       "ccnl-23022026-art-59",
-      "ccnl-01041999-art-14"
+      "ccnl-28102026-art-41"
     ],
     "relatedSchedaIds": [
-      "scheda-introduzione-0"
+      "scheda-introduzione-0",
+      "scheda-retribuzione-di-risultato-eq",
+      "scheda-congedo-straordinario-disabilita-grave"
     ],
     "relatedParereIds": [
       "29860"
@@ -249,10 +308,12 @@
     "label": "Congedi per la formazione",
     "pageRefsOriginali": "108",
     "relatedArticleIds": [
-      "ccnl-16112022-art-47"
+      "ccnl-16112022-art-47",
+      "ccnl-21052018-art-49"
     ],
     "relatedSchedaIds": [
-      "scheda--45"
+      "scheda-aspettative-motivi-personali-familiari-studio",
+      "scheda-fondo-perseo-sirio-45"
     ],
     "relatedParereIds": []
   },
@@ -260,8 +321,13 @@
     "id": "indice-15-congedi-per-vittime-di-violenz",
     "label": "Congedi per vittime di violenza",
     "pageRefsOriginali": "102",
-    "relatedArticleIds": [],
-    "relatedSchedaIds": [],
+    "relatedArticleIds": [
+      "ccnl-16112022-art-43"
+    ],
+    "relatedSchedaIds": [
+      "scheda-part-time-5",
+      "scheda-congedo-donne-vittime-di-violenza"
+    ],
     "relatedParereIds": []
   },
   {
@@ -269,55 +335,68 @@
     "label": "Contrattazione collettiva integrativa",
     "pageRefsOriginali": "14; 15; 20; 22; 26; 27; 28; 29; 30; 40; 41; 42; 43; 50; 52; 53; 57; 73; 74; 80; 83; 87; 107; 132; 137; 146; 147; 148; 149; 151; 152; 153; 156; 157; 191; 200; 207; 225; 228; 232; 237; 239; 241; 242; 247; 248; 250; 277; 279",
     "relatedArticleIds": [
-      "ccnl-23022026-art-3",
-      "ccnl-23022026-art-4",
-      "ccnl-23022026-art-5",
-      "ccnl-23022026-art-6",
-      "ccnl-23022026-art-7",
-      "ccnl-23022026-art-8",
-      "ccnl-23022026-art-9",
-      "ccnl-23022026-art-10",
-      "ccnl-23022026-art-14",
+      "ccnl-28102026-art-3",
+      "ccnl-28102026-art-4",
+      "ccnl-28102026-art-5",
+      "ccnl-28102026-art-6",
+      "ccnl-28102026-art-7",
+      "ccnl-28102026-art-8",
+      "ccnl-28102026-art-9",
+      "ccnl-28102026-art-10",
+      "ccnl-28102026-art-12",
+      "ccnl-28102026-art-14",
+      "ccnl-28102026-art-18",
       "ccnl-23022026-art-18",
       "ccnl-16112022-art-22",
-      "ccnl-23022026-art-20",
-      "ccnl-23022026-art-23",
+      "ccnl-28102026-art-24",
+      "ccnl-28102026-art-25",
+      "ccnl-16112022-art-32",
       "ccnl-23022026-art-25",
+      "ccnl-21052018-art-24",
       "ccnl-23022026-art-27",
-      "ccnl-23022026-art-35",
+      "ccnl-28102026-art-29",
+      "ccnl-28102026-art-34",
       "ccnl-23022026-art-40",
       "ccnl-23022026-art-42",
+      "ccnl-16112022-art-58",
       "ccnl-23022026-art-45",
-      "ccnl-23022026-art-46",
+      "ccnl-28102026-art-40",
+      "ccnl-16112022-art-84",
+      "ccnl-21052018-art-70-bis",
+      "ccnl-21052018-art-70-quater",
       "ccnl-23022026-art-48",
       "ccnl-23022026-art-49",
-      "ccnl-23022026-art-53-v2",
-      "ccnl-23022026-art-59",
-      "ccnl-23022026-art-47",
-      "ccnl-16112022-art-32",
-      "ccnl-21052018-art-24",
-      "ccnl-16112022-art-58",
-      "ccnl-16112022-art-84",
-      "ccnl-21052018-art-70",
-      "ccnl-21052018-art-70-v2",
-      "ccnl-21052018-art-52",
       "ccnl-16112022-art-74",
-      "ccnl-21052018-art-70-v4",
-      "ccnl-21052018-art-70-v5",
+      "ccnl-16112022-art-80",
+      "ccnl-23022026-art-59",
+      "ccnl-21052018-art-70-sexies",
+      "ccnl-28102026-art-38",
+      "ccnl-21052018-art-70",
+      "ccnl-23022026-art-53",
+      "ccnl-21052018-art-52",
       "ccnl-16112022-art-86",
       "ccnl-16112022-art-87",
       "ccnl-16112022-art-88",
       "ccnl-16112022-art-89",
-      "ccnl-21052018-art-56-v2",
-      "ccnl-16112022-art-97"
+      "ccnl-21052018-art-56-ter",
+      "ccnl-16112022-art-97",
+      "ccnl-23022026-art-47",
+      "extra-23022026-dichiarazione-congiunta-n-3-ccnl-23-2-2026",
+      "extra-21052018-dichiarazione-congiunta-n-6-ccnl-21-5-2018"
     ],
     "relatedSchedaIds": [
+      "scheda-introduzione-0",
+      "scheda-retribuzione-di-posizione-eq",
+      "scheda-retribuzione-di-risultato-eq",
+      "scheda-orario-di-lavoro-4",
       "scheda-part-time-5",
       "scheda-lavoro-straordinario-6",
+      "scheda-banca-delle-ore",
       "scheda-lavoro-agile-8",
       "scheda-lavoro-da-remoto-9",
       "scheda-buono-pasto-10",
       "scheda-assenze-per-malattia-11",
+      "scheda-congedo-donne-vittime-di-violenza",
       "scheda-congedo-obbligatorio-di-maternit-a-paternit-a-25",
       "scheda-congedo-parentale-26",
       "scheda-congedo-di-paternit-a-obbligatorio-27",
@@ -325,78 +404,83 @@
       "scheda-indennit-a-condizioni-di-lavoro-30",
       "scheda-indennit-a-di-specifiche-responsabilit-a-31",
       "scheda-indennit-a-di-servizio-esterno-per-la-polizia-locale-32",
+      "scheda-indennit-a-funzione-per-la-polizia-locale-33",
       "scheda-indennit-a-di-reperibilit-a-34",
+      "scheda-indennit-a-di-comparto-35",
       "scheda-indennit-a-di-turno-40",
-      "scheda-differenziali-stipendiali-ex-peo-43"
+      "scheda-indennita-durante-le-ferie",
+      "scheda-differenziali-stipendiali-ex-peo-43",
+      "scheda-prestazioni-giorno-riposo-settimanale",
+      "scheda-diritto-di-assemblea-sindacale"
     ],
     "relatedParereIds": [
-      "35960",
-      "31457",
       "29781",
-      "36815",
-      "36585",
-      "36568",
-      "35956",
-      "35954",
-      "35952",
-      "35353",
-      "35351",
-      "35087",
-      "35081",
-      "35079",
-      "35075",
-      "34265",
-      "34263",
-      "34211",
-      "34209",
-      "32765",
-      "32761",
-      "31454",
-      "31446",
-      "32705",
-      "32695",
-      "32677",
-      "32543",
-      "32533",
-      "31411",
-      "32570",
-      "31381",
-      "32259",
-      "32247",
-      "32243",
-      "32235",
-      "32227",
-      "32201",
-      "32199",
-      "31696",
-      "31666",
-      "31656",
-      "31248",
-      "31512",
-      "31508",
+      "29797",
+      "29804",
+      "29812",
+      "29814",
+      "29830",
+      "29850",
+      "29871",
+      "29875",
+      "29883",
+      "29887",
+      "29894",
+      "29903",
+      "29911",
       "29983",
       "29985",
       "29987",
+      "30023",
       "30025",
       "30027",
       "30029",
       "30031",
       "30042",
-      "30023",
       "30061",
-      "29814",
-      "29812",
-      "29804",
-      "29797",
-      "29850",
-      "29830",
-      "29875",
-      "29871",
-      "29883",
-      "29894",
-      "29911",
-      "29887",
-      "29903"
+      "31248",
+      "31381",
+      "31411",
+      "31446",
+      "31454",
+      "31457",
+      "31508",
+      "31512",
+      "31656",
+      "31666",
+      "31696",
+      "32199",
+      "32201",
+      "32227",
+      "32235",
+      "32243",
+      "32247",
+      "32259",
+      "32533",
+      "32543",
+      "32570",
+      "32677",
+      "32695",
+      "32705",
+      "32761",
+      "32765",
+      "34209",
+      "34211",
+      "34263",
+      "34265",
+      "35075",
+      "35079",
+      "35081",
+      "35087",
+      "35351",
+      "35353",
+      "35952",
+      "35954",
+      "35956",
+      "35960",
+      "36568",
+      "36585",
+      "36815"
     ]
   },
   {
@@ -404,8 +488,9 @@
     "label": "Contrattazione collettiva integrativa, livello territoriale",
     "pageRefsOriginali": "14; 29; 30; 277",
     "relatedArticleIds": [
-      "ccnl-23022026-art-3",
-      "ccnl-23022026-art-9"
+      "ccnl-28102026-art-3",
+      "ccnl-28102026-art-9",
+      "extra-23022026-dichiarazione-congiunta-n-3-ccnl-23-2-2026"
     ],
     "relatedSchedaIds": [],
     "relatedParereIds": [
@@ -417,6 +502,7 @@
     "label": "Contratto di formazione e lavoro",
     "pageRefsOriginali": "201; 202; 204",
     "relatedArticleIds": [
+      "ccnl-28102026-art-43",
       "ccnl-14092000-art-3"
     ],
     "relatedSchedaIds": [],
@@ -427,17 +513,17 @@
     "label": "Contratto di somministrazione",
     "pageRefsOriginali": "16; 21; 181; 199; 200",
     "relatedArticleIds": [
-      "ccnl-21052018-art-52",
-      "ccnl-23022026-art-4",
-      "ccnl-23022026-art-6",
-      "ccnl-23022026-art-51-v2"
+      "ccnl-28102026-art-4",
+      "ccnl-28102026-art-6",
+      "ccnl-23022026-art-51",
+      "ccnl-21052018-art-52"
     ],
     "relatedSchedaIds": [],
     "relatedParereIds": [
       "29875",
       "29898",
-      "32476",
-      "31638"
+      "31638",
+      "32476"
     ]
   },
   {
@@ -455,27 +541,33 @@
     "label": "Convenzioni tra enti, personale utilizzato",
     "pageRefsOriginali": "16; 21; 26; 50; 51; 56; 86; 143; 147",
     "relatedArticleIds": [
-      "ccnl-23022026-art-4",
-      "ccnl-23022026-art-6",
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-4",
+      "ccnl-28102026-art-6",
+      "ccnl-28102026-art-7",
       "ccnl-23022026-art-18",
-      "ccnl-23022026-art-19",
+      "ccnl-28102026-art-23",
+      "ccnl-28102026-art-24",
       "ccnl-23022026-art-27",
       "ccnl-16112022-art-58",
-      "ccnl-23022026-art-45"
+      "ccnl-23022026-art-45",
+      "ccnl-28102026-art-40"
     ],
     "relatedSchedaIds": [
-      "scheda-buono-pasto-10"
+      "scheda-incarichi-di-elevata-qualificazione",
+      "scheda-retribuzione-di-posizione-eq",
+      "scheda-retribuzione-di-risultato-eq",
+      "scheda-buono-pasto-10",
+      "scheda-trattamento-di-trasferta"
     ],
     "relatedParereIds": [
-      "35351",
-      "35349",
-      "32541",
-      "32307",
       "29850",
       "29883",
       "29891",
-      "29961"
+      "29961",
+      "32307",
+      "32541",
+      "35349",
+      "35351"
     ]
   },
   {
@@ -483,7 +575,8 @@
     "label": "Coordinatore pedagogico",
     "pageRefsOriginali": "245; 275",
     "relatedArticleIds": [
-      "ccnl-16112022-art-94-bis"
+      "ccnl-16112022-art-94-bis",
+      "extra-16112022-allegato-a-ccnl-16-11-2022-declaratorie"
     ],
     "relatedSchedaIds": [],
     "relatedParereIds": []
@@ -493,8 +586,8 @@
     "label": "Copertura assicurativa",
     "pageRefsOriginali": "16; 21; 143",
     "relatedArticleIds": [
-      "ccnl-23022026-art-4",
-      "ccnl-23022026-art-6",
+      "ccnl-28102026-art-4",
+      "ccnl-28102026-art-6",
       "ccnl-16112022-art-58"
     ],
     "relatedSchedaIds": [
@@ -509,12 +602,15 @@
     "relatedArticleIds": [
       "ccnl-16112022-art-11",
       "ccnl-16112022-art-12",
-      "ccnl-21052018-art-18"
+      "ccnl-28102026-art-17",
+      "ccnl-21052018-art-18-bis",
+      "ccnl-16112022-art-21",
+      "extra-16112022-allegato-a-ccnl-16-11-2022-declaratorie"
     ],
     "relatedSchedaIds": [],
     "relatedParereIds": [
-      "32701",
-      "32253"
+      "32253",
+      "32701"
     ]
   },
   {
@@ -522,52 +618,69 @@
     "label": "Decorrenza del contratto",
     "pageRefsOriginali": "9; 40; 42; 115; 118; 149; 175; 212; 213; 217; 223; 226; 229; 230; 244; 250; 257; 278",
     "relatedArticleIds": [
-      "ccnl-23022026-art-14",
-      "ccnl-23022026-art-51",
+      "ccnl-31072009-art-1",
+      "ccnl-28102026-art-2",
+      "ccnl-28102026-art-12",
+      "ccnl-28102026-art-18",
+      "ccnl-28102026-art-27",
       "ccnl-21052018-art-39",
-      "ccnl-23022026-art-46",
-      "ccnl-21052018-art-62",
       "ccnl-23022026-art-56",
       "ccnl-21052018-art-64",
       "ccnl-16112022-art-78",
-      "ccnl-16112022-art-79",
-      "ccnl-23022026-art-58",
+      "ccnl-28102026-art-36-bis",
       "ccnl-22012004-art-33",
       "ccnl-23022026-art-60",
+      "ccnl-16112022-art-79",
+      "ccnl-23022026-art-58",
+      "ccnl-28102026-art-37",
+      "ccnl-21052018-art-62",
+      "ccnl-16112022-art-86",
       "ccnl-05102001-art-6",
       "ccnl-16112022-art-94",
       "ccnl-22012004-art-16",
-      "ccnl-16112022-art-99"
+      "ccnl-16112022-art-99",
+      "extra-23022026-tabella-a-ccnl-23-02-2026",
+      "extra-23022026-tabella-b-ccnl-23-02-2026",
+      "extra-21052018-tabella-c-ccnl-21-05-2018",
+      "extra-23022026-dichiarazione-congiunta-n-5-ccnl-23-2-2026",
+      "extra-05102001-dichiarazione-congiunta-n-9-ccnl-05-10-2001",
+      "extra-05102001-dichiarazione-congiunta-n-10-ccnl-05-10-2001"
     ],
     "relatedSchedaIds": [
+      "scheda-ferie-12",
+      "scheda-congedo-donne-vittime-di-violenza",
       "scheda-congedo-parentale-26",
       "scheda-congedo-di-paternit-a-obbligatorio-27",
+      "scheda-indennit-a-di-vigilanza-37",
+      "scheda-indennit-a-al-personale-educativo-degli-asili-nido-38",
+      "scheda-tabellari-ex-categorie-e-differenziale-acquisito-42",
       "scheda-differenziali-stipendiali-ex-peo-43"
     ],
     "relatedParereIds": [
-      "34448",
-      "34443",
-      "34257",
-      "34203",
-      "32973",
-      "32709",
-      "32539",
-      "32533",
-      "32497",
-      "32495",
-      "32455",
-      "32441",
-      "32245",
-      "32243",
-      "32237",
-      "32233",
-      "32229",
-      "31508",
-      "29998",
-      "30025",
-      "30023",
       "29830",
-      "34118"
+      "29998",
+      "30023",
+      "30025",
+      "31508",
+      "32229",
+      "32233",
+      "32237",
+      "32243",
+      "32245",
+      "32441",
+      "32455",
+      "32495",
+      "32497",
+      "32533",
+      "32539",
+      "32709",
+      "32973",
+      "34118",
+      "34203",
+      "34257",
+      "34443",
+      "34448",
+      "37607"
     ]
   },
   {
@@ -576,20 +689,22 @@
     "pageRefsOriginali": "86; 105",
     "relatedArticleIds": [
       "ccnl-23022026-art-27",
-      "ccnl-23022026-art-34"
+      "ccnl-23022026-art-34",
+      "ccnl-21052018-art-49"
     ],
     "relatedSchedaIds": [
       "scheda-buono-pasto-10",
-      "scheda-permessi-per-diritto-allo-studio-24"
+      "scheda-permessi-per-diritto-allo-studio-24",
+      "scheda-aspettative-motivi-personali-familiari-studio"
     ],
     "relatedParereIds": [
-      "32991",
-      "32707",
-      "32467",
-      "32323",
-      "32321",
+      "31648",
       "31650",
-      "31648"
+      "32321",
+      "32323",
+      "32467",
+      "32707",
+      "32991"
     ]
   },
   {
@@ -597,16 +712,16 @@
     "label": "Disposizioni per il personale delle categorie A e B",
     "pageRefsOriginali": "153",
     "relatedArticleIds": [
-      "ccnl-21052018-art-70-v3"
+      "ccnl-21052018-art-70-septies"
     ],
     "relatedSchedaIds": [
       "scheda-indennit-a-di-qualifica-a-e-b-36"
     ],
     "relatedParereIds": [
-      "35266",
-      "32431",
+      "30057",
       "32231",
-      "30057"
+      "32431",
+      "35266"
     ]
   },
   {
@@ -614,18 +729,23 @@
     "label": "Distacco sindacale",
     "pageRefsOriginali": "26; 122; 148; 228",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
-      "ccnl-23022026-art-37",
-      "ccnl-23022026-art-46",
-      "ccnl-23022026-art-59"
+      "ccnl-28102026-art-7",
+      "ccnl-14092000-art-47",
+      "ccnl-05102001-art-19",
+      "ccnl-28102026-art-12",
+      "ccnl-28102026-art-33",
+      "ccnl-23022026-art-59",
+      "ccnl-28102026-art-38"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-permessi-per-portatori-di-handicap-20"
+    ],
     "relatedParereIds": [
-      "37129",
-      "37127",
-      "36572",
+      "31376",
       "31389",
-      "31376"
+      "36572",
+      "37127",
+      "37129"
     ]
   },
   {
@@ -633,13 +753,20 @@
     "label": "Durata del contratto",
     "pageRefsOriginali": "183; 186; 188",
     "relatedArticleIds": [
-      "ccnl-23022026-art-51-v2",
-      "ccnl-23022026-art-52-v2"
+      "ccnl-23022026-art-51",
+      "ccnl-23022026-art-52"
     ],
     "relatedSchedaIds": [
       "scheda-periodo-di-prova-1",
       "scheda-assenze-per-malattia-11",
-      "scheda-permessi-per-visite-specialistiche-23"
+      "scheda-congedo-matrimoniale-19",
+      "scheda-permessi-per-portatori-di-handicap-20",
+      "scheda-permessi-per-visite-specialistiche-23",
+      "scheda-congedo-straordinario-disabilita-grave",
+      "scheda-congedo-donne-vittime-di-violenza",
+      "scheda-congedo-di-paternit-a-obbligatorio-27",
+      "scheda-permessi-orari-per-i-genitori-28",
+      "scheda-diritto-di-assemblea-sindacale"
     ],
     "relatedParereIds": []
   },
@@ -649,7 +776,9 @@
     "pageRefsOriginali": "213; 216; 267; 268",
     "relatedArticleIds": [
       "ccnl-16112022-art-76",
-      "ccnl-21052018-art-66"
+      "ccnl-21052018-art-66",
+      "extra-16112022-tabella-f-ccnl-16-11-2022-conglobamento-dell-elemento-perequativo-nello-stipendio-tabellare",
+      "extra-21052018-tabella-d-ccnl-21-05-2018"
     ],
     "relatedSchedaIds": [],
     "relatedParereIds": [
@@ -661,54 +790,83 @@
     "label": "Elevata qualificazione (EQ)",
     "pageRefsOriginali": "23; 25; 35; 42; 44; 45; 46; 47; 48; 50; 51; 53; 55; 56; 88; 149; 226; 244; 247; 252; 253; 254; 262",
     "relatedArticleIds": [
-      "ccnl-23022026-art-5",
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-5",
+      "ccnl-28102026-art-7",
       "ccnl-16112022-art-12",
       "ccnl-16112022-art-13",
-      "ccnl-23022026-art-14",
-      "ccnl-23022026-art-15",
-      "ccnl-16112022-art-18",
-      "ccnl-23022026-art-16",
-      "ccnl-23022026-art-17",
+      "ccnl-23022026-art-12",
+      "ccnl-21052018-art-18-bis",
+      "ccnl-28102026-art-18",
+      "ccnl-28102026-art-19",
+      "ccnl-28102026-art-20",
+      "ccnl-28102026-art-21",
+      "ccnl-28102026-art-22",
       "ccnl-23022026-art-18",
       "ccnl-16112022-art-22",
-      "ccnl-23022026-art-19",
-      "ccnl-23022026-art-20",
-      "ccnl-21052018-art-18",
-      "ccnl-14092000-art-39",
-      "ccnl-23022026-art-24",
+      "ccnl-28102026-art-23",
+      "ccnl-28102026-art-24",
+      "ccnl-28102026-art-26",
       "ccnl-23022026-art-25",
       "ccnl-23022026-art-26",
       "ccnl-21052018-art-24",
       "ccnl-23022026-art-28",
+      "ccnl-28102026-art-30",
       "ccnl-23022026-art-31",
       "ccnl-23022026-art-34",
-      "ccnl-23022026-art-35",
+      "ccnl-28102026-art-29",
       "ccnl-23022026-art-36",
       "ccnl-21052018-art-48",
       "ccnl-16112022-art-63",
       "ccnl-23022026-art-42",
       "ccnl-16112022-art-84",
       "ccnl-06071995-art-37",
-      "ccnl-23022026-art-52-v2",
-      "ccnl-23022026-art-53-v2",
-      "ccnl-14092000-art-3",
       "ccnl-16112022-art-75",
       "ccnl-16112022-art-76",
       "ccnl-21052018-art-66",
       "ccnl-16112022-art-79",
       "ccnl-23022026-art-58",
       "ccnl-23022026-art-59",
+      "ccnl-28102026-art-37",
+      "ccnl-28102026-art-38",
+      "ccnl-23022026-art-52",
+      "ccnl-23022026-art-53",
+      "ccnl-14092000-art-3",
+      "ccnl-16112022-art-93",
       "ccnl-16112022-art-97",
       "ccnl-22012004-art-16",
       "ccnl-16112022-art-101",
       "ccnl-16112022-art-102",
       "ccnl-16112022-art-104",
-      "ccnl-16112022-art-107"
+      "ccnl-16112022-art-107",
+      "extra-28102026-tabella-a",
+      "extra-28102026-tabella-b",
+      "extra-28102026-tabella-c",
+      "extra-23022026-tabella-a-ccnl-23-02-2026",
+      "extra-23022026-tabella-b-ccnl-23-02-2026",
+      "extra-23022026-tabella-c-ccnl-23-02-2026",
+      "extra-16112022-tabella-a-ccnl-16-11-2022-misura-annua-lorda-e-numero-massimo-di-differenziali-stipendiali",
+      "extra-16112022-tabella-b-ccnl-16-11-2022-tabella-di-trasposizione-automatica-nel-sistema-di-classificazione",
+      "extra-16112022-tabella-c-ccnl-16-11-2022-tabella-di-corrispondenza",
+      "extra-16112022-tabella-f-ccnl-16-11-2022-conglobamento-dell-elemento-perequativo-nello-stipendio-tabellare",
+      "extra-16112022-tabella-g-ccnl-16-11-2022-stipendi-tabellari-delle-nuove-aree",
+      "extra-21052018-tabella-d-ccnl-21-05-2018",
+      "extra-16112022-allegato-a-ccnl-16-11-2022-declaratorie",
+      "extra-23022026-dichiarazione-congiunta-n-2-ccnl-23-2-2026",
+      "extra-21052018-dichiarazione-congiunta-n-8-ccnl-21-5-2018",
+      "extra-11042008-dichiarazione-congiunta-n-1-ccnl-11-04-2008"
     ],
     "relatedSchedaIds": [
       "scheda-periodo-di-prova-1",
+      "scheda-il-contratto-di-lavoro-individuale-2",
+      "scheda-preavviso-in-caso-di-cessazione-3",
+      "scheda-incarichi-di-elevata-qualificazione",
+      "scheda-retribuzione-di-posizione-eq",
+      "scheda-retribuzione-di-risultato-eq",
+      "scheda-orario-di-lavoro-4",
       "scheda-part-time-5",
+      "scheda-lavoro-straordinario-6",
+      "scheda-banca-delle-ore",
+      "scheda-lavoro-supplementare-part-time-7",
       "scheda-lavoro-agile-8",
       "scheda-lavoro-da-remoto-9",
       "scheda-buono-pasto-10",
@@ -718,9 +876,15 @@
       "scheda-permessi-in-occasione-delle-consultazioni-elettorali-15",
       "scheda-permessi-per-attivit-a-di-protezione-civile-16",
       "scheda-congedo-matrimoniale-19",
+      "scheda-permessi-per-portatori-di-handicap-20",
       "scheda-permessi-per-lutto-21",
       "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
+      "scheda-congedo-non-retribuito-per-gravi-patologie",
+      "scheda-permessi-retribuiti-gravi-patologie",
+      "scheda-congedo-straordinario-disabilita-grave",
       "scheda-permessi-per-diritto-allo-studio-24",
+      "scheda-aspettative-motivi-personali-familiari-studio",
+      "scheda-congedo-donne-vittime-di-violenza",
       "scheda-congedo-obbligatorio-di-maternit-a-paternit-a-25",
       "scheda-congedo-parentale-26",
       "scheda-congedo-di-paternit-a-obbligatorio-27",
@@ -736,75 +900,26 @@
       "scheda-indennit-a-al-personale-educativo-degli-asili-nido-38",
       "scheda-indennit-a-tempo-potenziato-39",
       "scheda-indennit-a-di-turno-40",
+      "scheda-indennita-durante-le-ferie",
       "scheda-tabellari-nuove-aree-41",
       "scheda-tabellari-ex-categorie-e-differenziale-acquisito-42",
       "scheda-differenziali-stipendiali-ex-peo-43",
+      "scheda-prestazioni-giorno-riposo-settimanale",
       "scheda-assegno-unico-e-universale-per-i-figli-a-carico-44",
-      "scheda--45"
+      "scheda-diritto-di-assemblea-sindacale",
+      "scheda-fondo-perseo-sirio-45"
     ],
     "relatedParereIds": [
-      "37131",
-      "36585",
-      "36576",
-      "36568",
-      "35359",
-      "35357",
-      "35351",
-      "35089",
-      "35087",
-      "35085",
-      "35081",
-      "35075",
-      "35070",
-      "34263",
-      "34259",
-      "34257",
-      "34209",
-      "34205",
-      "34203",
-      "32983",
-      "32985",
-      "32973",
-      "32765",
-      "32703",
-      "32713",
-      "32711",
-      "32709",
-      "32705",
-      "32695",
-      "32687",
-      "32675",
-      "32531",
-      "32517",
-      "32509",
-      "32497",
-      "31409",
-      "32547",
-      "31399",
-      "32467",
-      "32461",
-      "32459",
-      "32445",
-      "32441",
-      "32427",
-      "32283",
-      "32259",
-      "32253",
-      "32245",
-      "32287",
-      "32233",
-      "32299",
-      "32309",
-      "32303",
-      "31693",
-      "33136",
-      "31660",
-      "31656",
-      "33128",
-      "31244",
-      "31235",
-      "31510",
-      "31506",
+      "29767",
+      "29777",
+      "29787",
+      "29797",
+      "29799",
+      "29814",
+      "29820",
+      "29822",
+      "29828",
+      "29894",
       "29985",
       "29987",
       "30002",
@@ -812,19 +927,82 @@
       "30027",
       "30037",
       "30044",
-      "30061",
       "30051",
-      "29820",
-      "29828",
-      "29822",
-      "29777",
-      "29814",
-      "29799",
-      "29797",
-      "29767",
-      "29787",
-      "29894",
-      "30063"
+      "30061",
+      "30063",
+      "31235",
+      "31244",
+      "31399",
+      "31409",
+      "31506",
+      "31510",
+      "31656",
+      "31660",
+      "31693",
+      "32233",
+      "32245",
+      "32253",
+      "32259",
+      "32283",
+      "32287",
+      "32299",
+      "32303",
+      "32309",
+      "32427",
+      "32441",
+      "32445",
+      "32459",
+      "32461",
+      "32467",
+      "32497",
+      "32509",
+      "32517",
+      "32531",
+      "32547",
+      "32675",
+      "32687",
+      "32695",
+      "32703",
+      "32705",
+      "32709",
+      "32711",
+      "32713",
+      "32765",
+      "32973",
+      "32983",
+      "32985",
+      "33128",
+      "33136",
+      "34203",
+      "34205",
+      "34209",
+      "34257",
+      "34259",
+      "34263",
+      "35070",
+      "35075",
+      "35081",
+      "35085",
+      "35087",
+      "35089",
+      "35351",
+      "35357",
+      "35359",
+      "36568",
+      "36576",
+      "36585",
+      "37131",
+      "39101",
+      "37360",
+      "RAL1964",
+      "26429",
+      "37481",
+      "37485",
+      "39099",
+      "39109",
+      "39106",
+      "39104",
+      "37473"
     ]
   },
   {
@@ -832,20 +1010,29 @@
     "label": "Elevata qualificazione (EQ), compensi aggiuntivi",
     "pageRefsOriginali": "56",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
-      "ccnl-23022026-art-19"
+      "ccnl-28102026-art-7",
+      "ccnl-28102026-art-22",
+      "ccnl-28102026-art-23"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-incarichi-di-elevata-qualificazione",
+      "scheda-retribuzione-di-posizione-eq",
+      "scheda-retribuzione-di-risultato-eq",
+      "scheda-lavoro-straordinario-6",
+      "scheda-lavoro-supplementare-part-time-7",
+      "scheda-indennit-a-di-specifiche-responsabilit-a-31"
+    ],
     "relatedParereIds": [
-      "35359",
-      "35075",
-      "34263",
-      "34209",
-      "32287",
-      "31682",
       "29820",
       "29822",
-      "29903"
+      "29903",
+      "31682",
+      "32287",
+      "34209",
+      "34263",
+      "35075",
+      "35359",
+      "37360"
     ]
   },
   {
@@ -853,39 +1040,55 @@
     "label": "Elevata qualificazione (EQ), incarichi",
     "pageRefsOriginali": "23; 36; 45; 47; 48; 51; 55; 56; 57; 96; 190",
     "relatedArticleIds": [
-      "ccnl-23022026-art-5",
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-5",
+      "ccnl-28102026-art-7",
       "ccnl-16112022-art-12",
       "ccnl-16112022-art-13",
-      "ccnl-23022026-art-15",
-      "ccnl-16112022-art-18",
-      "ccnl-23022026-art-16",
+      "ccnl-28102026-art-19",
+      "ccnl-28102026-art-20",
+      "ccnl-28102026-art-21",
+      "ccnl-28102026-art-22",
       "ccnl-23022026-art-18",
-      "ccnl-23022026-art-19",
-      "ccnl-23022026-art-20",
+      "ccnl-28102026-art-23",
+      "ccnl-28102026-art-24",
       "ccnl-23022026-art-31",
-      "ccnl-23022026-art-35",
-      "ccnl-23022026-art-53-v2",
+      "ccnl-28102026-art-29",
       "ccnl-16112022-art-75",
-      "ccnl-16112022-art-79"
+      "ccnl-16112022-art-79",
+      "ccnl-28102026-art-37",
+      "ccnl-23022026-art-53"
     ],
     "relatedSchedaIds": [
+      "scheda-preavviso-in-caso-di-cessazione-3",
+      "scheda-incarichi-di-elevata-qualificazione",
+      "scheda-retribuzione-di-posizione-eq",
+      "scheda-retribuzione-di-risultato-eq",
       "scheda-part-time-5",
+      "scheda-lavoro-straordinario-6",
+      "scheda-banca-delle-ore",
+      "scheda-lavoro-supplementare-part-time-7",
       "scheda-permessi-per-partecipazione-a-concorsi-o-esami-13",
       "scheda-congedo-matrimoniale-19",
       "scheda-permessi-per-lutto-21",
       "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
+      "scheda-permessi-retribuiti-gravi-patologie",
+      "scheda-congedo-donne-vittime-di-violenza",
       "scheda-congedo-obbligatorio-di-maternit-a-paternit-a-25",
       "scheda-congedo-parentale-26",
       "scheda-congedo-di-paternit-a-obbligatorio-27",
-      "scheda-congedo-per-la-malattia-del-figlio-29"
+      "scheda-congedo-per-la-malattia-del-figlio-29",
+      "scheda-indennit-a-di-specifiche-responsabilit-a-31",
+      "scheda-indennit-a-di-comparto-35",
+      "scheda-tabellari-nuove-aree-41",
+      "scheda-prestazioni-giorno-riposo-settimanale"
     ],
     "relatedParereIds": [
-      "35075",
-      "32695",
-      "32675",
+      "32233",
       "32287",
-      "32233"
+      "32675",
+      "32695",
+      "35075",
+      "39101"
     ]
   },
   {
@@ -893,69 +1096,85 @@
     "label": "Elevata qualificazione (EQ), retribuzione di posizione",
     "pageRefsOriginali": "24; 46; 47; 48; 51; 52; 55; 56; 88; 96; 97; 106; 153; 208; 209; 211; 218",
     "relatedArticleIds": [
-      "ccnl-23022026-art-5",
-      "ccnl-23022026-art-7",
-      "ccnl-16112022-art-18",
-      "ccnl-23022026-art-16",
-      "ccnl-23022026-art-17",
+      "ccnl-28102026-art-5",
+      "ccnl-28102026-art-7",
+      "ccnl-14092000-art-47",
+      "ccnl-28102026-art-20",
+      "ccnl-28102026-art-22",
       "ccnl-23022026-art-18",
-      "ccnl-23022026-art-19",
+      "ccnl-28102026-art-23",
       "ccnl-23022026-art-28",
+      "ccnl-28102026-art-30",
       "ccnl-23022026-art-31",
       "ccnl-23022026-art-32",
-      "ccnl-23022026-art-35",
-      "ccnl-21052018-art-70-v2",
+      "ccnl-28102026-art-29",
+      "ccnl-21052018-art-70-quater",
       "ccnl-16112022-art-74",
       "ccnl-16112022-art-75",
       "ccnl-14092000-art-49",
       "ccnl-21052018-art-67",
-      "ccnl-23022026-art-58"
+      "ccnl-23022026-art-58",
+      "ccnl-28102026-art-37",
+      "extra-22012004-dichiarazione-congiunta-n-19-ccnl-22-01-2004"
     ],
     "relatedSchedaIds": [
+      "scheda-preavviso-in-caso-di-cessazione-3",
+      "scheda-incarichi-di-elevata-qualificazione",
+      "scheda-retribuzione-di-posizione-eq",
+      "scheda-retribuzione-di-risultato-eq",
       "scheda-part-time-5",
+      "scheda-lavoro-straordinario-6",
+      "scheda-lavoro-supplementare-part-time-7",
+      "scheda-assenze-per-malattia-11",
       "scheda-ferie-12",
       "scheda-permessi-per-partecipazione-a-concorsi-o-esami-13",
       "scheda-congedo-matrimoniale-19",
       "scheda-permessi-per-lutto-21",
       "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
+      "scheda-permessi-retribuiti-gravi-patologie",
       "scheda-permessi-per-diritto-allo-studio-24",
+      "scheda-congedo-donne-vittime-di-violenza",
       "scheda-congedo-obbligatorio-di-maternit-a-paternit-a-25",
       "scheda-congedo-parentale-26",
       "scheda-congedo-di-paternit-a-obbligatorio-27",
       "scheda-congedo-per-la-malattia-del-figlio-29",
-      "scheda-indennit-a-condizioni-di-lavoro-30"
+      "scheda-indennit-a-condizioni-di-lavoro-30",
+      "scheda-indennit-a-di-specifiche-responsabilit-a-31",
+      "scheda-tabellari-nuove-aree-41",
+      "scheda-prestazioni-giorno-riposo-settimanale"
     ],
     "relatedParereIds": [
-      "35359",
-      "35357",
-      "35351",
-      "35081",
-      "35075",
-      "35070",
-      "32695",
-      "32687",
-      "32675",
-      "32509",
-      "31389",
-      "32233",
-      "32295",
-      "32199",
-      "32325",
-      "31682",
-      "31670",
-      "31558",
-      "29983",
-      "30031",
       "29816",
-      "30211",
-      "29850",
-      "29846",
       "29832",
+      "29846",
+      "29848",
+      "29850",
+      "29877",
       "29883",
       "29891",
       "29961",
-      "29848",
-      "29877"
+      "29983",
+      "30031",
+      "30211",
+      "31389",
+      "31558",
+      "31670",
+      "31682",
+      "32199",
+      "32233",
+      "32295",
+      "32325",
+      "32509",
+      "32675",
+      "32687",
+      "32695",
+      "35070",
+      "35075",
+      "35081",
+      "35351",
+      "35357",
+      "35359",
+      "39101"
     ]
   },
   {
@@ -963,27 +1182,34 @@
     "label": "Elevata qualificazione (EQ), retribuzione di risultato",
     "pageRefsOriginali": "18; 23; 24; 25; 46; 47; 76; 156",
     "relatedArticleIds": [
-      "ccnl-23022026-art-5",
-      "ccnl-23022026-art-7",
-      "ccnl-16112022-art-18",
-      "ccnl-23022026-art-16",
+      "ccnl-28102026-art-5",
+      "ccnl-28102026-art-7",
+      "ccnl-28102026-art-20",
+      "ccnl-28102026-art-21",
       "ccnl-14092000-art-39",
       "ccnl-14092000-art-27"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-incarichi-di-elevata-qualificazione",
+      "scheda-retribuzione-di-posizione-eq",
+      "scheda-retribuzione-di-risultato-eq",
+      "scheda-permessi-per-diritto-allo-studio-24",
+      "scheda-indennit-a-di-specifiche-responsabilit-a-31"
+    ],
     "relatedParereIds": [
-      "35351",
-      "35075",
-      "34263",
-      "34209",
-      "32695",
-      "32201",
-      "31558",
-      "29983",
-      "30031",
       "29850",
       "29883",
-      "29903"
+      "29903",
+      "29983",
+      "30031",
+      "31558",
+      "32201",
+      "32695",
+      "34209",
+      "34263",
+      "35075",
+      "35351",
+      "39101"
     ]
   },
   {
@@ -991,11 +1217,11 @@
     "label": "Enti senza dirigenza",
     "pageRefsOriginali": "22; 26; 55; 57",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
-      "ccnl-23022026-art-20"
+      "ccnl-28102026-art-7",
+      "ccnl-28102026-art-24"
     ],
     "relatedSchedaIds": [
-      "scheda-differenziali-stipendiali-ex-peo-43"
+      "scheda-lavoro-supplementare-part-time-7"
     ],
     "relatedParereIds": [
       "35359"
@@ -1008,7 +1234,7 @@
     "relatedArticleIds": [
       "ccnl-16112022-art-27",
       "ccnl-16112022-art-28",
-      "ccnl-23022026-art-37",
+      "ccnl-28102026-art-33",
       "ccnl-21052018-art-58"
     ],
     "relatedSchedaIds": [],
@@ -1020,72 +1246,103 @@
     "pageRefsOriginali": "38; 72; 88; 89; 90; 91; 92; 93; 96; 97; 103; 106; 107; 108; 117; 120; 128; 129; 172; 185; 196; 208; 235; 238; 240; 279",
     "relatedArticleIds": [
       "ccnl-23022026-art-13",
+      "ccnl-14092000-art-8",
       "ccnl-23022026-art-22",
       "ccnl-23022026-art-28",
+      "ccnl-28102026-art-30",
       "ccnl-16112022-art-39",
-      "ccnl-21052018-art-30",
+      "ccnl-28102026-art-31",
       "ccnl-23022026-art-31",
       "ccnl-23022026-art-32",
       "ccnl-16112022-art-43",
       "ccnl-23022026-art-34",
-      "ccnl-23022026-art-35",
+      "ccnl-28102026-art-29",
       "ccnl-21052018-art-33",
       "ccnl-22012004-art-20",
       "ccnl-23022026-art-39",
-      "ccnl-21052018-art-60",
-      "ccnl-23022026-art-52-v2",
-      "ccnl-23022026-art-55",
       "ccnl-16112022-art-74",
+      "ccnl-21052018-art-60",
+      "ccnl-23022026-art-52",
+      "ccnl-23022026-art-55",
       "ccnl-16112022-art-86",
       "ccnl-16112022-art-87",
-      "ccnl-16112022-art-88"
+      "ccnl-16112022-art-88",
+      "extra-21052018-dichiarazione-congiunta-n-1-ccnl-21-5-2018"
     ],
     "relatedSchedaIds": [
       "scheda-preavviso-in-caso-di-cessazione-3",
       "scheda-orario-di-lavoro-4",
       "scheda-part-time-5",
+      "scheda-banca-delle-ore",
       "scheda-ferie-12",
       "scheda-permessi-per-partecipazione-a-concorsi-o-esami-13",
       "scheda-permessi-brevi-14",
+      "scheda-permessi-in-occasione-delle-consultazioni-elettorali-15",
+      "scheda-permessi-per-controlli-prenatali-17",
       "scheda-permessi-per-donazione-di-sangue-e-midollo-osseo-18",
       "scheda-congedo-matrimoniale-19",
       "scheda-permessi-per-portatori-di-handicap-20",
       "scheda-permessi-per-lutto-21",
       "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
+      "scheda-congedo-non-retribuito-per-gravi-patologie",
+      "scheda-congedo-straordinario-disabilita-grave",
       "scheda-permessi-per-diritto-allo-studio-24",
+      "scheda-aspettative-motivi-personali-familiari-studio",
+      "scheda-congedo-donne-vittime-di-violenza",
       "scheda-congedo-obbligatorio-di-maternit-a-paternit-a-25",
       "scheda-congedo-parentale-26",
       "scheda-congedo-di-paternit-a-obbligatorio-27",
-      "scheda-congedo-per-la-malattia-del-figlio-29"
+      "scheda-permessi-orari-per-i-genitori-28",
+      "scheda-congedo-per-la-malattia-del-figlio-29",
+      "scheda-indennit-a-condizioni-di-lavoro-30",
+      "scheda-indennit-a-di-specifiche-responsabilit-a-31",
+      "scheda-indennit-a-di-servizio-esterno-per-la-polizia-locale-32",
+      "scheda-indennit-a-funzione-per-la-polizia-locale-33",
+      "scheda-indennit-a-di-qualifica-a-e-b-36",
+      "scheda-indennit-a-di-vigilanza-37",
+      "scheda-indennit-a-al-personale-educativo-degli-asili-nido-38",
+      "scheda-indennit-a-tempo-potenziato-39",
+      "scheda-indennit-a-di-turno-40",
+      "scheda-indennita-durante-le-ferie",
+      "scheda-diritto-di-assemblea-sindacale"
     ],
     "relatedParereIds": [
-      "37127",
-      "36583",
-      "35268",
-      "35066",
-      "32774",
-      "32515",
-      "32472",
-      "32427",
-      "32225",
-      "32205",
-      "31687",
-      "31685",
-      "31650",
-      "30044",
-      "29824",
+      "CFL72",
+      "RAL 1923",
+      "RAL 913",
       "29777",
-      "29846",
+      "29824",
+      "29834",
       "29836",
-      "29834"
+      "29846",
+      "30044",
+      "31650",
+      "31685",
+      "31687",
+      "32205",
+      "32225",
+      "32427",
+      "32472",
+      "32515",
+      "32774",
+      "35066",
+      "35268",
+      "36583",
+      "37127",
+      "RAL1922"
     ]
   },
   {
     "id": "indice-39-ferie-e-riposi-solidali",
     "label": "Ferie e riposi solidali",
     "pageRefsOriginali": "92",
-    "relatedArticleIds": [],
-    "relatedSchedaIds": [],
+    "relatedArticleIds": [
+      "ccnl-28102026-art-31"
+    ],
+    "relatedSchedaIds": [
+      "scheda-ferie-12",
+      "scheda-permessi-per-particolari-motivi-personali-o-familiari-22"
+    ],
     "relatedParereIds": []
   },
   {
@@ -1103,26 +1360,35 @@
     "label": "Fondo risorse decentrate, costituzione",
     "pageRefsOriginali": "28",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
-      "ccnl-23022026-art-8",
-      "ccnl-23022026-art-14",
+      "ccnl-28102026-art-7",
+      "ccnl-28102026-art-8",
+      "ccnl-28102026-art-12",
+      "ccnl-28102026-art-18",
+      "ccnl-28102026-art-20",
       "ccnl-16112022-art-22",
-      "ccnl-23022026-art-25",
+      "ccnl-28102026-art-23",
       "ccnl-16112022-art-84",
       "ccnl-23022026-art-48",
+      "ccnl-21052018-art-67",
       "ccnl-16112022-art-79",
+      "ccnl-28102026-art-37",
+      "ccnl-28102026-art-38",
       "ccnl-16112022-art-86",
-      "ccnl-16112022-art-97"
+      "ccnl-16112022-art-87",
+      "ccnl-16112022-art-88",
+      "ccnl-16112022-art-89",
+      "ccnl-16112022-art-97",
+      "extra-28102026-dichiarazioni-congiunta-n-1"
     ],
     "relatedSchedaIds": [],
     "relatedParereIds": [
-      "34448",
-      "34443",
-      "34441",
-      "32761",
-      "32695",
+      "31558",
       "32474",
-      "31558"
+      "32695",
+      "32761",
+      "34441",
+      "34443",
+      "34448"
     ]
   },
   {
@@ -1130,19 +1396,22 @@
     "label": "Formazione",
     "pageRefsOriginali": "18; 108; 121; 122; 123; 124; 125; 126; 135; 137; 196; 200; 201; 202; 203; 204; 235; 236; 238; 239; 240; 241; 243; 252; 254; 274; 278",
     "relatedArticleIds": [
-      "ccnl-23022026-art-1",
-      "ccnl-23022026-art-3",
-      "ccnl-23022026-art-4",
-      "ccnl-23022026-art-5",
-      "ccnl-23022026-art-6",
-      "ccnl-23022026-art-7",
-      "ccnl-23022026-art-14",
-      "ccnl-21052018-art-18",
+      "ccnl-28102026-art-1",
+      "ccnl-31072009-art-1",
+      "ccnl-28102026-art-3",
+      "ccnl-28102026-art-4",
+      "ccnl-28102026-art-5",
+      "ccnl-28102026-art-6",
+      "ccnl-28102026-art-16",
+      "ccnl-21052018-art-18-bis",
+      "ccnl-28102026-art-24",
       "ccnl-16112022-art-33",
       "ccnl-16112022-art-43",
       "ccnl-16112022-art-47",
+      "ccnl-21052018-art-49",
       "ccnl-16112022-art-54",
-      "ccnl-23022026-art-37",
+      "ccnl-28102026-art-33",
+      "ccnl-28102026-art-34",
       "ccnl-16112022-art-56",
       "ccnl-23022026-art-38",
       "ccnl-23022026-art-41",
@@ -1150,44 +1419,64 @@
       "ccnl-16112022-art-69",
       "ccnl-16112022-art-57",
       "ccnl-16112022-art-84",
-      "ccnl-23022026-art-53-v2",
+      "ccnl-14092000-art-49",
+      "ccnl-28102026-art-43",
+      "ccnl-23022026-art-53",
       "ccnl-23022026-art-55",
       "ccnl-21052018-art-52",
       "ccnl-14092000-art-3",
-      "ccnl-14092000-art-49",
       "ccnl-16112022-art-86",
       "ccnl-16112022-art-87",
       "ccnl-16112022-art-88",
       "ccnl-16112022-art-90",
       "ccnl-16112022-art-91",
       "ccnl-16112022-art-103",
-      "ccnl-16112022-art-108"
+      "ccnl-16112022-art-108",
+      "extra-16112022-allegato-a-ccnl-16-11-2022-declaratorie",
+      "extra-23022026-dichiarazione-congiunta-n-4-ccnl-23-2-2026",
+      "extra-21052018-dichiarazione-congiunta-n-8-ccnl-21-5-2018",
+      "extra-09052006-dichiarazione-congiunta-n-3-ccnl-09-05-2006"
     ],
     "relatedSchedaIds": [
       "scheda-introduzione-0",
+      "scheda-incarichi-di-elevata-qualificazione",
       "scheda-part-time-5",
+      "scheda-banca-delle-ore",
       "scheda-lavoro-supplementare-part-time-7",
+      "scheda-lavoro-agile-8",
+      "scheda-lavoro-da-remoto-9",
+      "scheda-buono-pasto-10",
+      "scheda-trattamento-di-trasferta",
+      "scheda-permessi-per-partecipazione-a-concorsi-o-esami-13",
       "scheda-permessi-per-attivit-a-di-protezione-civile-16",
-      "scheda-differenziali-stipendiali-ex-peo-43",
+      "scheda-aspettative-motivi-personali-familiari-studio",
+      "scheda-congedo-donne-vittime-di-violenza",
+      "scheda-congedo-obbligatorio-di-maternit-a-paternit-a-25",
+      "scheda-indennit-a-di-specifiche-responsabilit-a-31",
+      "scheda-indennit-a-di-reperibilit-a-34",
+      "scheda-indennit-a-tempo-potenziato-39",
+      "scheda-indennit-a-di-turno-40",
       "scheda-assegno-unico-e-universale-per-i-figli-a-carico-44",
-      "scheda--45"
+      "scheda-fondo-perseo-sirio-45"
     ],
     "relatedParereIds": [
-      "35954",
-      "34263",
-      "34253",
-      "34209",
-      "34199",
+      "29869",
+      "29898",
+      "30029",
+      "31235",
       "31446",
+      "32253",
+      "32283",
+      "32476",
       "32541",
       "32573",
-      "32476",
-      "32283",
-      "32253",
-      "31235",
-      "30029",
-      "29869",
-      "29898"
+      "34199",
+      "34209",
+      "34253",
+      "34263",
+      "35954",
+      "26429",
+      "39104"
     ]
   },
   {
@@ -1195,48 +1484,53 @@
     "label": "Formazione, destinatari",
     "pageRefsOriginali": "201",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
       "ccnl-16112022-art-13",
-      "ccnl-23022026-art-14",
       "ccnl-16112022-art-24",
-      "ccnl-23022026-art-37",
-      "ccnl-14092000-art-3",
+      "ccnl-28102026-art-33",
       "ccnl-21052018-art-66",
+      "ccnl-23022026-art-60",
       "ccnl-21052018-art-67",
       "ccnl-16112022-art-79",
       "ccnl-23022026-art-58",
-      "ccnl-23022026-art-60",
+      "ccnl-28102026-art-37",
+      "ccnl-28102026-art-43",
+      "ccnl-14092000-art-3",
+      "ccnl-16112022-art-85",
       "ccnl-16112022-art-91",
-      "ccnl-21052018-art-56",
+      "ccnl-21052018-art-56-bis",
+      "ccnl-16112022-art-95",
+      "ccnl-16112022-art-101",
       "ccnl-16112022-art-103",
-      "ccnl-16112022-art-108"
+      "ccnl-16112022-art-104",
+      "ccnl-16112022-art-108",
+      "extra-11042008-dichiarazione-congiunta-n-1-ccnl-11-04-2008"
     ],
     "relatedSchedaIds": [
-      "scheda-indennit-a-di-vigilanza-37"
+      "scheda-indennit-a-di-comparto-35",
+      "scheda-indennit-a-di-vigilanza-37",
+      "scheda-diritto-di-assemblea-sindacale",
+      "scheda-fondo-perseo-sirio-45"
     ],
     "relatedParereIds": [
-      "37049",
-      "35081",
-      "35068",
-      "34441",
-      "31436",
-      "32476",
-      "32283",
-      "33136",
-      "33130",
-      "30047",
       "29822",
-      "29898"
+      "29898",
+      "30047",
+      "31436",
+      "32283",
+      "32476",
+      "33130",
+      "33136",
+      "34441",
+      "35068",
+      "35081",
+      "37049"
     ]
   },
   {
     "id": "indice-44-formazione--processi",
     "label": "Formazione, processi",
     "pageRefsOriginali": "26; 41; 122",
-    "relatedArticleIds": [
-      "ccnl-23022026-art-7",
-      "ccnl-23022026-art-14"
-    ],
+    "relatedArticleIds": [],
     "relatedSchedaIds": [],
     "relatedParereIds": []
   },
@@ -1255,55 +1549,84 @@
     "label": "Indennità",
     "pageRefsOriginali": "14; 22; 23; 25; 27; 46; 48; 49; 65; 79; 80; 81; 83; 88; 96; 97; 107; 111; 112; 128; 129; 142; 148; 149; 151; 152; 153; 155; 157; 173; 175; 187; 188; 200; 203; 207; 208; 211; 213; 214; 215; 217; 226; 227; 228; 229; 230; 231; 236; 244; 245; 247; 248; 249; 250; 251; 257; 258",
     "relatedArticleIds": [
-      "ccnl-23022026-art-3",
-      "ccnl-23022026-art-7",
-      "ccnl-23022026-art-16",
-      "ccnl-23022026-art-17",
+      "ccnl-28102026-art-7",
+      "ccnl-14092000-art-47",
+      "ccnl-05102001-art-19",
+      "ccnl-28102026-art-12",
+      "ccnl-28102026-art-13",
+      "ccnl-28102026-art-20",
+      "ccnl-28102026-art-22",
       "ccnl-23022026-art-21",
       "ccnl-23022026-art-25",
       "ccnl-21052018-art-24",
       "ccnl-23022026-art-28",
+      "ccnl-28102026-art-30",
       "ccnl-23022026-art-31",
       "ccnl-23022026-art-32",
-      "ccnl-23022026-art-35",
+      "ccnl-28102026-art-29",
       "ccnl-23022026-art-36",
       "ccnl-23022026-art-39",
       "ccnl-14092000-art-42",
-      "ccnl-23022026-art-46",
       "ccnl-16112022-art-84",
-      "ccnl-21052018-art-70",
-      "ccnl-21052018-art-70-v2",
-      "ccnl-21052018-art-70-v3",
+      "ccnl-21052018-art-70-bis",
+      "ccnl-16112022-art-84-bis",
+      "ccnl-21052018-art-70-quater",
+      "ccnl-21052018-art-70-septies",
+      "ccnl-14092000-art-40",
       "ccnl-06071995-art-37",
+      "ccnl-22012004-art-38",
       "ccnl-23022026-art-49",
-      "ccnl-23022026-art-50",
-      "ccnl-21052018-art-62",
-      "ccnl-23022026-art-52-v2",
-      "ccnl-21052018-art-52",
-      "ccnl-14092000-art-3",
       "ccnl-16112022-art-73",
+      "ccnl-14092000-art-53",
       "ccnl-16112022-art-74",
       "ccnl-14092000-art-49",
       "ccnl-21052018-art-64",
+      "ccnl-28102026-art-36",
       "ccnl-23022026-art-57",
       "ccnl-16112022-art-77",
       "ccnl-21052018-art-65",
-      "ccnl-21052018-art-67",
-      "ccnl-23022026-art-59",
+      "ccnl-28102026-art-36-bis",
       "ccnl-22012004-art-33",
       "ccnl-23022026-art-60",
       "ccnl-22012004-art-29",
+      "ccnl-22012004-art-30",
+      "ccnl-21052018-art-67",
+      "ccnl-16112022-art-80",
+      "ccnl-23022026-art-59",
+      "ccnl-28102026-art-38",
+      "ccnl-23022026-art-50",
+      "ccnl-21052018-art-62",
+      "ccnl-23022026-art-52",
+      "ccnl-21052018-art-52",
+      "ccnl-14092000-art-3",
       "ccnl-16112022-art-86",
       "ccnl-05102001-art-6",
+      "ccnl-14092000-art-31",
       "ccnl-16112022-art-94",
       "ccnl-16112022-art-97",
       "ccnl-22012004-art-16",
       "ccnl-16112022-art-99",
-      "ccnl-23022026-art-47"
+      "ccnl-23022026-art-47",
+      "extra-28102026-tabella-c",
+      "extra-23022026-tabella-a-ccnl-23-02-2026",
+      "extra-23022026-tabella-b-ccnl-23-02-2026",
+      "extra-23022026-tabella-c-ccnl-23-02-2026",
+      "extra-22012004-tabella-d-ccnl-22-1-2004-indennit-di-comparto",
+      "extra-14092000-allegato-a-ccnl-14-09-2000-tabelle-indennit-integrativa-speciale-per-le-diverse-categorie",
+      "extra-11042008-dichiarazione-congiunta-n-1-ccnl-11-04-2008",
+      "extra-22012004-dichiarazione-congiunta-n-19-ccnl-22-01-2004",
+      "extra-05102001-dichiarazione-congiunta-n-6-ccnl-05-10-2001",
+      "extra-05102001-dichiarazione-congiunta-n-10-ccnl-05-10-2001",
+      "extra-14092000-dichiarazione-congiunta-n-19-ccnl-14-09-2000"
     ],
     "relatedSchedaIds": [
       "scheda-periodo-di-prova-1",
       "scheda-preavviso-in-caso-di-cessazione-3",
+      "scheda-incarichi-di-elevata-qualificazione",
+      "scheda-retribuzione-di-posizione-eq",
+      "scheda-retribuzione-di-risultato-eq",
+      "scheda-lavoro-supplementare-part-time-7",
+      "scheda-lavoro-agile-8",
       "scheda-lavoro-da-remoto-9",
       "scheda-assenze-per-malattia-11",
       "scheda-ferie-12",
@@ -1311,9 +1634,13 @@
       "scheda-congedo-matrimoniale-19",
       "scheda-permessi-per-lutto-21",
       "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
+      "scheda-permessi-retribuiti-gravi-patologie",
+      "scheda-congedo-straordinario-disabilita-grave",
+      "scheda-congedo-donne-vittime-di-violenza",
       "scheda-congedo-obbligatorio-di-maternit-a-paternit-a-25",
       "scheda-congedo-parentale-26",
       "scheda-congedo-di-paternit-a-obbligatorio-27",
+      "scheda-congedo-per-la-malattia-del-figlio-29",
       "scheda-indennit-a-condizioni-di-lavoro-30",
       "scheda-indennit-a-di-specifiche-responsabilit-a-31",
       "scheda-indennit-a-di-servizio-esterno-per-la-polizia-locale-32",
@@ -1325,71 +1652,76 @@
       "scheda-indennit-a-al-personale-educativo-degli-asili-nido-38",
       "scheda-indennit-a-tempo-potenziato-39",
       "scheda-indennit-a-di-turno-40",
-      "scheda-tabellari-nuove-aree-41"
+      "scheda-indennita-durante-le-ferie",
+      "scheda-tabellari-nuove-aree-41",
+      "scheda-prestazioni-giorno-riposo-settimanale"
     ],
     "relatedParereIds": [
-      "37049",
-      "35357",
-      "35272",
-      "35266",
-      "35091",
-      "35089",
-      "35079",
-      "35075",
-      "35068",
-      "35066",
-      "35064",
-      "34265",
-      "34255",
-      "34211",
-      "34201",
-      "32705",
-      "32543",
-      "32537",
-      "32568",
-      "32495",
-      "31389",
-      "32457",
-      "32441",
-      "32431",
-      "32263",
-      "32261",
-      "32259",
-      "32257",
-      "32235",
-      "32293",
-      "32231",
-      "32229",
-      "32319",
-      "32301",
-      "31676",
-      "31670",
-      "31668",
-      "31656",
-      "30002",
-      "30057",
-      "29781",
-      "29828",
+      "RAL431",
       "29779",
-      "29816",
-      "29810",
-      "29804",
-      "29797",
-      "29795",
-      "29793",
-      "29789",
+      "29781",
       "29787",
-      "30211",
-      "29865",
-      "29846",
-      "29838",
+      "29789",
+      "29793",
+      "29795",
+      "29797",
+      "29804",
+      "29810",
+      "29816",
+      "29828",
       "29832",
-      "29875",
+      "29838",
+      "29846",
+      "29865",
       "29873",
-      "29958",
+      "29875",
       "29887",
       "29908",
-      "30063"
+      "29958",
+      "30002",
+      "30057",
+      "30063",
+      "30211",
+      "31389",
+      "31656",
+      "31668",
+      "31670",
+      "31676",
+      "32229",
+      "32231",
+      "32235",
+      "32257",
+      "32259",
+      "32261",
+      "32263",
+      "32293",
+      "32301",
+      "32319",
+      "32431",
+      "32441",
+      "32457",
+      "32495",
+      "32537",
+      "32543",
+      "32568",
+      "32705",
+      "34201",
+      "34211",
+      "34255",
+      "34265",
+      "35064",
+      "35066",
+      "35068",
+      "35075",
+      "35079",
+      "35089",
+      "35091",
+      "35266",
+      "35272",
+      "35357",
+      "37049",
+      "39106",
+      "39104"
     ]
   },
   {
@@ -1397,24 +1729,32 @@
     "label": "Indennità condizioni di lavoro",
     "pageRefsOriginali": "13; 14; 23; 151; 152; 203; 227",
     "relatedArticleIds": [
-      "ccnl-21052018-art-70",
+      "ccnl-28102026-art-3",
+      "ccnl-28102026-art-7",
+      "ccnl-21052018-art-70-bis",
+      "ccnl-16112022-art-84-bis",
+      "ccnl-16112022-art-80",
       "ccnl-23022026-art-59",
-      "ccnl-23022026-art-3",
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-38",
       "ccnl-14092000-art-3"
     ],
     "relatedSchedaIds": [
+      "scheda-introduzione-0",
       "scheda-lavoro-da-remoto-9",
+      "scheda-congedo-obbligatorio-di-maternit-a-paternit-a-25",
+      "scheda-congedo-di-paternit-a-obbligatorio-27",
       "scheda-indennit-a-condizioni-di-lavoro-30",
-      "scheda-introduzione-0"
+      "scheda-indennit-a-di-servizio-esterno-per-la-polizia-locale-32",
+      "scheda-indennit-a-di-turno-40",
+      "scheda-indennita-durante-le-ferie"
     ],
     "relatedParereIds": [
-      "32293",
-      "31670",
       "29781",
       "29787",
       "29838",
-      "29887"
+      "29887",
+      "31670",
+      "32293"
     ]
   },
   {
@@ -1422,22 +1762,34 @@
     "label": "Indennità di comparto",
     "pageRefsOriginali": "129; 148; 208; 217; 226; 229; 230; 257; 258",
     "relatedArticleIds": [
+      "ccnl-14092000-art-47",
+      "ccnl-28102026-art-12",
       "ccnl-23022026-art-39",
-      "ccnl-23022026-art-46",
+      "ccnl-22012004-art-38",
       "ccnl-16112022-art-74",
-      "ccnl-21052018-art-67",
-      "ccnl-23022026-art-59",
+      "ccnl-28102026-art-36-bis",
       "ccnl-22012004-art-33",
-      "ccnl-23022026-art-60"
+      "ccnl-23022026-art-60",
+      "ccnl-21052018-art-67",
+      "ccnl-16112022-art-80",
+      "ccnl-23022026-art-59",
+      "ccnl-28102026-art-38",
+      "extra-28102026-tabella-c",
+      "extra-23022026-tabella-a-ccnl-23-02-2026",
+      "extra-23022026-tabella-b-ccnl-23-02-2026",
+      "extra-23022026-tabella-c-ccnl-23-02-2026",
+      "extra-22012004-tabella-d-ccnl-22-1-2004-indennit-di-comparto",
+      "extra-22012004-dichiarazione-congiunta-n-19-ccnl-22-01-2004"
     ],
     "relatedSchedaIds": [
       "scheda-preavviso-in-caso-di-cessazione-3",
+      "scheda-lavoro-supplementare-part-time-7",
       "scheda-indennit-a-di-comparto-35",
       "scheda-tabellari-nuove-aree-41"
     ],
     "relatedParereIds": [
-      "37049",
-      "32457"
+      "32457",
+      "37049"
     ]
   },
   {
@@ -1445,14 +1797,20 @@
     "label": "Indennità di comparto, conglobamento",
     "pageRefsOriginali": "214; 215; 230; 231; 257; 268",
     "relatedArticleIds": [
+      "ccnl-28102026-art-36",
       "ccnl-23022026-art-57",
       "ccnl-16112022-art-77",
       "ccnl-21052018-art-65",
       "ccnl-23022026-art-60",
-      "ccnl-22012004-art-29"
+      "ccnl-22012004-art-29",
+      "ccnl-22012004-art-30",
+      "extra-23022026-tabella-a-ccnl-23-02-2026",
+      "extra-23022026-tabella-b-ccnl-23-02-2026",
+      "extra-16112022-tabella-f-ccnl-16-11-2022-conglobamento-dell-elemento-perequativo-nello-stipendio-tabellare",
+      "extra-21052018-tabella-c-ccnl-21-05-2018"
     ],
     "relatedSchedaIds": [
-      "scheda-tabellari-nuove-aree-41"
+      "scheda-indennit-a-di-comparto-35"
     ],
     "relatedParereIds": [
       "37049"
@@ -1463,11 +1821,16 @@
     "label": "Indennità integrativa speciale",
     "pageRefsOriginali": "203; 211; 231",
     "relatedArticleIds": [
-      "ccnl-14092000-art-3",
+      "ccnl-14092000-art-53",
       "ccnl-14092000-art-49",
-      "ccnl-22012004-art-29"
+      "ccnl-22012004-art-29",
+      "ccnl-22012004-art-30",
+      "ccnl-14092000-art-3",
+      "extra-14092000-allegato-a-ccnl-14-09-2000-tabelle-indennit-integrativa-speciale-per-le-diverse-categorie"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-prestazioni-giorno-riposo-settimanale"
+    ],
     "relatedParereIds": []
   },
   {
@@ -1475,12 +1838,15 @@
     "label": "Indennità per case da gioco",
     "pageRefsOriginali": "49; 153; 220; 227",
     "relatedArticleIds": [
-      "ccnl-23022026-art-17",
-      "ccnl-21052018-art-70-v2",
+      "ccnl-28102026-art-22",
+      "ccnl-21052018-art-70-quater",
       "ccnl-21052018-art-67",
+      "ccnl-16112022-art-80",
       "ccnl-23022026-art-59"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-retribuzione-di-risultato-eq"
+    ],
     "relatedParereIds": []
   },
   {
@@ -1488,11 +1854,13 @@
     "label": "Indennità per specifiche responsabilità",
     "pageRefsOriginali": "23; 96; 97; 149; 150; 151; 227; 248",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-7",
       "ccnl-23022026-art-31",
       "ccnl-23022026-art-32",
-      "ccnl-23022026-art-59",
       "ccnl-16112022-art-84",
+      "ccnl-16112022-art-80",
+      "ccnl-23022026-art-59",
+      "ccnl-28102026-art-38",
       "ccnl-16112022-art-97"
     ],
     "relatedSchedaIds": [
@@ -1500,17 +1868,20 @@
       "scheda-congedo-matrimoniale-19",
       "scheda-permessi-per-lutto-21",
       "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
-      "scheda-indennit-a-di-specifiche-responsabilit-a-31"
+      "scheda-indennit-a-di-specifiche-responsabilit-a-31",
+      "scheda-indennit-a-di-servizio-esterno-per-la-polizia-locale-32",
+      "scheda-indennit-a-funzione-per-la-polizia-locale-33",
+      "scheda-indennita-durante-le-ferie"
     ],
     "relatedParereIds": [
-      "35075",
-      "34265",
-      "34211",
-      "32235",
-      "31676",
-      "29804",
       "29797",
-      "29865"
+      "29804",
+      "29865",
+      "31676",
+      "32235",
+      "34211",
+      "34265",
+      "35075"
     ]
   },
   {
@@ -1519,11 +1890,14 @@
     "pageRefsOriginali": "126",
     "relatedArticleIds": [
       "ccnl-23022026-art-21",
+      "ccnl-23022026-art-29",
       "ccnl-16112022-art-47",
+      "ccnl-21052018-art-49",
       "ccnl-23022026-art-38"
     ],
     "relatedSchedaIds": [
-      "scheda-assenze-per-malattia-11"
+      "scheda-assenze-per-malattia-11",
+      "scheda-aspettative-motivi-personali-familiari-studio"
     ],
     "relatedParereIds": [
       "37129"
@@ -1534,10 +1908,12 @@
     "label": "Interpretazione autentica",
     "pageRefsOriginali": "10; 14",
     "relatedArticleIds": [
-      "ccnl-23022026-art-2",
-      "ccnl-23022026-art-3"
+      "ccnl-28102026-art-2",
+      "ccnl-28102026-art-3"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-indennit-a-tempo-potenziato-39"
+    ],
     "relatedParereIds": [
       "30000"
     ]
@@ -1547,7 +1923,8 @@
     "label": "Lavoro a distanza",
     "pageRefsOriginali": "24; 27; 127; 136; 165",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-7",
+      "ccnl-28102026-art-34",
       "ccnl-23022026-art-38",
       "ccnl-23022026-art-40",
       "ccnl-23022026-art-42",
@@ -1555,7 +1932,8 @@
       "ccnl-16112022-art-72"
     ],
     "relatedSchedaIds": [
-      "scheda-lavoro-da-remoto-9"
+      "scheda-lavoro-da-remoto-9",
+      "scheda-indennit-a-di-reperibilit-a-34"
     ],
     "relatedParereIds": [
       "32447"
@@ -1566,33 +1944,37 @@
     "label": "Lavoro a tempo determinato",
     "pageRefsOriginali": "9; 16; 21; 37; 41; 63; 66; 104; 106; 108; 135; 181; 182; 183; 184; 185; 186; 187; 188; 189; 199; 200; 201; 203; 209; 222; 230; 237; 239; 242",
     "relatedArticleIds": [
+      "ccnl-28102026-art-1",
+      "ccnl-28102026-art-4",
+      "ccnl-28102026-art-6",
+      "ccnl-16112022-art-13",
+      "ccnl-28102026-art-18",
       "ccnl-16112022-art-24",
+      "ccnl-23022026-art-21",
       "ccnl-23022026-art-34",
       "ccnl-16112022-art-47",
-      "ccnl-23022026-art-51-v2",
-      "ccnl-23022026-art-52-v2",
+      "ccnl-16112022-art-65",
+      "ccnl-16112022-art-75",
+      "ccnl-23022026-art-60",
+      "ccnl-16112022-art-79",
+      "ccnl-28102026-art-37",
+      "ccnl-28102026-art-43",
+      "ccnl-23022026-art-51",
+      "ccnl-23022026-art-52",
       "ccnl-21052018-art-52",
+      "ccnl-14092000-art-3",
       "ccnl-16112022-art-86",
       "ccnl-16112022-art-87",
-      "ccnl-16112022-art-88",
-      "ccnl-23022026-art-1",
-      "ccnl-23022026-art-4",
-      "ccnl-23022026-art-6",
-      "ccnl-16112022-art-13",
-      "ccnl-23022026-art-14",
-      "ccnl-23022026-art-21",
-      "ccnl-16112022-art-65",
-      "ccnl-14092000-art-3",
-      "ccnl-16112022-art-75",
-      "ccnl-16112022-art-79",
-      "ccnl-23022026-art-60"
+      "ccnl-16112022-art-88"
     ],
     "relatedSchedaIds": [
-      "scheda-il-contratto-di-lavoro-individuale-2",
-      "scheda-permessi-per-lutto-21",
       "scheda-periodo-di-prova-1",
+      "scheda-il-contratto-di-lavoro-individuale-2",
       "scheda-preavviso-in-caso-di-cessazione-3",
+      "scheda-banca-delle-ore",
       "scheda-lavoro-agile-8",
+      "scheda-lavoro-da-remoto-9",
+      "scheda-trattamento-di-trasferta",
       "scheda-assenze-per-malattia-11",
       "scheda-ferie-12",
       "scheda-permessi-per-partecipazione-a-concorsi-o-esami-13",
@@ -1603,31 +1985,46 @@
       "scheda-permessi-per-donazione-di-sangue-e-midollo-osseo-18",
       "scheda-congedo-matrimoniale-19",
       "scheda-permessi-per-portatori-di-handicap-20",
+      "scheda-permessi-per-lutto-21",
       "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
       "scheda-permessi-per-visite-specialistiche-23",
+      "scheda-congedo-non-retribuito-per-gravi-patologie",
+      "scheda-permessi-retribuiti-gravi-patologie",
+      "scheda-congedo-straordinario-disabilita-grave",
       "scheda-permessi-per-diritto-allo-studio-24",
+      "scheda-aspettative-motivi-personali-familiari-studio",
+      "scheda-congedo-donne-vittime-di-violenza",
       "scheda-congedo-obbligatorio-di-maternit-a-paternit-a-25",
       "scheda-congedo-parentale-26",
       "scheda-congedo-di-paternit-a-obbligatorio-27",
       "scheda-permessi-orari-per-i-genitori-28",
       "scheda-congedo-per-la-malattia-del-figlio-29",
+      "scheda-indennit-a-di-comparto-35",
+      "scheda-indennit-a-di-qualifica-a-e-b-36",
+      "scheda-indennit-a-di-vigilanza-37",
+      "scheda-indennit-a-al-personale-educativo-degli-asili-nido-38",
+      "scheda-indennit-a-tempo-potenziato-39",
+      "scheda-indennit-a-di-turno-40",
+      "scheda-indennita-durante-le-ferie",
       "scheda-differenziali-stipendiali-ex-peo-43",
-      "scheda--45"
+      "scheda-prestazioni-giorno-riposo-settimanale",
+      "scheda-diritto-di-assemblea-sindacale",
+      "scheda-fondo-perseo-sirio-45"
     ],
     "relatedParereIds": [
-      "32711",
-      "32547",
       "29791",
-      "37049",
-      "34261",
-      "34207",
-      "32691",
-      "32509",
-      "31409",
-      "32476",
-      "32327",
       "29875",
-      "29898"
+      "29898",
+      "31409",
+      "32327",
+      "32476",
+      "32509",
+      "32547",
+      "32691",
+      "32711",
+      "34207",
+      "34261",
+      "37049"
     ]
   },
   {
@@ -1635,41 +2032,49 @@
     "label": "Lavoro a tempo parziale",
     "pageRefsOriginali": "16; 21; 24; 41; 50; 51; 52; 53; 54; 56; 64; 77; 91; 98; 99; 103; 106; 108; 114; 127; 149; 183; 190; 191; 192; 193; 194; 195; 196; 197; 198; 216; 279",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-4",
+      "ccnl-28102026-art-6",
+      "ccnl-28102026-art-7",
+      "ccnl-28102026-art-12",
+      "ccnl-28102026-art-18",
+      "ccnl-23022026-art-18",
       "ccnl-16112022-art-22",
+      "ccnl-28102026-art-23",
       "ccnl-16112022-art-24",
       "ccnl-05102001-art-16",
       "ccnl-16112022-art-39",
       "ccnl-23022026-art-32",
-      "ccnl-23022026-art-33",
-      "ccnl-21052018-art-44",
-      "ccnl-23022026-art-53-v2",
-      "ccnl-23022026-art-54",
-      "ccnl-23022026-art-55",
-      "ccnl-23022026-art-4",
-      "ccnl-23022026-art-6",
-      "ccnl-23022026-art-14",
-      "ccnl-23022026-art-18",
-      "ccnl-23022026-art-19",
+      "ccnl-28102026-art-32",
       "ccnl-16112022-art-43",
       "ccnl-23022026-art-34",
-      "ccnl-23022026-art-35",
+      "ccnl-28102026-art-29",
+      "ccnl-21052018-art-44",
       "ccnl-23022026-art-38",
-      "ccnl-23022026-art-46",
-      "ccnl-23022026-art-51-v2",
-      "ccnl-21052018-art-66"
+      "ccnl-21052018-art-66",
+      "ccnl-23022026-art-51",
+      "ccnl-23022026-art-53",
+      "ccnl-23022026-art-54",
+      "ccnl-23022026-art-55",
+      "extra-21052018-dichiarazione-congiunta-n-7-ccnl-21-5-2018"
     ],
     "relatedSchedaIds": [
-      "scheda-il-contratto-di-lavoro-individuale-2",
-      "scheda-part-time-5",
-      "scheda-lavoro-supplementare-part-time-7",
-      "scheda-permessi-per-partecipazione-a-concorsi-o-esami-13",
-      "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
-      "scheda-permessi-per-visite-specialistiche-23",
       "scheda-periodo-di-prova-1",
+      "scheda-il-contratto-di-lavoro-individuale-2",
       "scheda-preavviso-in-caso-di-cessazione-3",
+      "scheda-incarichi-di-elevata-qualificazione",
+      "scheda-retribuzione-di-posizione-eq",
+      "scheda-retribuzione-di-risultato-eq",
+      "scheda-part-time-5",
+      "scheda-lavoro-straordinario-6",
+      "scheda-banca-delle-ore",
+      "scheda-lavoro-supplementare-part-time-7",
       "scheda-lavoro-agile-8",
+      "scheda-lavoro-da-remoto-9",
+      "scheda-buono-pasto-10",
+      "scheda-trattamento-di-trasferta",
+      "scheda-assenze-per-malattia-11",
       "scheda-ferie-12",
+      "scheda-permessi-per-partecipazione-a-concorsi-o-esami-13",
       "scheda-permessi-brevi-14",
       "scheda-permessi-in-occasione-delle-consultazioni-elettorali-15",
       "scheda-permessi-per-attivit-a-di-protezione-civile-16",
@@ -1678,48 +2083,87 @@
       "scheda-congedo-matrimoniale-19",
       "scheda-permessi-per-portatori-di-handicap-20",
       "scheda-permessi-per-lutto-21",
+      "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
+      "scheda-permessi-per-visite-specialistiche-23",
+      "scheda-congedo-non-retribuito-per-gravi-patologie",
+      "scheda-permessi-retribuiti-gravi-patologie",
+      "scheda-congedo-straordinario-disabilita-grave",
       "scheda-permessi-per-diritto-allo-studio-24",
+      "scheda-aspettative-motivi-personali-familiari-studio",
+      "scheda-congedo-donne-vittime-di-violenza",
+      "scheda-congedo-obbligatorio-di-maternit-a-paternit-a-25",
       "scheda-congedo-parentale-26",
+      "scheda-congedo-di-paternit-a-obbligatorio-27",
+      "scheda-permessi-orari-per-i-genitori-28",
+      "scheda-congedo-per-la-malattia-del-figlio-29",
+      "scheda-indennit-a-condizioni-di-lavoro-30",
       "scheda-indennit-a-di-specifiche-responsabilit-a-31",
+      "scheda-indennit-a-di-servizio-esterno-per-la-polizia-locale-32",
       "scheda-indennit-a-funzione-per-la-polizia-locale-33",
-      "scheda--45"
+      "scheda-indennit-a-di-reperibilit-a-34",
+      "scheda-indennit-a-di-comparto-35",
+      "scheda-indennit-a-di-qualifica-a-e-b-36",
+      "scheda-indennit-a-di-vigilanza-37",
+      "scheda-indennit-a-al-personale-educativo-degli-asili-nido-38",
+      "scheda-indennit-a-tempo-potenziato-39",
+      "scheda-indennit-a-di-turno-40",
+      "scheda-indennita-durante-le-ferie",
+      "scheda-tabellari-nuove-aree-41",
+      "scheda-tabellari-ex-categorie-e-differenziale-acquisito-42",
+      "scheda-differenziali-stipendiali-ex-peo-43",
+      "scheda-prestazioni-giorno-riposo-settimanale",
+      "scheda-diritto-di-assemblea-sindacale",
+      "scheda-fondo-perseo-sirio-45"
     ],
     "relatedParereIds": [
-      "37127",
-      "32472",
-      "31687",
-      "31672",
-      "29898",
-      "30209",
-      "30207",
-      "30205",
-      "29880",
-      "37129",
-      "37049",
-      "36572",
-      "35359",
-      "35351",
-      "35349",
-      "35070",
-      "34448",
-      "34443",
-      "34441",
-      "32691",
-      "32687",
-      "32675",
-      "32509",
-      "32573",
-      "31407",
-      "31389",
-      "31376",
-      "32427",
-      "32255",
-      "32227",
-      "32307",
       "29850",
+      "29880",
       "29883",
       "29891",
-      "29961"
+      "29898",
+      "29961",
+      "30205",
+      "30207",
+      "30209",
+      "31376",
+      "31389",
+      "31407",
+      "31672",
+      "31687",
+      "32227",
+      "32255",
+      "32307",
+      "32427",
+      "32472",
+      "32509",
+      "32573",
+      "32675",
+      "32687",
+      "32691",
+      "34441",
+      "34443",
+      "34448",
+      "35070",
+      "35349",
+      "35351",
+      "35359",
+      "36572",
+      "37049",
+      "37127",
+      "37129",
+      "39101",
+      "37360",
+      "26429",
+      "37485",
+      "RAL1922",
+      "39111",
+      "39257",
+      "CFL226",
+      "CFL235",
+      "39099",
+      "39109",
+      "39104",
+      "37473"
     ]
   },
   {
@@ -1727,30 +2171,35 @@
     "label": "Lavoro agile",
     "pageRefsOriginali": "18; 20; 31; 130; 131; 132; 133; 135; 137",
     "relatedArticleIds": [
-      "ccnl-23022026-art-5",
-      "ccnl-23022026-art-6",
-      "ccnl-23022026-art-7",
-      "ccnl-23022026-art-11",
+      "ccnl-28102026-art-5",
+      "ccnl-28102026-art-6",
+      "ccnl-28102026-art-7",
+      "ccnl-28102026-art-11",
       "ccnl-16112022-art-63",
       "ccnl-23022026-art-40",
       "ccnl-23022026-art-41",
       "ccnl-16112022-art-67",
-      "ccnl-23022026-art-42"
+      "ccnl-23022026-art-42",
+      "extra-21052018-dichiarazione-congiunta-n-2-ccnl-21-05-2018"
     ],
     "relatedSchedaIds": [
       "scheda-lavoro-agile-8",
       "scheda-lavoro-da-remoto-9",
       "scheda-buono-pasto-10",
-      "scheda-permessi-per-particolari-motivi-personali-o-familiari-22"
+      "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
+      "scheda-congedo-non-retribuito-per-gravi-patologie",
+      "scheda-indennit-a-di-reperibilit-a-34",
+      "scheda-diritto-di-assemblea-sindacale"
     ],
     "relatedParereIds": [
-      "31444",
-      "32545",
-      "32447",
-      "29783",
       "29781",
+      "29783",
+      "29785",
       "29828",
-      "29785"
+      "31444",
+      "32447",
+      "32545",
+      "37481"
     ]
   },
   {
@@ -1758,10 +2207,12 @@
     "label": "Lavoro agile, accesso",
     "pageRefsOriginali": "26; 131",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-7",
       "ccnl-23022026-art-40"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-lavoro-agile-8"
+    ],
     "relatedParereIds": []
   },
   {
@@ -1789,7 +2240,9 @@
       "ccnl-23022026-art-41",
       "ccnl-16112022-art-65"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-lavoro-agile-8"
+    ],
     "relatedParereIds": []
   },
   {
@@ -1797,21 +2250,27 @@
     "label": "Lavoro da remoto",
     "pageRefsOriginali": "18; 26; 31; 135; 136; 137",
     "relatedArticleIds": [
-      "ccnl-23022026-art-5",
-      "ccnl-23022026-art-7",
-      "ccnl-23022026-art-11",
+      "ccnl-28102026-art-5",
+      "ccnl-28102026-art-7",
+      "ccnl-28102026-art-11",
+      "ccnl-28102026-art-34",
       "ccnl-23022026-art-42",
       "ccnl-16112022-art-69"
     ],
     "relatedSchedaIds": [
+      "scheda-lavoro-agile-8",
       "scheda-lavoro-da-remoto-9",
-      "scheda-indennit-a-condizioni-di-lavoro-30"
+      "scheda-buono-pasto-10",
+      "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
+      "scheda-indennit-a-condizioni-di-lavoro-30",
+      "scheda-diritto-di-assemblea-sindacale"
     ],
     "relatedParereIds": [
-      "32767",
-      "32697",
+      "32447",
       "32543",
-      "32447"
+      "32697",
+      "32767",
+      "37481"
     ]
   },
   {
@@ -1819,76 +2278,103 @@
     "label": "Lavoro straordinario",
     "pageRefsOriginali": "16; 21; 24; 26; 46; 48; 52; 57; 70; 72; 73; 74; 75; 76; 77; 82; 83; 84; 85; 86; 88; 96; 98; 101; 104; 107; 112; 133; 140; 174; 175; 195; 207; 219; 246",
     "relatedArticleIds": [
-      "ccnl-23022026-art-4",
-      "ccnl-23022026-art-6",
-      "ccnl-23022026-art-7",
-      "ccnl-23022026-art-16",
-      "ccnl-23022026-art-17",
+      "ccnl-28102026-art-4",
+      "ccnl-28102026-art-6",
+      "ccnl-28102026-art-7",
+      "ccnl-28102026-art-20",
+      "ccnl-28102026-art-22",
       "ccnl-16112022-art-22",
-      "ccnl-23022026-art-20",
+      "ccnl-28102026-art-24",
       "ccnl-16112022-art-29",
       "ccnl-01041999-art-22",
       "ccnl-16112022-art-32",
       "ccnl-01041999-art-14",
       "ccnl-14092000-art-39",
+      "ccnl-05102001-art-16",
       "ccnl-23022026-art-26",
       "ccnl-21052018-art-24",
       "ccnl-16112022-art-33",
       "ccnl-23022026-art-27",
       "ccnl-23022026-art-28",
+      "ccnl-28102026-art-30",
       "ccnl-23022026-art-31",
       "ccnl-23022026-art-32",
-      "ccnl-23022026-art-33",
+      "ccnl-28102026-art-32",
       "ccnl-23022026-art-34",
-      "ccnl-23022026-art-35",
+      "ccnl-28102026-art-29",
       "ccnl-23022026-art-36",
       "ccnl-23022026-art-41",
       "ccnl-16112022-art-57",
+      "ccnl-16112022-art-73",
+      "ccnl-21052018-art-67",
+      "ccnl-28102026-art-37",
+      "ccnl-28102026-art-39",
       "ccnl-23022026-art-50",
       "ccnl-21052018-art-62",
       "ccnl-23022026-art-55",
-      "ccnl-16112022-art-73",
-      "ccnl-21052018-art-67",
-      "ccnl-21052018-art-56-v2"
+      "ccnl-21052018-art-56-ter"
     ],
     "relatedSchedaIds": [
+      "scheda-incarichi-di-elevata-qualificazione",
+      "scheda-retribuzione-di-posizione-eq",
+      "scheda-retribuzione-di-risultato-eq",
+      "scheda-orario-di-lavoro-4",
       "scheda-lavoro-straordinario-6",
+      "scheda-banca-delle-ore",
       "scheda-lavoro-supplementare-part-time-7",
+      "scheda-lavoro-agile-8",
+      "scheda-lavoro-da-remoto-9",
       "scheda-buono-pasto-10",
+      "scheda-trattamento-di-trasferta",
       "scheda-assenze-per-malattia-11",
       "scheda-ferie-12",
       "scheda-permessi-per-partecipazione-a-concorsi-o-esami-13",
+      "scheda-permessi-brevi-14",
+      "scheda-permessi-in-occasione-delle-consultazioni-elettorali-15",
       "scheda-congedo-matrimoniale-19",
       "scheda-permessi-per-lutto-21",
       "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
+      "scheda-permessi-per-visite-specialistiche-23",
+      "scheda-permessi-retribuiti-gravi-patologie",
+      "scheda-congedo-straordinario-disabilita-grave",
       "scheda-permessi-per-diritto-allo-studio-24",
+      "scheda-congedo-donne-vittime-di-violenza",
       "scheda-congedo-obbligatorio-di-maternit-a-paternit-a-25",
       "scheda-congedo-parentale-26",
       "scheda-congedo-di-paternit-a-obbligatorio-27",
-      "scheda-tabellari-nuove-aree-41"
+      "scheda-congedo-per-la-malattia-del-figlio-29",
+      "scheda-indennit-a-di-servizio-esterno-per-la-polizia-locale-32",
+      "scheda-indennit-a-di-reperibilit-a-34",
+      "scheda-indennita-durante-le-ferie",
+      "scheda-tabellari-nuove-aree-41",
+      "scheda-prestazioni-giorno-riposo-settimanale"
     ],
     "relatedParereIds": [
-      "35357",
-      "35087",
-      "35072",
-      "32703",
-      "32474",
-      "32439",
-      "31696",
-      "31680",
-      "31678",
-      "30002",
       "29771",
-      "29820",
       "29783",
-      "29828",
-      "29818",
-      "29822",
-      "29799",
       "29787",
+      "29799",
+      "29818",
+      "29820",
+      "29822",
+      "29828",
       "29838",
       "29894",
-      "30063"
+      "30002",
+      "30063",
+      "31678",
+      "31680",
+      "31696",
+      "32439",
+      "32474",
+      "32703",
+      "35072",
+      "35087",
+      "35357",
+      "37360",
+      "RAL1964",
+      "26429",
+      "39106"
     ]
   },
   {
@@ -1896,19 +2382,21 @@
     "label": "Lavoro straordinario, calamità",
     "pageRefsOriginali": "48; 76; 78; 80",
     "relatedArticleIds": [
-      "ccnl-23022026-art-17",
+      "ccnl-28102026-art-22",
       "ccnl-14092000-art-39",
       "ccnl-22012004-art-40",
       "ccnl-23022026-art-25"
     ],
     "relatedSchedaIds": [
+      "scheda-retribuzione-di-risultato-eq",
+      "scheda-lavoro-straordinario-6",
       "scheda-indennit-a-di-turno-40"
     ],
     "relatedParereIds": [
-      "31678",
+      "29799",
       "29820",
       "29822",
-      "29799"
+      "31678"
     ]
   },
   {
@@ -1916,16 +2404,24 @@
     "label": "Lavoro straordinario, elettorale",
     "pageRefsOriginali": "48; 76",
     "relatedArticleIds": [
-      "ccnl-23022026-art-17"
+      "ccnl-28102026-art-22",
+      "ccnl-14092000-art-39",
+      "ccnl-05102001-art-16"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-retribuzione-di-risultato-eq",
+      "scheda-lavoro-straordinario-6",
+      "scheda-permessi-in-occasione-delle-consultazioni-elettorali-15",
+      "scheda-prestazioni-giorno-riposo-settimanale"
+    ],
     "relatedParereIds": [
-      "32703",
-      "31680",
-      "31678",
+      "29799",
       "29820",
       "29822",
-      "29799"
+      "31678",
+      "31680",
+      "32703",
+      "37360"
     ]
   },
   {
@@ -1934,6 +2430,7 @@
     "pageRefsOriginali": "65; 93; 110; 126",
     "relatedArticleIds": [
       "ccnl-23022026-art-21",
+      "ccnl-23022026-art-29",
       "ccnl-16112022-art-47",
       "ccnl-23022026-art-38"
     ],
@@ -1947,24 +2444,32 @@
     "label": "Mensa e buono pasto",
     "pageRefsOriginali": "18; 25; 31; 85; 86; 87; 123; 133; 139; 277",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-5",
+      "ccnl-28102026-art-7",
+      "ccnl-28102026-art-11",
       "ccnl-16112022-art-34",
-      "ccnl-16112022-art-57",
-      "ccnl-23022026-art-5",
-      "ccnl-23022026-art-11",
       "ccnl-23022026-art-27",
-      "ccnl-23022026-art-37",
-      "ccnl-23022026-art-41"
+      "ccnl-28102026-art-33",
+      "ccnl-23022026-art-41",
+      "ccnl-16112022-art-57",
+      "extra-23022026-dichiarazione-congiunta-n-2-ccnl-23-2-2026",
+      "extra-11042008-dichiarazione-congiunta-n-1-ccnl-11-04-2008"
     ],
     "relatedSchedaIds": [
-      "scheda-buono-pasto-10"
+      "scheda-introduzione-0",
+      "scheda-lavoro-agile-8",
+      "scheda-lavoro-da-remoto-9",
+      "scheda-buono-pasto-10",
+      "scheda-trattamento-di-trasferta",
+      "scheda-diritto-di-assemblea-sindacale"
     ],
     "relatedParereIds": [
+      "30042",
       "32433",
-      "37131",
-      "32511",
       "32447",
-      "30042"
+      "32511",
+      "37131",
+      "37481"
     ]
   },
   {
@@ -1974,6 +2479,7 @@
     "relatedArticleIds": [
       "ccnl-16112022-art-84",
       "ccnl-14092000-art-54",
+      "ccnl-16112022-art-80",
       "ccnl-23022026-art-59"
     ],
     "relatedSchedaIds": [
@@ -1988,94 +2494,111 @@
     "label": "Orario di lavoro",
     "pageRefsOriginali": "17; 31; 53; 64; 70; 71; 72; 73; 74; 79; 85; 98; 99; 101; 112; 118; 123; 130; 136; 140; 152; 162; 165; 192; 194; 195; 208; 237; 239; 242; 253; 280",
     "relatedArticleIds": [
-      "ccnl-23022026-art-5",
-      "ccnl-23022026-art-11",
+      "ccnl-28102026-art-5",
+      "ccnl-28102026-art-11",
+      "ccnl-28102026-art-15",
       "ccnl-16112022-art-22",
       "ccnl-16112022-art-24",
       "ccnl-16112022-art-29",
       "ccnl-23022026-art-22",
       "ccnl-01041999-art-22",
-      "ccnl-23022026-art-23",
+      "ccnl-28102026-art-25",
       "ccnl-16112022-art-32",
+      "ccnl-28102026-art-26",
       "ccnl-23022026-art-25",
       "ccnl-21052018-art-24",
       "ccnl-16112022-art-34",
-      "ccnl-21052018-art-30",
-      "ccnl-23022026-art-33",
+      "ccnl-28102026-art-31",
+      "ccnl-28102026-art-32",
       "ccnl-16112022-art-42",
       "ccnl-23022026-art-36",
       "ccnl-21052018-art-44",
       "ccnl-21052018-art-33",
-      "ccnl-23022026-art-37",
+      "ccnl-21052018-art-49",
+      "ccnl-28102026-art-33",
       "ccnl-16112022-art-63",
       "ccnl-23022026-art-42",
       "ccnl-16112022-art-57",
-      "ccnl-21052018-art-79",
+      "ccnl-21052018-art-70-ter",
+      "ccnl-16112022-art-74",
       "ccnl-16112022-art-71",
       "ccnl-16112022-art-72",
-      "ccnl-23022026-art-52-v2",
-      "ccnl-23022026-art-53-v2",
+      "ccnl-23022026-art-52",
+      "ccnl-23022026-art-53",
+      "ccnl-23022026-art-54",
       "ccnl-23022026-art-55",
-      "ccnl-16112022-art-74",
       "ccnl-16112022-art-86",
       "ccnl-16112022-art-87",
       "ccnl-16112022-art-89",
-      "ccnl-16112022-art-105"
+      "ccnl-16112022-art-105",
+      "extra-21052018-dichiarazione-congiunta-n-8-ccnl-21-5-2018"
     ],
     "relatedSchedaIds": [
       "scheda-il-contratto-di-lavoro-individuale-2",
+      "scheda-incarichi-di-elevata-qualificazione",
+      "scheda-retribuzione-di-posizione-eq",
       "scheda-orario-di-lavoro-4",
       "scheda-part-time-5",
       "scheda-lavoro-straordinario-6",
       "scheda-lavoro-supplementare-part-time-7",
+      "scheda-lavoro-agile-8",
       "scheda-lavoro-da-remoto-9",
+      "scheda-trattamento-di-trasferta",
       "scheda-assenze-per-malattia-11",
       "scheda-permessi-per-partecipazione-a-concorsi-o-esami-13",
       "scheda-permessi-brevi-14",
       "scheda-permessi-in-occasione-delle-consultazioni-elettorali-15",
+      "scheda-permessi-per-attivit-a-di-protezione-civile-16",
       "scheda-permessi-per-controlli-prenatali-17",
+      "scheda-permessi-per-donazione-di-sangue-e-midollo-osseo-18",
       "scheda-congedo-matrimoniale-19",
       "scheda-permessi-per-portatori-di-handicap-20",
       "scheda-permessi-per-lutto-21",
       "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
       "scheda-permessi-per-visite-specialistiche-23",
       "scheda-permessi-per-diritto-allo-studio-24",
+      "scheda-congedo-donne-vittime-di-violenza",
       "scheda-permessi-orari-per-i-genitori-28",
+      "scheda-congedo-per-la-malattia-del-figlio-29",
       "scheda-indennit-a-condizioni-di-lavoro-30",
       "scheda-indennit-a-di-reperibilit-a-34",
-      "scheda-indennit-a-tempo-potenziato-39",
-      "scheda-indennit-a-di-turno-40"
+      "scheda-indennit-a-di-turno-40",
+      "scheda-prestazioni-giorno-riposo-settimanale",
+      "scheda-diritto-di-assemblea-sindacale"
     ],
     "relatedParereIds": [
-      "32779",
-      "32767",
-      "32697",
-      "32693",
-      "32545",
-      "32543",
-      "32511",
-      "31411",
-      "32472",
-      "32467",
-      "32439",
-      "32259",
-      "32257",
-      "31244",
+      "RAL 1438",
+      "29767",
+      "29783",
+      "29785",
+      "29793",
+      "29802",
+      "29806",
+      "29818",
+      "29838",
+      "29844",
+      "29860",
       "30002",
       "30042",
       "30059",
-      "29783",
-      "29818",
-      "29806",
-      "29802",
-      "29793",
-      "29767",
-      "29785",
-      "29860",
-      "29838",
-      "29844",
+      "30205",
       "30209",
-      "30205"
+      "31244",
+      "31411",
+      "32257",
+      "32259",
+      "32439",
+      "32467",
+      "32472",
+      "32511",
+      "32543",
+      "32545",
+      "32693",
+      "32697",
+      "32767",
+      "32779",
+      "37481",
+      "37473"
     ]
   },
   {
@@ -2083,22 +2606,26 @@
     "label": "Orario di lavoro, articolazione",
     "pageRefsOriginali": "72; 80; 92; 185",
     "relatedArticleIds": [
+      "ccnl-16112022-art-24",
       "ccnl-23022026-art-22",
       "ccnl-23022026-art-25",
-      "ccnl-21052018-art-30",
-      "ccnl-23022026-art-52-v2"
+      "ccnl-28102026-art-31",
+      "ccnl-23022026-art-52"
     ],
     "relatedSchedaIds": [
       "scheda-il-contratto-di-lavoro-individuale-2",
       "scheda-part-time-5",
+      "scheda-lavoro-straordinario-6",
       "scheda-permessi-in-occasione-delle-consultazioni-elettorali-15",
       "scheda-congedo-matrimoniale-19",
       "scheda-permessi-per-lutto-21",
-      "scheda-permessi-per-particolari-motivi-personali-o-familiari-22"
+      "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
+      "scheda-permessi-per-diritto-allo-studio-24",
+      "scheda-indennit-a-di-reperibilit-a-34"
     ],
     "relatedParereIds": [
-      "32439",
-      "30209"
+      "30209",
+      "32439"
     ]
   },
   {
@@ -2106,8 +2633,9 @@
     "label": "Orario di lavoro, flessibile",
     "pageRefsOriginali": "24",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-7",
       "ccnl-16112022-art-29",
+      "ccnl-28102026-art-26",
       "ccnl-16112022-art-34"
     ],
     "relatedSchedaIds": [],
@@ -2120,12 +2648,16 @@
     "label": "Orario di lavoro, multiperiodale",
     "pageRefsOriginali": "17; 24; 71",
     "relatedArticleIds": [
-      "ccnl-23022026-art-5",
-      "ccnl-23022026-art-7",
-      "ccnl-16112022-art-29"
+      "ccnl-28102026-art-5",
+      "ccnl-28102026-art-7",
+      "ccnl-16112022-art-29",
+      "ccnl-28102026-art-25"
     ],
     "relatedSchedaIds": [
-      "scheda-ferie-12"
+      "scheda-orario-di-lavoro-4",
+      "scheda-ferie-12",
+      "scheda-indennit-a-di-turno-40",
+      "scheda-prestazioni-giorno-riposo-settimanale"
     ],
     "relatedParereIds": [
       "32439"
@@ -2136,11 +2668,15 @@
     "label": "Orario di lavoro, riduzione",
     "pageRefsOriginali": "17; 83; 114",
     "relatedArticleIds": [
-      "ccnl-23022026-art-5",
+      "ccnl-28102026-art-5",
+      "ccnl-01041999-art-22",
       "ccnl-21052018-art-24",
       "ccnl-21052018-art-44"
     ],
     "relatedSchedaIds": [
+      "scheda-retribuzione-di-posizione-eq",
+      "scheda-part-time-5",
+      "scheda-lavoro-straordinario-6",
       "scheda-indennit-a-di-reperibilit-a-34"
     ],
     "relatedParereIds": []
@@ -2150,13 +2686,15 @@
     "label": "Patrocinio legale",
     "pageRefsOriginali": "143",
     "relatedArticleIds": [
-      "ccnl-16112022-art-58"
+      "ccnl-16112022-art-58",
+      "ccnl-23022026-art-43",
+      "ccnl-23022026-art-44"
     ],
     "relatedSchedaIds": [],
     "relatedParereIds": [
-      "35355",
+      "31660",
       "32437",
-      "31660"
+      "35355"
     ]
   },
   {
@@ -2164,7 +2702,8 @@
     "label": "Patrocinio legale, aggressioni",
     "pageRefsOriginali": "19; 145",
     "relatedArticleIds": [
-      "ccnl-23022026-art-5"
+      "ccnl-28102026-art-5",
+      "ccnl-23022026-art-44"
     ],
     "relatedSchedaIds": [],
     "relatedParereIds": []
@@ -2174,20 +2713,23 @@
     "label": "Pausa",
     "pageRefsOriginali": "17; 25; 71; 85; 86; 87",
     "relatedArticleIds": [
-      "ccnl-23022026-art-5",
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-5",
+      "ccnl-28102026-art-7",
       "ccnl-16112022-art-29",
       "ccnl-16112022-art-34",
       "ccnl-23022026-art-27"
     ],
     "relatedSchedaIds": [
       "scheda-orario-di-lavoro-4",
+      "scheda-lavoro-agile-8",
+      "scheda-lavoro-da-remoto-9",
       "scheda-buono-pasto-10"
     ],
     "relatedParereIds": [
-      "32511",
+      "30042",
       "32433",
-      "30042"
+      "32511",
+      "37481"
     ]
   },
   {
@@ -2198,38 +2740,49 @@
       "ccnl-23022026-art-13",
       "ccnl-16112022-art-24",
       "ccnl-23022026-art-21",
-      "ccnl-23022026-art-52-v2",
-      "ccnl-23022026-art-55"
+      "ccnl-21052018-art-49",
+      "ccnl-23022026-art-52",
+      "ccnl-23022026-art-55",
+      "ccnl-14092000-art-3"
     ],
     "relatedSchedaIds": [
       "scheda-periodo-di-prova-1",
       "scheda-il-contratto-di-lavoro-individuale-2",
       "scheda-preavviso-in-caso-di-cessazione-3",
-      "scheda-permessi-per-diritto-allo-studio-24"
+      "scheda-part-time-5",
+      "scheda-banca-delle-ore",
+      "scheda-permessi-per-portatori-di-handicap-20",
+      "scheda-permessi-per-diritto-allo-studio-24",
+      "scheda-congedo-obbligatorio-di-maternit-a-paternit-a-25",
+      "scheda-congedo-parentale-26",
+      "scheda-congedo-di-paternit-a-obbligatorio-27",
+      "scheda-permessi-orari-per-i-genitori-28",
+      "scheda-diritto-di-assemblea-sindacale"
     ],
     "relatedParereIds": [
-      "37127",
-      "35268",
-      "34259",
-      "34251",
-      "34249",
-      "34205",
-      "34197",
-      "34195",
-      "32989",
-      "32985",
-      "32774",
-      "32435",
-      "32291",
-      "32331",
-      "32323",
-      "32303",
-      "31693",
-      "31685",
-      "31674",
-      "31668",
+      "RAL431",
       "29769",
-      "29869"
+      "29869",
+      "31668",
+      "31674",
+      "31685",
+      "31693",
+      "32291",
+      "32303",
+      "32323",
+      "32331",
+      "32435",
+      "32774",
+      "32985",
+      "32989",
+      "34195",
+      "34197",
+      "34205",
+      "34249",
+      "34251",
+      "34259",
+      "35268",
+      "37127"
     ]
   },
   {
@@ -2238,18 +2791,22 @@
     "pageRefsOriginali": "101; 187",
     "relatedArticleIds": [
       "ccnl-23022026-art-32",
-      "ccnl-23022026-art-33",
-      "ccnl-23022026-art-52-v2"
+      "ccnl-28102026-art-32",
+      "ccnl-16112022-art-42",
+      "ccnl-21052018-art-49",
+      "ccnl-23022026-art-52"
     ],
     "relatedSchedaIds": [
       "scheda-permessi-brevi-14",
+      "scheda-permessi-in-occasione-delle-consultazioni-elettorali-15",
       "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
       "scheda-permessi-per-visite-specialistiche-23"
     ],
     "relatedParereIds": [
-      "32779",
       "31376",
-      "31638"
+      "31638",
+      "32779",
+      "RAL1922"
     ]
   },
   {
@@ -2258,14 +2815,17 @@
     "pageRefsOriginali": "97",
     "relatedArticleIds": [
       "ccnl-23022026-art-32",
-      "ccnl-23022026-art-52-v2"
+      "ccnl-23022026-art-52"
     ],
     "relatedSchedaIds": [
+      "scheda-permessi-brevi-14",
+      "scheda-permessi-per-portatori-di-handicap-20",
       "scheda-permessi-per-particolari-motivi-personali-o-familiari-22"
     ],
     "relatedParereIds": [
+      "31638",
       "32429",
-      "31638"
+      "39257"
     ]
   },
   {
@@ -2275,20 +2835,32 @@
     "relatedArticleIds": [
       "ccnl-23022026-art-32",
       "ccnl-23022026-art-41",
-      "ccnl-23022026-art-52-v2"
+      "ccnl-23022026-art-52"
     ],
     "relatedSchedaIds": [
+      "scheda-ferie-12",
+      "scheda-permessi-brevi-14",
+      "scheda-permessi-in-occasione-delle-consultazioni-elettorali-15",
+      "scheda-permessi-per-donazione-di-sangue-e-midollo-osseo-18",
+      "scheda-permessi-per-portatori-di-handicap-20",
       "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
-      "scheda-permessi-per-visite-specialistiche-23"
+      "scheda-permessi-per-visite-specialistiche-23",
+      "scheda-aspettative-motivi-personali-familiari-studio",
+      "scheda-indennit-a-di-specifiche-responsabilit-a-31",
+      "scheda-indennit-a-funzione-per-la-polizia-locale-33",
+      "scheda-diritto-di-assemblea-sindacale"
     ],
     "relatedParereIds": [
-      "32429",
-      "31638",
+      "CFL 30",
       "29791",
       "29842",
-      "30209",
+      "29880",
       "30201",
-      "29880"
+      "30209",
+      "31638",
+      "32429",
+      "39111",
+      "39257"
     ]
   },
   {
@@ -2317,44 +2889,59 @@
     "pageRefsOriginali": "89; 95; 104; 118; 120; 133; 186",
     "relatedArticleIds": [
       "ccnl-23022026-art-28",
+      "ccnl-28102026-art-30",
       "ccnl-23022026-art-31",
       "ccnl-23022026-art-34",
       "ccnl-21052018-art-33",
       "ccnl-22012004-art-18",
+      "ccnl-21052018-art-49",
       "ccnl-23022026-art-41",
-      "ccnl-23022026-art-52-v2"
+      "ccnl-23022026-art-52"
     ],
     "relatedSchedaIds": [
       "scheda-preavviso-in-caso-di-cessazione-3",
+      "scheda-assenze-per-malattia-11",
       "scheda-permessi-per-partecipazione-a-concorsi-o-esami-13",
       "scheda-permessi-per-controlli-prenatali-17",
       "scheda-permessi-per-portatori-di-handicap-20",
-      "scheda-indennit-a-di-specifiche-responsabilit-a-31"
+      "scheda-permessi-per-visite-specialistiche-23",
+      "scheda-permessi-retribuiti-gravi-patologie",
+      "scheda-congedo-straordinario-disabilita-grave",
+      "scheda-permessi-per-diritto-allo-studio-24",
+      "scheda-aspettative-motivi-personali-familiari-studio",
+      "scheda-congedo-parentale-26",
+      "scheda-indennit-a-di-specifiche-responsabilit-a-31",
+      "scheda-indennit-a-funzione-per-la-polizia-locale-33",
+      "scheda-indennit-a-di-qualifica-a-e-b-36",
+      "scheda-indennit-a-di-vigilanza-37",
+      "scheda-indennit-a-al-personale-educativo-degli-asili-nido-38",
+      "scheda-diritto-di-assemblea-sindacale"
     ],
     "relatedParereIds": [
-      "37127",
-      "35270",
-      "35066",
-      "34265",
-      "34211",
-      "32779",
-      "32774",
-      "32323",
-      "32321",
-      "31685",
-      "31638",
-      "31244",
+      "RAL 932",
       "29773",
+      "29785",
       "29791",
       "29802",
-      "29785",
-      "29857",
       "29842",
       "29844",
+      "29857",
+      "29880",
+      "29963",
       "30201",
       "30203",
-      "29880",
-      "29963"
+      "31244",
+      "31638",
+      "31685",
+      "32321",
+      "32323",
+      "32774",
+      "32779",
+      "34211",
+      "34265",
+      "35066",
+      "35270",
+      "37127"
     ]
   },
   {
@@ -2362,12 +2949,13 @@
     "label": "Personale delle professioni sanitarie e socio-sanitarie",
     "pageRefsOriginali": "87; 253",
     "relatedArticleIds": [
-      "ccnl-16112022-art-37"
+      "ccnl-16112022-art-37",
+      "ccnl-16112022-art-105"
     ],
     "relatedSchedaIds": [],
     "relatedParereIds": [
-      "32693",
-      "31638"
+      "31638",
+      "32693"
     ]
   },
   {
@@ -2375,36 +2963,47 @@
     "label": "Personale educativo e scolastico",
     "pageRefsOriginali": "25; 151; 155; 182; 184; 199; 211; 226; 235; 237; 238; 239; 241; 243; 244",
     "relatedArticleIds": [
-      "ccnl-23022026-art-5",
+      "ccnl-28102026-art-5",
+      "ccnl-28102026-art-7",
       "ccnl-16112022-art-84",
-      "ccnl-16112022-art-85",
-      "ccnl-23022026-art-7",
       "ccnl-06071995-art-37",
-      "ccnl-23022026-art-51-v2",
-      "ccnl-21052018-art-52",
       "ccnl-14092000-art-49",
+      "ccnl-16112022-art-80",
       "ccnl-23022026-art-59",
+      "ccnl-28102026-art-38",
+      "ccnl-23022026-art-51",
+      "ccnl-21052018-art-52",
+      "ccnl-16112022-art-85",
       "ccnl-16112022-art-86",
       "ccnl-16112022-art-87",
       "ccnl-16112022-art-88",
       "ccnl-16112022-art-90",
       "ccnl-16112022-art-92",
-      "ccnl-16112026-art-93",
-      "ccnl-16112022-art-94"
+      "ccnl-16112022-art-93",
+      "ccnl-05102001-art-6",
+      "ccnl-14092000-art-31",
+      "ccnl-16112022-art-94",
+      "extra-16112022-allegato-a-ccnl-16-11-2022-declaratorie",
+      "extra-28102026-dichiarazioni-congiunta-n-2",
+      "extra-22012004-dichiarazione-congiunta-n-19-ccnl-22-01-2004",
+      "extra-05102001-dichiarazione-congiunta-n-10-ccnl-05-10-2001"
     ],
     "relatedSchedaIds": [
+      "scheda-preavviso-in-caso-di-cessazione-3",
+      "scheda-indennit-a-di-vigilanza-37",
       "scheda-indennit-a-al-personale-educativo-degli-asili-nido-38",
+      "scheda-indennit-a-tempo-potenziato-39",
       "scheda-differenziali-stipendiali-ex-peo-43"
     ],
     "relatedParereIds": [
-      "35064",
+      "29779",
+      "31407",
+      "31638",
+      "31674",
+      "32229",
       "32445",
       "32495",
-      "31407",
-      "32229",
-      "31674",
-      "31638",
-      "29779"
+      "35064"
     ]
   },
   {
@@ -2423,9 +3022,14 @@
     "label": "Personale educativo e scolastico, scuole dell'infanzia",
     "pageRefsOriginali": "25; 235",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7"
+      "ccnl-28102026-art-7",
+      "ccnl-16112022-art-86"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-orario-di-lavoro-4",
+      "scheda-congedo-obbligatorio-di-maternit-a-paternit-a-25",
+      "scheda-indennit-a-di-turno-40"
+    ],
     "relatedParereIds": []
   },
   {
@@ -2433,7 +3037,8 @@
     "label": "Personale educativo e scolastico, scuole gestite dagli enti locali",
     "pageRefsOriginali": "25; 240",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7"
+      "ccnl-28102026-art-7",
+      "ccnl-16112022-art-88"
     ],
     "relatedSchedaIds": [],
     "relatedParereIds": []
@@ -2453,18 +3058,23 @@
     "label": "Personale educativo e scolastico, sostegno",
     "pageRefsOriginali": "25; 106; 114; 132; 137; 146; 237; 239; 242; 245",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
-      "ccnl-23022026-art-35",
+      "ccnl-28102026-art-7",
+      "ccnl-28102026-art-29",
       "ccnl-21052018-art-44",
       "ccnl-23022026-art-40",
       "ccnl-23022026-art-42",
       "ccnl-23022026-art-45",
+      "ccnl-28102026-art-40",
       "ccnl-16112022-art-86",
       "ccnl-16112022-art-87",
       "ccnl-16112022-art-89",
       "ccnl-16112022-art-94-bis"
     ],
     "relatedSchedaIds": [
+      "scheda-lavoro-agile-8",
+      "scheda-lavoro-da-remoto-9",
+      "scheda-permessi-per-portatori-di-handicap-20",
+      "scheda-congedo-straordinario-disabilita-grave",
       "scheda-assegno-unico-e-universale-per-i-figli-a-carico-44"
     ],
     "relatedParereIds": [
@@ -2477,9 +3087,7 @@
     "pageRefsOriginali": "252",
     "relatedArticleIds": [],
     "relatedSchedaIds": [],
-    "relatedParereIds": [
-      "32283"
-    ]
+    "relatedParereIds": []
   },
   {
     "id": "indice-92-polizia-locale",
@@ -2489,40 +3097,50 @@
       "ccnl-23022026-art-27",
       "ccnl-23022026-art-29",
       "ccnl-22012004-art-18",
-      "ccnl-23022026-art-51-v2",
-      "ccnl-21052018-art-56",
-      "ccnl-16112022-art-95"
+      "ccnl-28102026-art-39",
+      "ccnl-23022026-art-51",
+      "ccnl-21052018-art-56-bis",
+      "ccnl-16112022-art-95",
+      "extra-16112022-allegato-a-ccnl-16-11-2022-declaratorie",
+      "extra-28102026-dichiarazioni-congiunta-n-4"
     ],
     "relatedSchedaIds": [
+      "scheda-retribuzione-di-risultato-eq",
+      "scheda-lavoro-straordinario-6",
       "scheda-buono-pasto-10",
+      "scheda-assenze-per-malattia-11",
+      "scheda-indennit-a-di-specifiche-responsabilit-a-31",
       "scheda-indennit-a-di-servizio-esterno-per-la-polizia-locale-32",
       "scheda-indennit-a-funzione-per-la-polizia-locale-33",
       "scheda-indennit-a-di-vigilanza-37",
-      "scheda-differenziali-stipendiali-ex-peo-43"
+      "scheda-indennita-durante-le-ferie",
+      "scheda-differenziali-stipendiali-ex-peo-43",
+      "scheda-fondo-perseo-sirio-45"
     ],
     "relatedParereIds": [
-      "35079",
-      "35068",
-      "32973",
-      "32441",
-      "32263",
-      "32261",
-      "32241",
-      "32293",
-      "32329",
-      "32319",
-      "31638",
+      "29795",
+      "29810",
+      "29816",
+      "29818",
+      "29820",
+      "29822",
+      "29873",
+      "29958",
       "30002",
       "30009",
       "30037",
-      "29820",
-      "29818",
-      "29822",
-      "29816",
-      "29810",
-      "29795",
-      "29873",
-      "29958"
+      "31638",
+      "32241",
+      "32261",
+      "32263",
+      "32293",
+      "32319",
+      "32329",
+      "32441",
+      "32973",
+      "35068",
+      "35079",
+      "39106"
     ]
   },
   {
@@ -2530,25 +3148,32 @@
     "label": "Polizia locale, indennità di funzione",
     "pageRefsOriginali": "49; 96; 97; 153; 227; 247",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
-      "ccnl-23022026-art-17",
+      "ccnl-28102026-art-7",
+      "ccnl-28102026-art-22",
       "ccnl-23022026-art-31",
       "ccnl-23022026-art-32",
-      "ccnl-21052018-art-70-v2",
+      "ccnl-21052018-art-70-quater",
+      "ccnl-16112022-art-80",
       "ccnl-23022026-art-59",
+      "ccnl-28102026-art-38",
       "ccnl-16112022-art-97"
     ],
     "relatedSchedaIds": [
+      "scheda-retribuzione-di-risultato-eq",
       "scheda-permessi-per-partecipazione-a-concorsi-o-esami-13",
       "scheda-congedo-matrimoniale-19",
       "scheda-permessi-per-lutto-21",
       "scheda-permessi-per-particolari-motivi-personali-o-familiari-22",
+      "scheda-indennit-a-di-specifiche-responsabilit-a-31",
+      "scheda-indennit-a-di-servizio-esterno-per-la-polizia-locale-32",
       "scheda-indennit-a-funzione-per-la-polizia-locale-33",
-      "scheda-indennit-a-di-turno-40"
+      "scheda-indennit-a-di-vigilanza-37",
+      "scheda-indennit-a-di-turno-40",
+      "scheda-indennita-durante-le-ferie"
     ],
     "relatedParereIds": [
-      "35079",
-      "32319"
+      "32319",
+      "35079"
     ]
   },
   {
@@ -2556,24 +3181,31 @@
     "label": "Polizia locale, indennità di servizio esterno",
     "pageRefsOriginali": "23; 151; 227; 228; 250; 251",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-7",
+      "ccnl-28102026-art-30",
+      "ccnl-16112022-art-80",
       "ccnl-23022026-art-59",
+      "ccnl-28102026-art-38",
       "ccnl-23022026-art-47"
     ],
     "relatedSchedaIds": [
       "scheda-indennit-a-condizioni-di-lavoro-30",
       "scheda-indennit-a-di-servizio-esterno-per-la-polizia-locale-32",
-      "scheda-indennit-a-di-turno-40"
+      "scheda-indennit-a-funzione-per-la-polizia-locale-33",
+      "scheda-indennit-a-di-vigilanza-37",
+      "scheda-indennit-a-di-turno-40",
+      "scheda-indennita-durante-le-ferie"
     ],
     "relatedParereIds": [
-      "32263",
-      "32261",
-      "32293",
-      "29816",
-      "29810",
       "29793",
+      "29810",
+      "29816",
       "29873",
-      "29958"
+      "29958",
+      "32261",
+      "32263",
+      "32293",
+      "39106"
     ]
   },
   {
@@ -2581,46 +3213,59 @@
     "label": "Polizia locale, indennità di vigilanza",
     "pageRefsOriginali": "48; 49; 86; 87; 153; 155; 166; 168; 199; 202; 211; 249; 250; 275",
     "relatedArticleIds": [
-      "ccnl-23022026-art-17",
+      "ccnl-28102026-art-22",
       "ccnl-23022026-art-27",
-      "ccnl-21052018-art-70-v2",
+      "ccnl-21052018-art-70-quater",
       "ccnl-06071995-art-37",
+      "ccnl-14092000-art-49",
       "ccnl-16112022-art-72",
       "ccnl-21052018-art-52",
       "ccnl-14092000-art-3",
-      "ccnl-14092000-art-49",
       "ccnl-22012004-art-16",
       "ccnl-16112022-art-99",
-      "ccnl-23022026-art-47"
+      "ccnl-23022026-art-47",
+      "extra-16112022-allegato-a-ccnl-16-11-2022-declaratorie",
+      "extra-14092000-dichiarazione-congiunta-n-19-ccnl-14-09-2000"
     ],
     "relatedSchedaIds": [
+      "scheda-preavviso-in-caso-di-cessazione-3",
+      "scheda-retribuzione-di-risultato-eq",
       "scheda-buono-pasto-10",
+      "scheda-aspettative-motivi-personali-familiari-studio",
       "scheda-indennit-a-di-servizio-esterno-per-la-polizia-locale-32",
       "scheda-indennit-a-funzione-per-la-polizia-locale-33",
       "scheda-indennit-a-di-vigilanza-37",
-      "scheda--45"
+      "scheda-indennit-a-al-personale-educativo-degli-asili-nido-38",
+      "scheda-fondo-perseo-sirio-45"
     ],
     "relatedParereIds": [
-      "35068",
-      "32973",
-      "32495",
-      "32441",
-      "32329",
-      "32319",
       "29816",
       "29873",
-      "29958"
+      "29958",
+      "32319",
+      "32329",
+      "32441",
+      "32495",
+      "32973",
+      "35068",
+      "39106"
     ]
   },
   {
     "id": "indice-96-polizia-locale--proventi-del-c",
     "label": "Polizia locale, proventi del codice della strada",
     "pageRefsOriginali": "249",
-    "relatedArticleIds": [],
-    "relatedSchedaIds": [],
+    "relatedArticleIds": [
+      "ccnl-16112022-art-98"
+    ],
+    "relatedSchedaIds": [
+      "scheda-retribuzione-di-risultato-eq",
+      "scheda-indennit-a-di-servizio-esterno-per-la-polizia-locale-32",
+      "scheda-fondo-perseo-sirio-45"
+    ],
     "relatedParereIds": [
-      "32329",
-      "30047"
+      "30047",
+      "32329"
     ]
   },
   {
@@ -2628,7 +3273,7 @@
     "label": "Premio individuale, differenziazione",
     "pageRefsOriginali": "26; 156",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-7",
       "ccnl-23022026-art-48"
     ],
     "relatedSchedaIds": [],
@@ -2645,24 +3290,30 @@
       "ccnl-23022026-art-25",
       "ccnl-23022026-art-26",
       "ccnl-23022026-art-28",
-      "ccnl-23022026-art-59"
+      "ccnl-28102026-art-30",
+      "ccnl-23022026-art-59",
+      "ccnl-28102026-art-38",
+      "extra-05102001-dichiarazione-congiunta-n-5-ccnl-05-10-2001"
     ],
     "relatedSchedaIds": [
+      "scheda-lavoro-straordinario-6",
+      "scheda-ferie-12",
       "scheda-indennit-a-di-reperibilit-a-34",
-      "scheda-indennit-a-di-turno-40"
+      "scheda-indennit-a-di-turno-40",
+      "scheda-prestazioni-giorno-riposo-settimanale"
     ],
     "relatedParereIds": [
-      "35091",
-      "35089",
-      "35087",
-      "35085",
-      "32705",
-      "32443",
-      "32259",
-      "32257",
-      "33120",
+      "29838",
       "30002",
-      "29838"
+      "32257",
+      "32259",
+      "32443",
+      "32705",
+      "33120",
+      "35085",
+      "35087",
+      "35089",
+      "35091"
     ]
   },
   {
@@ -2671,30 +3322,32 @@
     "pageRefsOriginali": "147; 249; 280",
     "relatedArticleIds": [
       "ccnl-21052018-art-73",
-      "ccnl-16112022-art-98"
+      "ccnl-16112022-art-98",
+      "extra-21052018-dichiarazione-congiunta-n-8-ccnl-21-5-2018"
     ],
     "relatedSchedaIds": [
-      "scheda--45"
+      "scheda-permessi-per-attivit-a-di-protezione-civile-16",
+      "scheda-fondo-perseo-sirio-45"
     ],
     "relatedParereIds": [
-      "33118",
-      "33115",
-      "33113",
+      "29852",
+      "30047",
       "32329",
+      "33104",
+      "33107",
+      "33109",
+      "33111",
+      "33113",
+      "33115",
+      "33118",
       "33120",
       "33122",
-      "33136",
       "33124",
-      "33134",
-      "33130",
-      "33128",
       "33126",
-      "33111",
-      "33109",
-      "33107",
-      "30047",
-      "33104",
-      "29852"
+      "33128",
+      "33130",
+      "33134",
+      "33136"
     ]
   },
   {
@@ -2702,24 +3355,26 @@
     "label": "Profili professionali",
     "pageRefsOriginali": "17; 18; 36; 58; 121; 200; 222",
     "relatedArticleIds": [
-      "ccnl-23022026-art-5",
+      "ccnl-28102026-art-5",
       "ccnl-16112022-art-12",
-      "ccnl-21052018-art-18",
+      "ccnl-21052018-art-18-bis",
       "ccnl-16112022-art-54",
-      "ccnl-21052018-art-52",
-      "ccnl-16112022-art-79"
+      "ccnl-16112022-art-79",
+      "ccnl-21052018-art-52"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-diritto-di-assemblea-sindacale"
+    ],
     "relatedParereIds": [
-      "32701",
-      "31436",
-      "32253",
+      "29777",
+      "29779",
+      "29865",
       "30009",
       "30037",
-      "29779",
-      "29777",
       "30211",
-      "29865"
+      "31436",
+      "32253",
+      "32701"
     ]
   },
   {
@@ -2727,71 +3382,76 @@
     "label": "Progressioni economiche",
     "pageRefsOriginali": "17; 22; 36; 39; 40; 41; 43; 123; 131; 188; 217",
     "relatedArticleIds": [
-      "ccnl-23022026-art-5",
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-5",
+      "ccnl-28102026-art-7",
       "ccnl-16112022-art-13",
       "ccnl-23022026-art-13",
-      "ccnl-23022026-art-14",
-      "ccnl-23022026-art-20",
-      "ccnl-23022026-art-37",
+      "ccnl-28102026-art-18",
+      "ccnl-28102026-art-24",
+      "ccnl-28102026-art-33",
       "ccnl-16112022-art-63",
-      "ccnl-23022026-art-52-v2",
       "ccnl-16112022-art-73",
       "ccnl-16112022-art-78",
-      "ccnl-21052018-art-67"
+      "ccnl-21052018-art-67",
+      "ccnl-23022026-art-52",
+      "ccnl-16112022-art-92",
+      "extra-22012004-dichiarazione-congiunta-n-14-ccnl-22-01-2004"
     ],
     "relatedSchedaIds": [
+      "scheda-indennit-a-di-qualifica-a-e-b-36",
       "scheda-tabellari-nuove-aree-41",
+      "scheda-tabellari-ex-categorie-e-differenziale-acquisito-42",
       "scheda-differenziali-stipendiali-ex-peo-43"
     ],
     "relatedParereIds": [
-      "35077",
-      "34257",
-      "34203",
-      "32978",
-      "32973",
-      "32970",
-      "32765",
-      "32761",
-      "32713",
-      "32711",
-      "32709",
-      "32533",
-      "32531",
-      "32520",
-      "32517",
-      "32497",
-      "32568",
-      "32564",
-      "32547",
-      "32478",
-      "32249",
-      "32247",
-      "32245",
-      "32243",
-      "32241",
-      "32239",
-      "32289",
-      "32285",
-      "31510",
-      "31508",
-      "31506",
-      "29992",
-      "29985",
-      "29987",
-      "29998",
-      "30013",
-      "30025",
-      "30019",
-      "30023",
       "29764",
-      "30061",
-      "30055",
       "29775",
       "29814",
-      "30211",
       "29830",
-      "34118"
+      "29985",
+      "29987",
+      "29992",
+      "29998",
+      "30013",
+      "30019",
+      "30023",
+      "30025",
+      "30055",
+      "30061",
+      "30211",
+      "31506",
+      "31508",
+      "31510",
+      "32239",
+      "32241",
+      "32243",
+      "32245",
+      "32247",
+      "32249",
+      "32285",
+      "32289",
+      "32478",
+      "32497",
+      "32517",
+      "32520",
+      "32531",
+      "32533",
+      "32547",
+      "32564",
+      "32568",
+      "32709",
+      "32711",
+      "32713",
+      "32761",
+      "32765",
+      "32970",
+      "32973",
+      "32978",
+      "34118",
+      "34203",
+      "34257",
+      "35077",
+      "CFL217"
     ]
   },
   {
@@ -2799,28 +3459,42 @@
     "label": "Progressioni economiche, differenziali stipendiali",
     "pageRefsOriginali": "39; 40; 42; 51; 208; 217; 222; 228; 259; 260; 277",
     "relatedArticleIds": [
-      "ccnl-23022026-art-14",
+      "ccnl-28102026-art-12",
+      "ccnl-28102026-art-18",
       "ccnl-23022026-art-18",
       "ccnl-16112022-art-74",
       "ccnl-16112022-art-78",
       "ccnl-16112022-art-79",
-      "ccnl-23022026-art-59"
+      "ccnl-16112022-art-80",
+      "ccnl-23022026-art-59",
+      "ccnl-28102026-art-38",
+      "extra-16112022-tabella-a-ccnl-16-11-2022-misura-annua-lorda-e-numero-massimo-di-differenziali-stipendiali",
+      "extra-23022026-dichiarazione-congiunta-n-1-ccnl-23-2-2026"
     ],
     "relatedSchedaIds": [
+      "scheda-preavviso-in-caso-di-cessazione-3",
       "scheda-lavoro-straordinario-6",
+      "scheda-assenze-per-malattia-11",
+      "scheda-ferie-12",
+      "scheda-permessi-retribuiti-gravi-patologie",
+      "scheda-congedo-straordinario-disabilita-grave",
+      "scheda-indennit-a-di-qualifica-a-e-b-36",
+      "scheda-indennit-a-di-turno-40",
       "scheda-tabellari-nuove-aree-41",
-      "scheda-differenziali-stipendiali-ex-peo-43"
+      "scheda-tabellari-ex-categorie-e-differenziale-acquisito-42",
+      "scheda-differenziali-stipendiali-ex-peo-43",
+      "scheda-prestazioni-giorno-riposo-settimanale"
     ],
     "relatedParereIds": [
-      "35077",
-      "35072",
-      "32978",
-      "32765",
-      "32713",
+      "32239",
+      "32249",
       "32533",
       "32568",
-      "32249",
-      "32239"
+      "32713",
+      "32765",
+      "32978",
+      "35072",
+      "35077"
     ]
   },
   {
@@ -2829,26 +3503,29 @@
     "pageRefsOriginali": "38; 42; 98; 188; 228",
     "relatedArticleIds": [
       "ccnl-23022026-art-13",
-      "ccnl-23022026-art-14",
+      "ccnl-28102026-art-18",
       "ccnl-23022026-art-32",
-      "ccnl-23022026-art-52-v2",
       "ccnl-16112022-art-74",
-      "ccnl-23022026-art-59"
+      "ccnl-23022026-art-59",
+      "ccnl-28102026-art-38",
+      "ccnl-23022026-art-52"
     ],
     "relatedSchedaIds": [
       "scheda-lavoro-straordinario-6",
-      "scheda-differenziali-stipendiali-ex-peo-43"
+      "scheda-indennit-a-di-turno-40",
+      "scheda-differenziali-stipendiali-ex-peo-43",
+      "scheda-prestazioni-giorno-riposo-settimanale"
     ],
     "relatedParereIds": [
-      "35345",
-      "35072",
-      "34261",
-      "34207",
-      "32699",
-      "32513",
-      "32461",
+      "32239",
       "32459",
-      "32239"
+      "32461",
+      "32513",
+      "32699",
+      "34207",
+      "34261",
+      "35072",
+      "35345"
     ]
   },
   {
@@ -2857,17 +3534,19 @@
     "pageRefsOriginali": "39; 228",
     "relatedArticleIds": [
       "ccnl-23022026-art-13",
-      "ccnl-23022026-art-59"
+      "ccnl-23022026-art-59",
+      "ccnl-28102026-art-38",
+      "extra-22012004-dichiarazione-congiunta-n-15-ccnl-22-01-2004"
     ],
     "relatedSchedaIds": [
       "scheda-indennit-a-al-personale-educativo-degli-asili-nido-38",
       "scheda-differenziali-stipendiali-ex-peo-43"
     ],
     "relatedParereIds": [
-      "35064",
-      "32239",
+      "30211",
       "31662",
-      "30211"
+      "32239",
+      "35064"
     ]
   },
   {
@@ -2875,45 +3554,49 @@
     "label": "Relazioni sindacali",
     "pageRefsOriginali": "13; 15; 30; 70; 121; 126; 278",
     "relatedArticleIds": [
-      "ccnl-23022026-art-3",
-      "ccnl-23022026-art-4",
-      "ccnl-23022026-art-10",
+      "ccnl-28102026-art-3",
+      "ccnl-28102026-art-4",
+      "ccnl-28102026-art-10",
       "ccnl-16112022-art-29",
       "ccnl-16112022-art-54",
-      "ccnl-23022026-art-38"
+      "ccnl-23022026-art-38",
+      "extra-23022026-dichiarazione-congiunta-n-4-ccnl-23-2-2026"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-introduzione-0",
+      "scheda-diritto-di-assemblea-sindacale"
+    ],
     "relatedParereIds": [
-      "36815",
-      "36585",
-      "36568",
-      "35956",
-      "35952",
-      "32769",
-      "31454",
-      "31450",
-      "31446",
-      "31436",
-      "32677",
-      "31409",
-      "31361",
-      "31260",
-      "31258",
-      "31385",
-      "31381",
-      "31378",
-      "32459",
-      "32439",
-      "32295",
-      "32307",
-      "30000",
-      "30025",
-      "30023",
-      "30061",
-      "30051",
       "29812",
       "29871",
-      "29911"
+      "29911",
+      "30000",
+      "30023",
+      "30025",
+      "30051",
+      "30061",
+      "31258",
+      "31260",
+      "31361",
+      "31378",
+      "31381",
+      "31385",
+      "31409",
+      "31436",
+      "31446",
+      "31450",
+      "31454",
+      "32295",
+      "32307",
+      "32439",
+      "32459",
+      "32677",
+      "32769",
+      "35952",
+      "35956",
+      "36568",
+      "36585",
+      "36815"
     ]
   },
   {
@@ -2921,12 +3604,16 @@
     "label": "Relazioni sindacali, confronto",
     "pageRefsOriginali": "14; 15; 16; 17; 18; 19; 30; 37; 86; 130; 154; 204; 277",
     "relatedArticleIds": [
-      "ccnl-23022026-art-3",
-      "ccnl-23022026-art-4",
-      "ccnl-23022026-art-5",
-      "ccnl-23022026-art-6",
-      "ccnl-23022026-art-10",
+      "ccnl-31072009-art-1",
+      "ccnl-28102026-art-3",
+      "ccnl-28102026-art-4",
+      "ccnl-28102026-art-5",
+      "ccnl-28102026-art-6",
+      "ccnl-28102026-art-10",
+      "ccnl-28102026-art-13",
       "ccnl-16112022-art-13",
+      "ccnl-28102026-art-17",
+      "ccnl-14092000-art-8",
       "ccnl-23022026-art-22",
       "ccnl-23022026-art-27",
       "ccnl-16112022-art-54",
@@ -2934,29 +3621,36 @@
       "ccnl-16112022-art-63",
       "ccnl-23022026-art-40",
       "ccnl-23022026-art-42",
-      "ccnl-14092000-art-54",
-      "ccnl-14092000-art-3",
       "ccnl-16112022-art-86",
       "ccnl-16112022-art-87",
       "ccnl-16112022-art-88",
-      "ccnl-16112022-art-89"
+      "ccnl-16112022-art-89",
+      "extra-28102026-dichiarazioni-congiunta-n-4",
+      "extra-23022026-dichiarazione-congiunta-n-4-ccnl-23-2-2026"
     ],
     "relatedSchedaIds": [
+      "scheda-incarichi-di-elevata-qualificazione",
+      "scheda-retribuzione-di-posizione-eq",
       "scheda-orario-di-lavoro-4",
-      "scheda-buono-pasto-10"
+      "scheda-lavoro-agile-8",
+      "scheda-lavoro-da-remoto-9",
+      "scheda-buono-pasto-10",
+      "scheda-indennit-a-tempo-potenziato-39",
+      "scheda-indennit-a-di-turno-40",
+      "scheda-fondo-perseo-sirio-45"
     ],
     "relatedParereIds": [
-      "36815",
-      "35954",
-      "31446",
-      "32701",
-      "32511",
-      "32461",
-      "32459",
-      "32295",
       "29816",
       "29832",
-      "29911"
+      "29911",
+      "31446",
+      "32295",
+      "32459",
+      "32461",
+      "32511",
+      "32701",
+      "35954",
+      "36815"
     ]
   },
   {
@@ -2964,26 +3658,32 @@
     "label": "Relazioni sindacali, informazione",
     "pageRefsOriginali": "9; 14; 15; 16; 17; 21; 58; 59; 84; 133; 141; 237; 239; 241; 273; 275",
     "relatedArticleIds": [
-      "ccnl-23022026-art-1",
-      "ccnl-23022026-art-3",
-      "ccnl-23022026-art-4",
-      "ccnl-23022026-art-5",
-      "ccnl-23022026-art-6",
-      "ccnl-21052018-art-18",
+      "ccnl-28102026-art-1",
+      "ccnl-28102026-art-3",
+      "ccnl-28102026-art-4",
+      "ccnl-28102026-art-5",
+      "ccnl-28102026-art-6",
+      "ccnl-21052018-art-18-bis",
       "ccnl-16112022-art-33",
       "ccnl-23022026-art-41",
       "ccnl-16112022-art-57",
       "ccnl-16112022-art-84",
       "ccnl-16112022-art-86",
       "ccnl-16112022-art-87",
-      "ccnl-16112022-art-88"
+      "ccnl-16112022-art-88",
+      "extra-16112022-allegato-a-ccnl-16-11-2022-declaratorie",
+      "extra-21052018-dichiarazione-congiunta-n-8-ccnl-21-5-2018"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-banca-delle-ore",
+      "scheda-trattamento-di-trasferta",
+      "scheda-indennit-a-di-specifiche-responsabilit-a-31"
+    ],
     "relatedParereIds": [
-      "35954",
       "31446",
+      "32253",
       "32541",
-      "32253"
+      "35954"
     ]
   },
   {
@@ -2991,18 +3691,21 @@
     "label": "Relazioni sindacali, organismo paritetico per l’innovazione",
     "pageRefsOriginali": "19; 20; 21; 123; 200",
     "relatedArticleIds": [
-      "ccnl-23022026-art-4",
-      "ccnl-23022026-art-5",
-      "ccnl-23022026-art-6",
+      "ccnl-28102026-art-4",
+      "ccnl-28102026-art-5",
+      "ccnl-28102026-art-6",
+      "ccnl-28102026-art-16",
       "ccnl-16112022-art-33",
-      "ccnl-23022026-art-37",
-      "ccnl-21052018-art-52",
-      "ccnl-21052018-art-70-v5"
+      "ccnl-28102026-art-33",
+      "ccnl-21052018-art-70",
+      "ccnl-21052018-art-52"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-banca-delle-ore"
+    ],
     "relatedParereIds": [
-      "32769",
-      "32476"
+      "32476",
+      "32769"
     ]
   },
   {
@@ -3010,41 +3713,48 @@
     "label": "Relazioni sindacali, partecipazione",
     "pageRefsOriginali": "13; 14; 30; 96; 104; 105; 109; 123; 124; 204; 252",
     "relatedArticleIds": [
-      "ccnl-23022026-art-3",
-      "ccnl-23022026-art-9",
+      "ccnl-28102026-art-3",
+      "ccnl-28102026-art-9",
       "ccnl-23022026-art-31",
       "ccnl-23022026-art-34",
       "ccnl-16112022-art-47",
-      "ccnl-23022026-art-37",
+      "ccnl-28102026-art-33",
+      "ccnl-05102001-art-25",
       "ccnl-14092000-art-3",
       "ccnl-16112022-art-103"
     ],
     "relatedSchedaIds": [
+      "scheda-lavoro-supplementare-part-time-7",
+      "scheda-trattamento-di-trasferta",
       "scheda-permessi-per-partecipazione-a-concorsi-o-esami-13",
       "scheda-permessi-in-occasione-delle-consultazioni-elettorali-15",
+      "scheda-permessi-per-attivit-a-di-protezione-civile-16",
+      "scheda-congedo-straordinario-disabilita-grave",
       "scheda-permessi-per-diritto-allo-studio-24",
+      "scheda-aspettative-motivi-personali-familiari-studio",
       "scheda-differenziali-stipendiali-ex-peo-43",
-      "scheda--45"
+      "scheda-diritto-di-assemblea-sindacale",
+      "scheda-fondo-perseo-sirio-45"
     ],
     "relatedParereIds": [
-      "36580",
-      "36578",
-      "31461",
-      "31446",
-      "31444",
-      "32713",
-      "32711",
-      "32497",
-      "31405",
-      "31393",
-      "32467",
-      "32321",
-      "31253",
-      "31510",
-      "31506",
       "29985",
       "29987",
-      "30013"
+      "30013",
+      "31253",
+      "31393",
+      "31405",
+      "31444",
+      "31446",
+      "31461",
+      "31506",
+      "31510",
+      "32321",
+      "32467",
+      "32497",
+      "32711",
+      "32713",
+      "36578",
+      "36580"
     ]
   },
   {
@@ -3052,23 +3762,29 @@
     "label": "Reperibilità",
     "pageRefsOriginali": "23; 83; 84; 95; 113; 227",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-7",
       "ccnl-21052018-art-24",
-      "ccnl-23022026-art-30",
+      "ccnl-28102026-art-28",
       "ccnl-23022026-art-36",
-      "ccnl-23022026-art-59"
+      "ccnl-21052018-art-49",
+      "ccnl-16112022-art-80",
+      "ccnl-23022026-art-59",
+      "ccnl-28102026-art-38"
     ],
     "relatedSchedaIds": [
+      "scheda-lavoro-da-remoto-9",
       "scheda-assenze-per-malattia-11",
-      "scheda-indennit-a-di-reperibilit-a-34"
+      "scheda-indennit-a-di-reperibilit-a-34",
+      "scheda-indennita-durante-le-ferie",
+      "scheda-prestazioni-giorno-riposo-settimanale"
     ],
     "relatedParereIds": [
-      "35353",
-      "35091",
-      "32697",
-      "31244",
+      "29787",
       "29828",
-      "29787"
+      "31244",
+      "32697",
+      "35091",
+      "35353"
     ]
   },
   {
@@ -3081,9 +3797,9 @@
     ],
     "relatedSchedaIds": [],
     "relatedParereIds": [
-      "34255",
+      "29908",
       "34201",
-      "29908"
+      "34255"
     ]
   },
   {
@@ -3111,8 +3827,8 @@
       "scheda-differenziali-stipendiali-ex-peo-43"
     ],
     "relatedParereIds": [
-      "34255",
-      "34201"
+      "34201",
+      "34255"
     ]
   },
   {
@@ -3138,13 +3854,13 @@
     ],
     "relatedSchedaIds": [],
     "relatedParereIds": [
-      "34255",
-      "34201",
-      "32309",
-      "32301",
       "29808",
       "29832",
-      "29908"
+      "29908",
+      "32301",
+      "32309",
+      "34201",
+      "34255"
     ]
   },
   {
@@ -3158,8 +3874,8 @@
     ],
     "relatedSchedaIds": [],
     "relatedParereIds": [
-      "32301",
-      "29832"
+      "29832",
+      "32301"
     ]
   },
   {
@@ -3169,13 +3885,16 @@
     "relatedArticleIds": [
       "ccnl-16112022-art-32",
       "ccnl-23022026-art-28",
+      "ccnl-28102026-art-30",
+      "ccnl-16112022-art-74",
       "ccnl-16112022-art-75",
-      "ccnl-16112022-art-83"
+      "ccnl-16112022-art-83",
+      "extra-14092000-dichiarazione-congiunta-n-17-ccnl-14-09-2000"
     ],
     "relatedSchedaIds": [],
     "relatedParereIds": [
-      "32568",
-      "30211"
+      "30211",
+      "32568"
     ]
   },
   {
@@ -3199,20 +3918,22 @@
     ],
     "relatedSchedaIds": [],
     "relatedParereIds": [
-      "35077",
-      "34259",
-      "34205",
-      "32989",
+      "32291",
       "32983",
       "32985",
-      "32291"
+      "32989",
+      "34205",
+      "34259",
+      "35077"
     ]
   },
   {
     "id": "indice-120-scioperi-brevi--trattenute",
     "label": "Scioperi brevi, trattenute",
     "pageRefsOriginali": "211",
-    "relatedArticleIds": [],
+    "relatedArticleIds": [
+      "ccnl-16112022-art-83"
+    ],
     "relatedSchedaIds": [],
     "relatedParereIds": []
   },
@@ -3221,7 +3942,8 @@
     "label": "Servizio militare",
     "pageRefsOriginali": "117; 203",
     "relatedArticleIds": [
-      "ccnl-23022026-art-53",
+      "ccnl-16112022-art-53",
+      "ccnl-21052018-art-49",
       "ccnl-14092000-art-3"
     ],
     "relatedSchedaIds": [],
@@ -3235,90 +3957,105 @@
       "ccnl-16112022-art-11",
       "ccnl-16112022-art-12",
       "ccnl-16112022-art-13",
-      "ccnl-23022026-art-14",
-      "ccnl-21052018-art-18",
+      "ccnl-23022026-art-12",
+      "ccnl-21052018-art-18-bis",
+      "ccnl-28102026-art-18",
+      "ccnl-16112022-art-22",
       "ccnl-16112022-art-26",
       "ccnl-01041999-art-14",
       "ccnl-16112022-art-58",
-      "ccnl-14092000-art-3",
       "ccnl-16112022-art-73",
       "ccnl-16112022-art-78",
       "ccnl-16112022-art-79",
+      "ccnl-16112022-art-80",
       "ccnl-23022026-art-59",
-      "ccnl-16112026-art-93",
-      "ccnl-16112022-art-22",
-      "ccnl-21052018-art-62"
+      "ccnl-21052018-art-62",
+      "ccnl-14092000-art-3",
+      "ccnl-16112022-art-85",
+      "ccnl-16112022-art-93",
+      "extra-16112022-tabella-b-ccnl-16-11-2022-tabella-di-trasposizione-automatica-nel-sistema-di-classificazione",
+      "extra-16112022-tabella-c-ccnl-16-11-2022-tabella-di-corrispondenza",
+      "extra-16112022-tabella-g-ccnl-16-11-2022-stipendi-tabellari-delle-nuove-aree",
+      "extra-16112022-allegato-a-ccnl-16-11-2022-declaratorie",
+      "extra-28102026-dichiarazioni-congiunta-n-2",
+      "extra-16112022-dichiarazione-congiunta-n-1-ccnl-16-11-2022",
+      "extra-31072009-dichiarazione-congiunta-n-1-ccnl-31-07-2009",
+      "extra-09052006-dichiarazione-congiunta-n-4-ccnl-09-05-2006",
+      "extra-22012004-dichiarazione-congiunta-n-14-ccnl-22-01-2004",
+      "extra-22012004-dichiarazione-congiunta-n-19-ccnl-22-01-2004"
     ],
     "relatedSchedaIds": [
       "scheda-indennit-a-di-qualifica-a-e-b-36",
+      "scheda-tabellari-nuove-aree-41",
       "scheda-tabellari-ex-categorie-e-differenziale-acquisito-42",
       "scheda-differenziali-stipendiali-ex-peo-43"
     ],
     "relatedParereIds": [
-      "35266",
-      "34443",
-      "32983",
-      "32513",
-      "32459",
-      "32445",
-      "32431",
-      "32239",
-      "32233",
-      "32231",
-      "30037",
-      "29769",
-      "29777",
-      "35347",
-      "34261",
-      "34257",
-      "34207",
-      "34203",
-      "32765",
-      "32761",
-      "32701",
-      "32699",
-      "32478",
-      "32453",
-      "32253",
-      "32249",
-      "32247",
-      "32245",
-      "32243",
-      "32241",
-      "32237",
-      "32289",
-      "32287",
-      "32285",
-      "31685",
-      "31654",
-      "31510",
-      "31508",
-      "31506",
-      "29992",
-      "29985",
-      "29987",
-      "29998",
-      "30009",
-      "30013",
-      "30025",
-      "30031",
-      "30019",
-      "30023",
       "29764",
-      "30061",
-      "30055",
+      "29769",
       "29775",
+      "29777",
       "29814",
-      "30211",
-      "29865",
-      "29850",
-      "29846",
       "29830",
+      "29846",
+      "29848",
+      "29850",
+      "29865",
+      "29877",
       "29883",
       "29891",
       "29961",
-      "29848",
-      "29877"
+      "29985",
+      "29987",
+      "29992",
+      "29998",
+      "30009",
+      "30013",
+      "30019",
+      "30023",
+      "30025",
+      "30031",
+      "30037",
+      "30055",
+      "30061",
+      "30211",
+      "31506",
+      "31508",
+      "31510",
+      "31654",
+      "31685",
+      "32231",
+      "32233",
+      "32237",
+      "32239",
+      "32241",
+      "32243",
+      "32245",
+      "32247",
+      "32249",
+      "32253",
+      "32285",
+      "32287",
+      "32289",
+      "32431",
+      "32445",
+      "32453",
+      "32459",
+      "32478",
+      "32513",
+      "32699",
+      "32701",
+      "32761",
+      "32765",
+      "32983",
+      "34203",
+      "34207",
+      "34257",
+      "34261",
+      "34443",
+      "35266",
+      "35347",
+      "37607"
     ]
   },
   {
@@ -3326,23 +4063,30 @@
     "label": "Stipendi tabellari, incrementi",
     "pageRefsOriginali": "36; 212; 213; 214; 215; 216; 217; 221; 230; 231",
     "relatedArticleIds": [
+      "ccnl-28102026-art-2",
       "ccnl-16112022-art-12",
+      "ccnl-28102026-art-35",
       "ccnl-23022026-art-56",
       "ccnl-16112022-art-76",
       "ccnl-21052018-art-64",
+      "ccnl-28102026-art-36",
       "ccnl-23022026-art-57",
       "ccnl-16112022-art-77",
       "ccnl-21052018-art-65",
       "ccnl-16112022-art-78",
+      "ccnl-23022026-art-60",
       "ccnl-16112022-art-79",
-      "ccnl-23022026-art-60"
+      "extra-28102026-tabella-b",
+      "extra-16112022-tabella-g-ccnl-16-11-2022-stipendi-tabellari-delle-nuove-aree"
     ],
     "relatedSchedaIds": [
-      "scheda-tabellari-nuove-aree-41"
+      "scheda-tabellari-nuove-aree-41",
+      "scheda-tabellari-ex-categorie-e-differenziale-acquisito-42"
     ],
     "relatedParereIds": [
+      "32237",
       "32455",
-      "32237"
+      "37607"
     ]
   },
   {
@@ -3352,7 +4096,9 @@
     "relatedArticleIds": [
       "ccnl-16112022-art-70"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-diritto-di-assemblea-sindacale"
+    ],
     "relatedParereIds": [
       "31444"
     ]
@@ -3363,15 +4109,18 @@
     "pageRefsOriginali": "50; 139; 140; 141; 142",
     "relatedArticleIds": [
       "ccnl-23022026-art-18",
+      "ccnl-28102026-art-44",
       "ccnl-16112022-art-57",
       "ccnl-14092000-art-42"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-trattamento-di-trasferta"
+    ],
     "relatedParereIds": [
-      "34253",
-      "34199",
+      "32541",
       "32679",
-      "32541"
+      "34199",
+      "34253"
     ]
   },
   {
@@ -3380,10 +4129,16 @@
     "pageRefsOriginali": "129; 210",
     "relatedArticleIds": [
       "ccnl-23022026-art-39",
-      "ccnl-14092000-art-49"
+      "ccnl-14092000-art-49",
+      "ccnl-14092000-art-31"
     ],
     "relatedSchedaIds": [
-      "scheda-preavviso-in-caso-di-cessazione-3"
+      "scheda-preavviso-in-caso-di-cessazione-3",
+      "scheda-congedo-straordinario-disabilita-grave",
+      "scheda-congedo-donne-vittime-di-violenza",
+      "scheda-indennit-a-di-comparto-35",
+      "scheda-indennit-a-al-personale-educativo-degli-asili-nido-38",
+      "scheda-indennit-a-tempo-potenziato-39"
     ],
     "relatedParereIds": [
       "33104"
@@ -3394,26 +4149,47 @@
     "label": "Tredicesima mensilità",
     "pageRefsOriginali": "66; 103; 107; 117; 129; 203; 209; 210; 211; 218; 220",
     "relatedArticleIds": [
+      "ccnl-14092000-art-47",
       "ccnl-23022026-art-21",
       "ccnl-16112022-art-43",
-      "ccnl-23022026-art-35",
+      "ccnl-28102026-art-29",
       "ccnl-21052018-art-33",
       "ccnl-23022026-art-39",
-      "ccnl-14092000-art-3",
+      "ccnl-22012004-art-38",
       "ccnl-16112022-art-75",
       "ccnl-14092000-art-49",
-      "ccnl-21052018-art-67"
+      "ccnl-21052018-art-67",
+      "ccnl-28102026-art-37",
+      "ccnl-14092000-art-3",
+      "extra-31072009-tabella-b-ccnl-31-07-2009",
+      "extra-31072009-tabella-c-ccnl-31-07-2009",
+      "extra-22012004-dichiarazione-congiunta-n-14-ccnl-22-01-2004"
     ],
     "relatedSchedaIds": [
       "scheda-preavviso-in-caso-di-cessazione-3",
+      "scheda-retribuzione-di-posizione-eq",
       "scheda-lavoro-straordinario-6",
+      "scheda-lavoro-supplementare-part-time-7",
       "scheda-permessi-per-portatori-di-handicap-20",
-      "scheda-congedo-parentale-26"
+      "scheda-congedo-non-retribuito-per-gravi-patologie",
+      "scheda-congedo-straordinario-disabilita-grave",
+      "scheda-aspettative-motivi-personali-familiari-studio",
+      "scheda-congedo-donne-vittime-di-violenza",
+      "scheda-congedo-obbligatorio-di-maternit-a-paternit-a-25",
+      "scheda-congedo-parentale-26",
+      "scheda-congedo-di-paternit-a-obbligatorio-27",
+      "scheda-permessi-orari-per-i-genitori-28",
+      "scheda-congedo-per-la-malattia-del-figlio-29",
+      "scheda-indennit-a-di-vigilanza-37",
+      "scheda-indennit-a-al-personale-educativo-degli-asili-nido-38",
+      "scheda-indennit-a-tempo-potenziato-39",
+      "scheda-tabellari-nuove-aree-41",
+      "scheda-prestazioni-giorno-riposo-settimanale"
     ],
     "relatedParereIds": [
-      "35072",
+      "32255",
       "32691",
-      "32255"
+      "35072"
     ]
   },
   {
@@ -3421,47 +4197,59 @@
     "label": "Turnazioni",
     "pageRefsOriginali": "25; 68; 71; 79; 80; 81; 82; 83; 84; 87; 131; 227; 248; 251",
     "relatedArticleIds": [
-      "ccnl-16112022-art-29",
-      "ccnl-16112022-art-97",
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-7",
       "ccnl-16112022-art-28",
+      "ccnl-16112022-art-29",
       "ccnl-16112022-art-32",
       "ccnl-05102001-art-16",
       "ccnl-23022026-art-25",
       "ccnl-23022026-art-26",
       "ccnl-21052018-art-24",
       "ccnl-23022026-art-27",
+      "ccnl-28102026-art-30",
+      "ccnl-21052018-art-49",
       "ccnl-23022026-art-40",
       "ccnl-23022026-art-41",
+      "ccnl-16112022-art-80",
       "ccnl-23022026-art-59",
+      "ccnl-28102026-art-38",
+      "ccnl-16112022-art-97",
       "ccnl-23022026-art-47"
     ],
     "relatedSchedaIds": [
+      "scheda-introduzione-0",
       "scheda-lavoro-straordinario-6",
+      "scheda-banca-delle-ore",
       "scheda-lavoro-agile-8",
       "scheda-buono-pasto-10",
       "scheda-permessi-per-diritto-allo-studio-24",
       "scheda-indennit-a-di-servizio-esterno-per-la-polizia-locale-32",
+      "scheda-indennit-a-funzione-per-la-polizia-locale-33",
       "scheda-indennit-a-di-reperibilit-a-34",
-      "scheda-indennit-a-di-turno-40"
+      "scheda-indennit-a-di-vigilanza-37",
+      "scheda-indennit-a-di-turno-40",
+      "scheda-indennita-durante-le-ferie",
+      "scheda-prestazioni-giorno-riposo-settimanale",
+      "scheda-diritto-di-assemblea-sindacale"
     ],
     "relatedParereIds": [
-      "32767",
-      "32705",
-      "32443",
-      "32259",
-      "32257",
-      "31650",
-      "31648",
-      "30002",
       "29767",
-      "35353",
-      "35091",
-      "35089",
-      "35087",
-      "32568",
+      "30002",
+      "30063",
       "30211",
-      "30063"
+      "31648",
+      "31650",
+      "32257",
+      "32259",
+      "32443",
+      "32568",
+      "32705",
+      "32767",
+      "35087",
+      "35089",
+      "35091",
+      "35353",
+      "39104"
     ]
   },
   {
@@ -3469,9 +4257,12 @@
     "label": "Tutela in particolari condizioni psicofisiche",
     "pageRefsOriginali": "113; 191",
     "relatedArticleIds": [
-      "ccnl-23022026-art-53-v2"
+      "ccnl-21052018-art-44",
+      "ccnl-23022026-art-53"
     ],
-    "relatedSchedaIds": [],
+    "relatedSchedaIds": [
+      "scheda-part-time-5"
+    ],
     "relatedParereIds": []
   },
   {
@@ -3502,16 +4293,22 @@
     "label": "Welfare integrativo",
     "pageRefsOriginali": "23; 27; 228; 249; 278",
     "relatedArticleIds": [
-      "ccnl-23022026-art-7",
+      "ccnl-28102026-art-7",
+      "ccnl-28102026-art-24",
+      "ccnl-23022026-art-45",
+      "ccnl-28102026-art-40",
+      "ccnl-16112022-art-80",
+      "ccnl-23022026-art-59",
+      "ccnl-28102026-art-38",
       "ccnl-16112022-art-72",
       "ccnl-16112022-art-98",
-      "ccnl-23022026-art-59"
+      "extra-23022026-dichiarazione-congiunta-n-4-ccnl-23-2-2026"
     ],
     "relatedSchedaIds": [],
     "relatedParereIds": [
-      "32570",
+      "29826",
       "32305",
-      "29826"
+      "32570"
     ]
   }
 ]

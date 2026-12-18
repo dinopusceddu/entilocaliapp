@@ -3,7 +3,6 @@ import React from 'react';
 import { useAppContext } from '../../../contexts/AppContext';
 import { NavigationScope } from '../../../types';
 import { AlertTriangle, Database, ArrowRight, ClipboardList, Info } from 'lucide-react';
-import { returnToArt23 } from '../../../components/art23Navigation';
 
 interface FundConfigurationPreviewEntryPageProps {
   onNavigateToWizard: () => void;
@@ -11,58 +10,17 @@ interface FundConfigurationPreviewEntryPageProps {
 
 export const FundConfigurationPreviewEntryPage: React.FC<FundConfigurationPreviewEntryPageProps> = (props) => {
   const { state, setScopeAndTab } = useAppContext();
-  if (Number(state.currentYear) !== 2027) return <LegacyFundConfigurationEntry {...props} />;
+  const is2027 = Number(state.currentYear) === 2027;
 
-  const entity = state.currentEntity;
-  const ready = !!entity && state.hydratedSnapshotKey === entity.id + ':2027' && !state.isYearSwitching;
-  const opening = ready ? state.fundData.annualData.aperturaFondo2027 : undefined;
-  const hasWork = ready && (!!state.fundData.annualData.risorseStabili2027 || (!!opening && Object.values(opening).some(value =>
-    typeof value === 'string' ? value.trim() !== '' : typeof value === 'number' || value === true)));
-  const action = state.fundData.metadata?.snapshotStatus === 'CLOSED' && ready ? 'Consulta' : hasWork ? 'Riprendi' : 'Avvia';
-  return (
-    <section className="mx-auto my-8 w-full max-w-3xl space-y-4 rounded-2xl border p-6">
-      <h2 className="text-2xl font-bold">Costituzione del Fondo 2027</h2>
-      {entity && <p>{entity.name} · Esercizio 2027</p>}
-      <p>Apri la voce «Parte stabile certificata 2026» e ritrova la stessa pratica disponibile in Costituzione → Personale.</p>
-      <button type="button" disabled={!ready} data-testid="go-to-fund-data-btn"
-        className="rounded-lg bg-[#cc4331] px-4 py-3 font-semibold text-white disabled:opacity-50"
-        onClick={() => {
-          window.history.pushState(null, '', appPath('/'));
-          void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti');
-        }}>
-        {action} la costituzione del Fondo 2027
-      </button>
-      <button type="button" disabled={!ready} className="block rounded-lg border px-4 py-2 font-semibold disabled:opacity-50"
-        onClick={() => {
-          window.history.pushState(null, '', appPath('/'));
-          returnToArt23(entity!.id + ':2027', 'risorse2027-straordinario');
-          void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti');
-        }}>
-        Apri la scheda straordinario 2027
-      </button>
-      <button type="button" disabled={!ready} className="block rounded-lg border px-4 py-2 font-semibold disabled:opacity-50"
-        onClick={() => {
-          window.history.pushState(null, '', appPath('/'));
-          returnToArt23(entity!.id + ':2027', 'risorse-stabili-2027');
-          void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti');
-        }}>
-        Apri Risorse stabili 2027
-      </button>
-      {([
-        ['variabili-decurtazioni-2027', 'Apri Risorse variabili e decurtazioni'],
-        ['prospetto-costituzione-2027', 'Apri Prospetto di costituzione 2027'],
-      ] as const).map(([id, label]) => <button key={id} type="button" disabled={!ready}
-        className="block rounded-lg border px-4 py-2 font-semibold disabled:opacity-50" onClick={() => {
-          window.history.pushState(null, '', appPath('/'));
-          returnToArt23(entity!.id + ':2027', id);
-          void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti');
-        }}>{label}</button>)}
-      <button type="button" disabled={!ready} className="block rounded-lg border px-4 py-2 font-semibold disabled:opacity-50" onClick={() => {
-        window.history.pushState(null, '', appPath('/'));
-        void setScopeAndTab(NavigationScope.FONDO, 'reports');
-      }}>Apri Documenti del Fondo 2027</button>
-    </section>
-  );
+  React.useEffect(() => {
+    if (!is2027) return;
+    window.history.replaceState(null, '', appPath('/'));
+    void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti');
+  }, [is2027, setScopeAndTab]);
+
+  if (!is2027) return <LegacyFundConfigurationEntry {...props} />;
+
+  return null;
 };
 
 const LegacyFundConfigurationEntry: React.FC<FundConfigurationPreviewEntryPageProps> = ({

@@ -8,6 +8,7 @@ import { openingRequirements } from '../domain/fundOpening2027';
 import { compareConstitution2027, constitutionReport2027, constitutionSource2027 } from '../logic/calculation/constitutionReport2027';
 import { resolveAllocation2027 } from '../logic/distribution/allocation2027';
 import { constitutionAdoptionLabel, isAdoptedConstitution } from '../logic/distribution/uses2027';
+import { buildDeterminaCostituzione2027, type Determina2027Document } from '../services/templates/determinaCostituzione2027';
 import { formatCurrency } from '../utils/formatters';
 
 export type Document2027Kind = 'DETERMINA' | 'RELAZIONE' | 'PROSPETTO';
@@ -18,6 +19,7 @@ export type DocumentNotice2027 = { fact: string; effect: string; action: string;
 export type FundDocument2027 = {
   title: string; entity: string; year: 2027; status: string; draft: boolean;
   introduction: string; sections: DocumentSection2027[]; notices: DocumentNotice2027[];
+  determina2027?: Determina2027Document;
 };
 export type FundDossier2027 = Record<Document2027Kind, FundDocument2027>;
 export const displayDocumentCell = (value: DocumentCell) => value == null || value === '' ? 'Da acquisire'
@@ -98,16 +100,20 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
       (component.id === 'eq' || component.id === 'segretario' || component.id === 'dirigenza') && !component.notApplicable
         ? { tab: { eq: 'fondoEQ', dirigenza: 'fondoDirigenza', segretario: 'fondoSegretario' }[component.id],
           id: 'risorse2027-' + component.id, path: 'Costituzione → ' + current2027Labels[component.id] }
-        : personnel('risorse2027-' + component.id, current2027Labels[component.id])));
+        : personnel(
+          'risorse2027-' + component.id,
+          component.id === 'dipendente'
+            ? 'Prospetto di costituzione 2027 → Conferma Fondo dipendenti'
+            : current2027Labels[component.id]
+        )));
 
   const utilizationNotices = uses.issues.map(issue => needs(issue.title, 'Disponibilità in simulazione.', issue.message,
     issue.source === 'prospetto-costituzione-2027' ? constitutionTarget : distribution(issue.source, 'Risorse disponibili per la contrattazione → ' + issue.title)));
   for (const issue of allocation.issues) {
     const row = allocation.rows.find(item => item.id === issue.target);
-    const allowance = allocation.allowanceChecks.find(item => item.id === issue.target);
-    const title = row?.institute ? allocationInstitutes[row.institute].title : allowance ? allocationInstitutes[allowance.kind].title : 'Riparto 2027';
+    const title = row?.institute ? allocationInstitutes[row.institute].title : 'Riparto 2027';
     utilizationNotices.push(needs(title, 'Destinazione da riesaminare.', issue.message,
-      distribution(row || allowance ? 'riparto-' + issue.target : issue.target, allocationPath + ' → ' + title)));
+      distribution(row ? 'riparto-' + issue.target : issue.target, allocationPath + ' → ' + title)));
   }
   for (const [phase, control] of [['Proposta', proposal], ['Accordo', agreed]] as const) {
     if (phase === 'Accordo' && !allocation.hasAgreement) continue;
@@ -198,24 +204,28 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
   const utilization = metrics('Prospetto C · Utilizzi e disponibilità per la contrattazione', [
     ['Stato del riparto', usageStatus],
     ['Fondo dopo le decurtazioni', constitu.stale ? undefined : uses.total], ['Oneri fissi già spettanti', constitu.stale ? undefined : uses.fixed],
-    ['Somme liberate già riconciliate', constitu.stale ? undefined : uses.released], ['Residui riutilizzabili', constitu.stale ? undefined : uses.residueTotal],
+    ...(uses.released > 0 ? [['Somme liberate già riconciliate', constitu.stale ? undefined : uses.released]] as DocumentCell[][] : []),
+    ...(uses.residueTotal > 0 ? [['Residui riutilizzabili', constitu.stale ? undefined : uses.residueTotal]] as DocumentCell[][] : []),
     ['Disponibile per gli utilizzi', constitu.stale ? undefined : uses.available], ['Vincoli riservati', uses.restricted],
     ['Disponibilità da ripartire', constitu.stale ? undefined : uses.free], ['Stabile libera', constitu.stale ? undefined : uses.stableFree],
     ['Variabile libera', constitu.stale ? undefined : uses.variableFree],
     ['Contratto integrativo', annual.riparto2027?.agreement],
     ['Proposta sulle risorse libere', cents(proposal.unrestricted)], ['Proposta e vincoli riservati', cents(proposal.reconciled)],
     ['Concordato registrato', allocation.hasAgreement ? cents(agreed.allocated) : undefined],
-    ['Liquidato registrato', allocation.rows.some(row => row.paid != null) ? cents(allocation.paid) : undefined],
-    ['Ancora da liquidare', allocation.hasAgreement ? cents(allocation.outstanding) : undefined],
-    ...(annual.riparto2027?.closeout ? [
+    ...(annual.riparto2027?.phase === 'distribution' || annual.riparto2027?.closeout || allocation.rows.some(row => row.paid != null) ? [
+      ['Liquidato registrato', allocation.rows.some(row => row.paid != null) ? cents(allocation.paid) : undefined],
+      ['Ancora da liquidare', allocation.hasAgreement ? cents(allocation.outstanding) : undefined],
       ['Prospetto contabile di consuntivo', allocation.closeout.act],
-      ['Quadratura a consuntivo', allocation.closeout.status === 'QUADRATO' ? 'Quadrato'
+      ['Quadratura a consuntivo', allocation.closeout.status === 'AUTOMATICO' ? 'Economie calcolate automaticamente'
+        : allocation.closeout.status === 'QUADRATO' ? 'Quadrato'
         : allocation.closeout.status === 'SCOSTAMENTO' ? 'Scostamento da riconciliare' : 'Da verificare'],
       ['Economie sul concordato', cents(allocation.closeout.savingsOnAgreed)],
-      ['Economie attese', cents(allocation.closeout.expectedSavings)],
-      ['Economie dichiarate', cents(allocation.closeout.declaredSavings)],
-      ['Differenza rispetto al prospetto contabile', cents(allocation.closeout.difference)],
-      ['Quote finanziate fuori dal Fondo', cents(allocation.closeout.budget)],
+      ['Economie calcolate', cents(allocation.closeout.expectedSavings)],
+      ...(allocation.closeout.declaredSavings != null ? [
+        ['Economie dichiarate', cents(allocation.closeout.declaredSavings)],
+        ['Differenza rispetto al prospetto contabile', cents(allocation.closeout.difference)],
+      ] as DocumentCell[][] : []),
+      ...(allocation.closeout.budget > 0 ? [['Quote finanziate fuori dal Fondo', cents(allocation.closeout.budget)]] as DocumentCell[][] : []),
     ] as DocumentCell[][] : []),
   ]);
   const allowance = metrics('Indennità di comparto ancora a carico del Fondo', [
@@ -236,28 +246,32 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
     rows: allocation.rows.map(row => {
       const source = allocation.sources.find(item => item.id === row.source);
       return [joined(row.institute ? allocationInstitutes[row.institute].title : 'Istituto da indicare', source?.name,
+        source?.allowed === 'statutory' ? source.normativeSource : undefined,
         source?.component === 'STABLE' ? 'Stabile' : source ? 'Variabile' : undefined, source ? String(source.year ?? 2027) : undefined),
       row.proposed, row.agreed, row.paid, row.agreed == null ? undefined : cents(allocation.outstandingFor(row)),
-      joined(source?.destination, row.act, source?.act, row.paymentAct)];
+      joined(source?.destination, source?.allowed === 'statutory' ? source.normativeSource : undefined, row.act, source?.act, row.paymentAct)];
     }) };
   const art38 = metrics('Controlli del riparto · Art. 38 CCNL 28.10.2026', [
     ['Base variabile pertinente', cents(allocation.basis)], ['Esclusioni dell’art. 38, comma 3', cents(allocation.excluded)],
     ['Performance variabile proposta', cents(proposal.performance)], ['Minimo per la performance', cents(proposal.performanceMinimum)],
     ['Carenza per la performance', cents(proposal.performanceGap)], ['Lettere a)–f) · quota variabile proposta', cents(proposal.group)],
     ['Minimo per la prevalenza', cents(proposal.majorityMinimum)], ['Carenza per la prevalenza', cents(proposal.majorityGap)],
-    ...allocation.allowanceChecks.filter(row => row.active).map(row => [
-      'Fabbisogno minimo giornaliero · ' + allocationInstitutes[row.kind].title, cents(row.required),
-    ]),
+    ...((annual.riparto2027?.organisationalProjects?.filter(p => p.amount && p.amount > 0) ?? []).map(p => [
+      `Progetto scorporato da performance organizzativa · ${p.title?.trim() || 'Senza titolo'}`,
+      p.amount,
+    ]) as DocumentCell[][]),
   ]);
   const common = { entity: entity || annual.denominazioneEnte || 'Ente', year: 2027 as const };
   const limitReady = art23.ready && !art23.forecast && !art23.isOverLimit;
   const determinationDraft = !(annual.costituzione2027?.constitutiveAct?.trim() || (metadata?.numeroDetermina?.trim() && metadata.dataDetermina)) || !uses.constituted || !limitReady;
+  const determina2027 = buildDeterminaCostituzione2027(fund, result, entity);
   return {
     DETERMINA: { ...common, title: 'Determina di costituzione del Fondo del comparto', draft: determinationDraft,
       status: determinationDraft ? 'BOZZA · Istruttoria di costituzione' : 'Costituzione documentata',
       introduction: determinationDraft ? 'Schema istruttorio per la costituzione del Fondo ai sensi dell’art. 37 del CCNL 28 ottobre 2026.'
         : 'Si dà atto della costituzione del Fondo ai sensi dell’art. 37 del CCNL 28 ottobre 2026, come risulta dal provvedimento registrato.',
-      sections: [metadataSection, constitutionSection, scorporoSection, limit], notices: [...constitutionNotices, ...limitNotices] },
+      sections: [metadataSection, constitutionSection, scorporoSection, limit], notices: [...constitutionNotices, ...limitNotices],
+      determina2027 },
     RELAZIONE: { ...common, title: 'Relazione tecnico-finanziaria sul Fondo del comparto', draft: determinationDraft,
       status: determinationDraft ? 'BOZZA · Riscontri tecnico-finanziari da completare' : 'Quadro tecnico-finanziario documentato',
       introduction: 'Relazione sulla costituzione, sul limite complessivo e sulle disponibilità. Il prospetto di utilizzo riporta il proprio stato.',

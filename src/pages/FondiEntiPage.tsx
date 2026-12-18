@@ -20,7 +20,8 @@ import {
   Trash2,
   Sliders,
   Table as TableIcon,
-  List as ListIcon
+  List as ListIcon,
+  Lock
 } from 'lucide-react';
 
 interface EntityYearItem {
@@ -282,10 +283,10 @@ export const FondiEntiPage: React.FC = () => {
     <div className="w-full max-w-[1200px] mx-auto py-6 px-4 sm:px-6 space-y-8 animate-fade-in pb-16 min-w-0" data-testid="fondi-enti-page">
       
       {/* Intestazione e Ritorno a Toolbox */}
-      <div className="space-y-3 border-b border-slate-200 dark:border-slate-800 pb-6">
+      <div className="space-y-3 border-b border-slate-200 pb-5">
         <button
           onClick={() => setScopeAndTab(NavigationScope.DASHBOARD, 'dashboard')}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#C8102E] transition-colors"
           data-testid="btn-back-to-toolbox"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -294,15 +295,15 @@ export const FondiEntiPage: React.FC = () => {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-[#cc4331] mb-1">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#C8102E] mb-1">
               <span>Strumento</span>
               <span>·</span>
               <span>Costituzione e distribuzione del Fondo</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
               Fondi degli enti
             </h1>
-            <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-0.5">
+            <p className="text-slate-600 text-sm mt-0.5">
               Seleziona un ente e un&apos;annualità per entrare nella Cabina di regia del Fondo.
             </p>
             {isFondo2027Suspended(2027) && <p role="status" className="mt-2 text-sm text-amber-900">{fondo2027SuspensionMessage}</p>}
@@ -310,7 +311,7 @@ export const FondiEntiPage: React.FC = () => {
 
           <button
             onClick={() => setIsNewEntityModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#cc4331] hover:bg-[#b53a2a] text-white text-xs sm:text-sm font-bold shadow-sm transition-all self-start sm:self-auto"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-[6px] bg-[#C8102E] hover:bg-[#9E0B22] text-white text-sm font-semibold transition-colors self-start sm:self-auto"
             data-testid="btn-nuovo-ente"
           >
             <Plus className="w-4 h-4" />
@@ -321,31 +322,31 @@ export const FondiEntiPage: React.FC = () => {
 
       {/* Box: RIPRENDI IL FONDO (se presente contesto recente) */}
       {currentEntity && currentYear && (
-        <div className="rounded-2xl p-5 sm:p-6 bg-gradient-to-r from-red-50 to-orange-50 dark:from-slate-800 dark:to-slate-800/80 border border-red-200 dark:border-slate-700 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-[8px] p-5 bg-white border border-slate-200 border-l-4 border-l-[#C8102E] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1 min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 Riprendi il Fondo
               </span>
               {currentEntityYearInfo?.status === 'CLOSED' ? (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300 shrink-0">
+                <span className="px-2 py-0.5 rounded-[6px] text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
                   CHIUSO
                 </span>
               ) : currentEntityYearInfo?.hasAmounts ? (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 shrink-0">
-                  ● IN LAVORAZIONE
+                <span className="px-2 py-0.5 rounded-[6px] text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-200 shrink-0">
+                  In lavorazione
                 </span>
               ) : (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 shrink-0">
-                  ○ SENZA IMPORTI
+                <span className="px-2 py-0.5 rounded-[6px] text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+                  Senza importi
                 </span>
               )}
             </div>
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white break-words">
+            <h3 className="text-lg font-bold text-slate-900 break-words fp-tabular">
               {currentEntity.name} · Fondo {currentYear}
             </h3>
             {activeContextDraftProgress && (
-              <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <p className="text-xs text-slate-500 flex items-center gap-1.5 fp-tabular">
                 <Clock className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">Bozza locale su questo dispositivo: {activeContextDraftProgress} passaggi</span>
               </p>
@@ -354,26 +355,26 @@ export const FondiEntiPage: React.FC = () => {
 
           <button
             onClick={() => handleOpenFondo(currentEntity, currentYear)}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#cc4331] hover:bg-[#b53a2a] text-white text-xs sm:text-sm font-bold shadow-sm transition-all w-full sm:w-auto shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-[6px] bg-[#C8102E] hover:bg-[#9E0B22] text-white text-sm font-semibold transition-colors w-full sm:w-auto shrink-0"
             data-testid="btn-continua-ultimo-lavoro"
           >
-            <span>Riprendi il Fondo {currentYear}</span>
+            <span className="fp-tabular">Riprendi il Fondo {currentYear}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {/* Barra di Controllo: Ricerca + Filtri Admin + Switch Vista */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
         {/* Ricerca */}
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
           <input aria-label={"Cerca ente nel catalogo"}
             type="text"
             placeholder={isAdmin ? "Cerca ente o creatore..." : "Cerca ente..."}
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-[#cc4331] text-slate-900 dark:text-white shadow-sm"
+            className="w-full pl-9 pr-4 py-2 text-sm bg-white border border-slate-300 rounded-[6px] focus:outline-none focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/15 text-slate-900"
             data-testid="search-enti-input"
           />
         </div>
@@ -381,14 +382,14 @@ export const FondiEntiPage: React.FC = () => {
         {/* Controlli Admin e Vista */}
         <div className="flex flex-wrap items-center gap-2">
           {isAdmin && (
-            <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+            <div className="flex items-center p-1 rounded-[6px] bg-[#F8F9FA] border border-slate-200 text-xs">
               <button
                 type="button"
                 onClick={() => setAdminFilter('all')}
-                className={`px-3 py-1 rounded-lg font-semibold transition-colors ${
+                className={`px-3 py-1 rounded-[6px] font-semibold transition-colors fp-tabular ${
                   adminFilter === 'all'
-                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    ? 'bg-[#FDF2F4] text-[#C8102E]'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
                 data-testid="filter-all"
               >
@@ -397,10 +398,10 @@ export const FondiEntiPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setAdminFilter('mine')}
-                className={`px-3 py-1 rounded-lg font-semibold transition-colors ${
+                className={`px-3 py-1 rounded-[6px] font-semibold transition-colors fp-tabular ${
                   adminFilter === 'mine'
-                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    ? 'bg-[#FDF2F4] text-[#C8102E]'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
                 data-testid="filter-mine"
               >
@@ -409,10 +410,10 @@ export const FondiEntiPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setAdminFilter('others')}
-                className={`px-3 py-1 rounded-lg font-semibold transition-colors ${
+                className={`px-3 py-1 rounded-[6px] font-semibold transition-colors fp-tabular ${
                   adminFilter === 'others'
-                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    ? 'bg-[#FDF2F4] text-[#C8102E]'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
                 data-testid="filter-others"
               >
@@ -422,12 +423,12 @@ export const FondiEntiPage: React.FC = () => {
           )}
 
           {isAdmin && (
-            <div className="hidden sm:flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+            <div className="hidden sm:flex items-center p-1 rounded-[6px] bg-[#F8F9FA] border border-slate-200 text-xs">
               <button
                 onClick={() => setViewMode('list')}
-                className={`p-1.5 rounded-lg transition-colors ${
+                className={`p-1.5 rounded-[6px] transition-colors ${
                   viewMode === 'list'
-                    ? 'bg-white dark:bg-slate-700 text-[#cc4331] shadow-xs'
+                    ? 'bg-[#FDF2F4] text-[#C8102E]'
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
                 title="Vista a schede"
@@ -437,9 +438,9 @@ export const FondiEntiPage: React.FC = () => {
               </button>
               <button
                 onClick={() => setViewMode('compact')}
-                className={`p-1.5 rounded-lg transition-colors ${
+                className={`p-1.5 rounded-[6px] transition-colors ${
                   viewMode === 'compact'
-                    ? 'bg-white dark:bg-slate-700 text-[#cc4331] shadow-xs'
+                    ? 'bg-[#FDF2F4] text-[#C8102E]'
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
                 title="Vista tabella compatta"
@@ -454,49 +455,49 @@ export const FondiEntiPage: React.FC = () => {
 
       {/* LISTA DEGLI ENTI */}
       {filteredEntities.length === 0 ? (
-        <div className="text-center py-12 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-8">
-          <Building2 className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-          <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">
+        <div className="text-center py-12 bg-white rounded-[8px] border border-slate-200 p-8">
+          <Building2 className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+          <h4 className="text-base font-semibold text-slate-900">
             Nessun ente trovato
           </h4>
-          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mt-1 mb-4">
+          <p className="text-sm text-slate-500 max-w-sm mx-auto mt-1 mb-4">
             {searchTerm ? "Nessun ente corrisponde ai criteri di ricerca." : "Inizia creando il tuo primo ente per gestire il Fondo."}
           </p>
           <button
             onClick={() => setIsNewEntityModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#cc4331] hover:bg-[#b53a2a] text-white text-xs font-bold transition-all"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[6px] bg-[#C8102E] hover:bg-[#9E0B22] text-white text-sm font-semibold transition-colors"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-4 h-4" />
             <span>Crea nuovo ente</span>
           </button>
         </div>
       ) : viewMode === 'compact' && isAdmin ? (
         /* VISTA COMPATTA TABELLARE (Solo Admin con molti enti) */
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm" data-testid="table-compact-view">
+        <div className="bg-white rounded-[8px] border border-slate-200 overflow-hidden" data-testid="table-compact-view">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700 font-bold text-slate-500 uppercase tracking-wider text-[11px]">
+                <tr className="bg-[#F8F9FA] border-b border-slate-200 font-semibold text-slate-600 uppercase tracking-wider text-xs">
                   <th className="py-3 px-4">Ente</th>
                   <th className="py-3 px-4">Creatore</th>
                   <th className="py-3 px-4">Annualità del Fondo</th>
                   <th className="py-3 px-4 text-right">Azioni</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-slate-200">
                 {filteredEntities.map(entity => {
                   const isMine = entity.user_id === currentUser.id;
                   const creatorName = isMine ? 'me' : (userProfiles[entity.user_id]?.name || 'altro utente');
                   const years = yearsByEntity[entity.id] ?? [];
 
                   return (
-                    <tr key={entity.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/30 transition-colors">
-                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                    <tr key={entity.id} className="hover:bg-[#F8F9FA] transition-colors">
+                      <td className="py-3 px-4 font-semibold text-slate-900">
                         {entity.name}
                       </td>
-                      <td className="py-3 px-4 text-slate-500">
+                      <td className="py-3 px-4 text-slate-600 text-xs">
                         {isMine ? (
-                          <span className="text-blue-600 dark:text-blue-400 font-semibold">Creato da: me</span>
+                          <span className="text-[#C8102E] font-semibold">Creato da: me</span>
                         ) : (
                           <span>Creato da: {creatorName}</span>
                         )}
@@ -508,12 +509,12 @@ export const FondiEntiPage: React.FC = () => {
                             <button
                               key={y.year}
                               onClick={() => handleOpenFondo(entity, y.year)}
-                              className={`px-2 py-0.5 rounded text-[11px] font-bold transition-all ${
+                              className={`px-2 py-0.5 rounded-[6px] text-xs font-semibold transition-colors fp-tabular ${
                                 y.status === 'CLOSED'
-                                  ? 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300'
+                                  ? 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200'
                                   : y.hasAmounts
-                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300'
-                                    : 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300'
+                                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100'
+                                    : 'bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100'
                               }`}
                               title={`Apri Fondo ${y.year} per ${entity.name}`}
                             >
@@ -525,7 +526,7 @@ export const FondiEntiPage: React.FC = () => {
                       <td className="py-3 px-4 text-right">
                         <button
                           onClick={() => openNewYear(entity)}
-                          className="text-[11px] font-semibold text-[#cc4331] hover:underline"
+                          className="text-xs font-semibold text-[#C8102E] hover:text-[#9E0B22] hover:underline whitespace-nowrap"
                         >
                           + Annualità
                         </button>
@@ -539,7 +540,7 @@ export const FondiEntiPage: React.FC = () => {
         </div>
       ) : (
         /* VISTA LISTA STRUTTURATA (Default per Utente e Admin) */
-        <div className="space-y-3 sm:space-y-4" data-testid="fondi-enti-list">
+        <div className="space-y-3" data-testid="fondi-enti-list">
           {filteredEntities.map(entity => {
             const isMine = entity.user_id === currentUser.id;
             const creatorName = isMine ? 'me' : (userProfiles[entity.user_id]?.name || 'altro utente');
@@ -550,23 +551,23 @@ export const FondiEntiPage: React.FC = () => {
             return (
               <div
                 key={entity.id}
-                className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 shadow-xs hover:border-slate-300 dark:hover:border-slate-600 transition-all space-y-2.5 sm:space-y-3"
+                className="bg-white rounded-[8px] border border-slate-200 p-4 sm:p-5 hover:border-slate-300 transition-colors space-y-3"
                 data-testid={`entity-card-${entity.id}`}
               >
                 {/* Riga Intestazione Ente */}
-                <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700/80 pb-2.5">
-                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                    <div className="size-8 sm:size-9 rounded-xl bg-red-50 dark:bg-red-950/30 text-[#cc4331] flex items-center justify-center shrink-0">
-                      <Building2 className="w-4 h-4 sm:w-5 sm:h-5" />
+                <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-2.5">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="size-8 rounded-[6px] bg-[#FDF2F4] border border-[#C8102E]/20 text-[#C8102E] flex items-center justify-center shrink-0">
+                      <Building2 className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+                      <h3 className="text-sm sm:text-base font-semibold text-slate-900 truncate">
                         {entity.name}
                       </h3>
                       {isAdmin && (
-                        <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="text-xs text-slate-500">
                           {isMine ? (
-                            <span className="text-blue-600 dark:text-blue-400 font-semibold">Creato da: me</span>
+                            <span className="text-[#C8102E] font-medium">Creato da: me</span>
                           ) : (
                             <span>Creato da: {creatorName}</span>
                           )}
@@ -579,7 +580,7 @@ export const FondiEntiPage: React.FC = () => {
                   <div className="relative">
                     <button
                       onClick={() => setActiveMenuEntityId(activeMenuEntityId === entity.id ? null : entity.id)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                      className="p-1.5 rounded-[6px] text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
                       title="Opzioni ente"
                       aria-label="Opzioni ente"
                       data-testid="menu-actions-btn"
@@ -590,7 +591,7 @@ export const FondiEntiPage: React.FC = () => {
                     {activeMenuEntityId === entity.id && (
                       <div
                         ref={menuRef}
-                        className="absolute right-0 mt-1 w-48 bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-1.5 z-30 animate-in fade-in zoom-in-95 duration-100 text-xs"
+                        className="absolute right-0 mt-1 w-48 bg-white rounded-[8px] border border-slate-200 py-1 z-30 text-xs"
                         data-testid="entity-dropdown-menu"
                       >
                         <button
@@ -599,7 +600,7 @@ export const FondiEntiPage: React.FC = () => {
                             setEntityToRename(entity);
                             setRenameValue(entity.name);
                           }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                          className="w-full flex items-center gap-2.5 px-3 py-2 text-slate-700 hover:bg-[#F8F9FA]"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                           <span>Rinomina ente</span>
@@ -609,7 +610,7 @@ export const FondiEntiPage: React.FC = () => {
                             setActiveMenuEntityId(null);
                             setScopeAndTab(NavigationScope.DASHBOARD, 'entityYearManagement');
                           }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                          className="w-full flex items-center gap-2.5 px-3 py-2 text-slate-700 hover:bg-[#F8F9FA]"
                         >
                           <Sliders className="w-3.5 h-3.5" />
                           <span>Gestione avanzata</span>
@@ -619,7 +620,7 @@ export const FondiEntiPage: React.FC = () => {
                             setActiveMenuEntityId(null);
                             setEntityToDelete(entity);
                           }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                          className="w-full flex items-center gap-2.5 px-3 py-2 text-[#991B1B] hover:bg-[#FEF2F2]"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Elimina ente</span>
@@ -629,7 +630,7 @@ export const FondiEntiPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Sotto-righe Annualità (compatte con wrap su mobile) */}
+                {/* Sotto-righe Annualità */}
                 <div className="space-y-2 pt-0.5">
                   {!displayedYears.length && <p className="text-xs text-slate-500">{yearListEmpty}</p>}
                   {displayedYears.map(y => {
@@ -639,24 +640,25 @@ export const FondiEntiPage: React.FC = () => {
                     return (
                       <div
                         key={y.year}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-[6px] bg-[#F8F9FA] border border-slate-200 hover:border-slate-300 transition-colors"
                       >
                         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                          <span className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
+                          <span className="font-bold text-sm sm:text-base text-slate-900 fp-tabular">
                             {y.year}
                           </span>
 
                           {isClosed ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-300">
-                              🔒 CHIUSA
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] text-[11px] font-semibold bg-slate-200 text-slate-800">
+                              <Lock className="w-3 h-3" aria-hidden="true" />
+                              CHIUSA
                             </span>
                           ) : hasData ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
-                              ● IN LAVORAZIONE
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-200">
+                              IN LAVORAZIONE
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-                              ○ SENZA IMPORTI
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] text-[11px] font-semibold bg-white text-slate-600 border border-slate-200">
+                              SENZA IMPORTI
                             </span>
                           )}
                         </div>
@@ -664,12 +666,12 @@ export const FondiEntiPage: React.FC = () => {
                         {/* CTA Compatta */}
                         <button
                           onClick={() => handleOpenFondo(entity, y.year)}
-                          className={`inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold transition-all w-full sm:w-auto ${
+                          className={`inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-[6px] text-xs font-semibold transition-colors w-full sm:w-auto ${
                             isClosed
-                              ? 'bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200'
+                              ? 'bg-white hover:bg-slate-100 text-slate-800 border border-slate-300'
                               : hasData
-                                ? 'bg-[#cc4331] hover:bg-[#b53a2a] text-white shadow-xs'
-                                : 'bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-600'
+                                ? 'bg-[#C8102E] hover:bg-[#9E0B22] text-white'
+                                : 'bg-white hover:bg-slate-100 text-slate-800 border border-slate-300'
                           }`}
                           data-testid={`btn-open-fondo-${entity.id}-${y.year}`}
                         >
@@ -684,7 +686,7 @@ export const FondiEntiPage: React.FC = () => {
                   {allYears.length > 2 && (
                     <button
                       onClick={() => setExpandedEntities(prev => ({ ...prev, [entity.id]: !isExpanded }))}
-                      className="text-[11px] font-semibold text-[#cc4331] hover:underline block pt-0.5"
+                      className="text-xs font-semibold text-[#C8102E] hover:text-[#9E0B22] hover:underline block pt-0.5"
                     >
                       {isExpanded
                         ? 'Mostra meno annualità ▴'
@@ -696,7 +698,7 @@ export const FondiEntiPage: React.FC = () => {
                   <div className="pt-1">
                     <button
                       onClick={() => openNewYear(entity)}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#cc4331] hover:underline"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C8102E] hover:text-[#9E0B22] hover:underline"
                       data-testid="btn-nuova-annualita"
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -712,24 +714,24 @@ export const FondiEntiPage: React.FC = () => {
 
       {/* MODAL: NUOVO ENTE */}
       {isNewEntityModalOpen && (
-        <ModalSurface name="Nuovo Ente" onClose={() => setIsNewEntityModalOpen(false)}><div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150" data-testid="modal-nuovo-ente">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-700 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-700">
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+        <ModalSurface name="Nuovo Ente" onClose={() => setIsNewEntityModalOpen(false)}><div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" data-testid="modal-nuovo-ente">
+          <div className="bg-white rounded-[8px] max-w-md w-full p-6 border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between pb-2.5 border-b border-slate-200">
+              <h3 className="text-base font-semibold text-slate-900">
                 Nuovo Ente
               </h3>
               <button aria-label="Chiudi finestra"
                 onClick={() => setIsNewEntityModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm"
+                className="text-slate-400 hover:text-slate-700 text-sm"
                 data-testid="close-modal-nuovo-ente"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleCreateEntitySubmit} className="space-y-4 text-xs sm:text-sm">
+            <form onSubmit={handleCreateEntitySubmit} className="space-y-4 text-sm">
               <div>
-                <label htmlFor={`${a11yId}-field-1`} className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor={`${a11yId}-field-1`} className="block text-xs font-medium text-slate-700 mb-1.5">
                   Denominazione dell&apos;Ente
                 </label>
                 <input id={`${a11yId}-field-1`}
@@ -737,7 +739,7 @@ export const FondiEntiPage: React.FC = () => {
                   placeholder="Es. Comune di..."
                   value={newEntityName}
                   onChange={e => setNewEntityName(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-[#cc4331] text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 rounded-[6px] bg-white border border-slate-300 focus:outline-none focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/15 text-slate-900"
                   data-autofocus
                   required
                   data-testid="input-new-entity-name"
@@ -745,7 +747,7 @@ export const FondiEntiPage: React.FC = () => {
               </div>
 
               <div>
-                <label htmlFor={`${a11yId}-field-2`} className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor={`${a11yId}-field-2`} className="block text-xs font-medium text-slate-700 mb-1.5">
                   Annualità iniziale del Fondo
                 </label>
                 <input id={`${a11yId}-field-2`}
@@ -754,21 +756,21 @@ export const FondiEntiPage: React.FC = () => {
                   max={2100}
                   value={newEntityInitialYear}
                   onChange={e => setNewEntityInitialYear(parseInt(e.target.value) || 2027)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-[#cc4331] text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 rounded-[6px] bg-white border border-slate-300 focus:outline-none focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/15 text-slate-900 fp-tabular"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-700">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setIsNewEntityModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold"
+                  className="px-4 py-2 rounded-[6px] bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold"
                 >
                   Annulla
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#cc4331] hover:bg-[#b53a2a] text-white text-xs font-bold shadow-xs transition-all"
+                  className="px-4 py-2 rounded-[6px] bg-[#C8102E] hover:bg-[#9E0B22] text-white text-xs font-semibold transition-colors"
                   data-testid="submit-create-entity"
                 >
                   Crea e apri Fondo →
@@ -781,29 +783,29 @@ export const FondiEntiPage: React.FC = () => {
 
       {/* MODAL: NUOVA ANNUALITÀ */}
       {entityForNewYear && (
-        <ModalSurface name="Nuova annualità" onClose={() => setEntityForNewYear(null)}><div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150" data-testid="modal-nuova-annualita">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-700 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-700">
+        <ModalSurface name="Nuova annualità" onClose={() => setEntityForNewYear(null)}><div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" data-testid="modal-nuova-annualita">
+          <div className="bg-white rounded-[8px] max-w-md w-full p-6 border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between pb-2.5 border-b border-slate-200">
               <div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base font-semibold text-slate-900">
                   Nuova annualità
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500">
                   {entityForNewYear.name}
                 </p>
               </div>
               <button aria-label="Chiudi finestra"
                 onClick={() => setEntityForNewYear(null)}
-                className="text-slate-400 hover:text-slate-600 text-sm"
+                className="text-slate-400 hover:text-slate-700 text-sm"
                 data-testid="close-modal-nuova-annualita"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleCreateYearSubmit} className="space-y-4 text-xs sm:text-sm">
+            <form onSubmit={handleCreateYearSubmit} className="space-y-4 text-sm">
               <div>
-                <label htmlFor={`${a11yId}-field-3`} className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor={`${a11yId}-field-3`} className="block text-xs font-medium text-slate-700 mb-1.5">
                   Esercizio (Anno)
                 </label>
                 <input id={`${a11yId}-field-3`}
@@ -812,23 +814,23 @@ export const FondiEntiPage: React.FC = () => {
                   max={2100}
                   value={newYearValue}
                   onChange={e => setNewYearValue(parseInt(e.target.value) || 2027)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-[#cc4331] text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 rounded-[6px] bg-white border border-slate-300 focus:outline-none focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/15 text-slate-900 fp-tabular"
                   data-autofocus
                   required
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-700">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setEntityForNewYear(null)}
-                  className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold"
+                  className="px-4 py-2 rounded-[6px] bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold"
                 >
                   Annulla
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#cc4331] hover:bg-[#b53a2a] text-white text-xs font-bold shadow-xs transition-all"
+                  className="px-4 py-2 rounded-[6px] bg-[#C8102E] hover:bg-[#9E0B22] text-white text-xs font-semibold transition-colors"
                   data-testid="submit-create-year"
                 >
                   Continua →
@@ -841,17 +843,17 @@ export const FondiEntiPage: React.FC = () => {
 
       {/* MODAL: RINOMINA ENTE */}
       {entityToRename && (
-        <ModalSurface name="Rinomina Ente" onClose={() => setEntityToRename(null)}><div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-700 space-y-4">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+        <ModalSurface name="Rinomina Ente" onClose={() => setEntityToRename(null)}><div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="bg-white rounded-[8px] max-w-md w-full p-6 border border-slate-200 space-y-4">
+            <h3 className="text-base font-semibold text-slate-900">
               Rinomina Ente
             </h3>
-            <form onSubmit={handleRenameSubmit} className="space-y-4 text-xs sm:text-sm">
+            <form onSubmit={handleRenameSubmit} className="space-y-4 text-sm">
               <input aria-label={"Nuova denominazione dell’ente"}
                 type="text"
                 value={renameValue}
                 onChange={e => setRenameValue(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-[#cc4331] text-slate-900 dark:text-white"
+                className="w-full px-3 py-2 rounded-[6px] bg-white border border-slate-300 focus:outline-none focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/15 text-slate-900"
                 data-autofocus
                 required
               />
@@ -859,13 +861,13 @@ export const FondiEntiPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setEntityToRename(null)}
-                  className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-xs font-semibold"
+                  className="px-4 py-2 rounded-[6px] bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold"
                 >
                   Annulla
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#cc4331] text-white text-xs font-bold shadow-xs"
+                  className="px-4 py-2 rounded-[6px] bg-[#C8102E] hover:bg-[#9E0B22] text-white text-xs font-semibold"
                 >
                   Salva
                 </button>
@@ -877,16 +879,16 @@ export const FondiEntiPage: React.FC = () => {
 
       {/* MODAL: CONFERMA ELIMINAZIONE ENTE */}
       {entityToDelete && (
-        <ModalSurface name="Elimina ente" onClose={() => setEntityToDelete(null)}><div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl max-w-md w-full p-6 border border-red-200 dark:border-red-900 space-y-4">
-            <div className="size-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center">
-              <Trash2 className="w-5 h-5" />
+        <ModalSurface name="Elimina ente" onClose={() => setEntityToDelete(null)}><div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="bg-white rounded-[8px] max-w-md w-full p-6 border border-[#FECACA] space-y-4">
+            <div className="size-9 rounded-[6px] bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] flex items-center justify-center">
+              <Trash2 className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+              <h3 className="text-base font-semibold text-slate-900">
                 Elimina {entityToDelete.name}?
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              <p className="text-xs text-slate-600 mt-1">
                 Questa operazione eliminerà l&apos;ente e tutte le configurazioni di Fondo ad esso associate.
               </p>
             </div>
@@ -894,14 +896,14 @@ export const FondiEntiPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setEntityToDelete(null)}
-                className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-xs font-semibold"
+                className="px-4 py-2 rounded-[6px] bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold"
               >
                 Annulla
               </button>
               <button
                 type="button"
                 onClick={handleDeleteConfirm}
-                className="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs"
+                className="px-4 py-2 rounded-[6px] bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-xs font-semibold"
               >
                 Elimina definitivamente
               </button>

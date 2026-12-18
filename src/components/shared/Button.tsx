@@ -20,22 +20,21 @@ export const Button: React.FC<ButtonProps> = React.memo(({
   disabled,
   ...props
 }) => {
-  const baseStyle = 'font-bold rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-1 transition ease-in-out duration-150 flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed tracking-[0.015em]';
-  
-  // Note: text color for primary is #fcf8f8 (page bg), for secondary is #1b0e0e (main text)
+  const baseStyle = 'font-semibold rounded-[6px] focus:outline-none focus:ring-2 focus:ring-offset-1 transition-colors duration-150 inline-flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed';
+
   const variantStyles = {
-    primary: 'bg-[#ea2832] hover:bg-[#c02128] text-[#fcf8f8] focus:ring-[#ea2832]', // Red button
-    secondary: 'bg-[#f3e7e8] hover:bg-[#e9dcdf] text-[#1b0e0e] focus:ring-[#994d51]', // Light pink/gray button
-    danger: 'bg-red-600 hover:bg-red-700 text-white focus:ring-red-500', // Kept for consistency if needed, but primary is red
-    success: 'bg-green-600 hover:bg-green-700 text-white focus:ring-green-500', // Standard success
-    ghost: 'bg-transparent hover:bg-[#f3e7e8] text-[#ea2832] focus:ring-[#ea2832]', // Ghost button with red text
-    link: 'bg-transparent hover:underline text-[#ea2832] p-0 h-auto focus:ring-0', // Link-style button
+    primary: 'bg-[#C8102E] hover:bg-[#9E0B22] text-white focus:ring-[#C8102E]/40',
+    secondary: 'bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 focus:ring-slate-300',
+    danger: 'bg-[#991B1B] hover:bg-[#7F1D1D] text-white focus:ring-[#991B1B]/40',
+    success: 'bg-emerald-700 hover:bg-emerald-800 text-white focus:ring-emerald-600/40',
+    ghost: 'bg-transparent hover:bg-[#FDF2F4] text-[#C8102E] focus:ring-[#C8102E]/30',
+    link: 'bg-transparent hover:underline text-[#C8102E] hover:text-[#9E0B22] p-0 h-auto focus:ring-0',
   };
 
   const sizeStyles = {
-    sm: 'px-3 py-1.5 text-xs h-8', // Adjusted for new design
-    md: 'px-4 text-sm h-10',      // Default height from example
-    lg: 'px-6 py-3 text-base h-12', // Larger button
+    sm: 'px-3 py-1.5 text-xs h-8',
+    md: 'px-4 py-2 text-sm h-9',
+    lg: 'px-5 py-2.5 text-sm h-11',
   };
 
   return (
@@ -47,7 +46,7 @@ export const Button: React.FC<ButtonProps> = React.memo(({
     >
       {isLoading && (
         <svg 
-            className={`animate-spin h-5 w-5 ${variant === 'primary' || variant === 'danger' || variant === 'success' ? 'text-white' : 'text-[#1b0e0e]'}`} 
+            className={`animate-spin h-4 w-4 ${variant === 'primary' || variant === 'danger' || variant === 'success' ? 'text-white' : 'text-slate-700'}`} 
             xmlns="http://www.w3.org/2000/svg" 
             fill="none" 
             viewBox="0 0 24 24"

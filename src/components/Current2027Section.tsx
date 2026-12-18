@@ -1,5 +1,5 @@
-import { fund2027Surface, fund2027Panel } from './fund2027Appearance';
-import { useMemo } from 'react';
+import { fund2027Input, fund2027LinkBtn, fund2027Surface, fund2027Panel } from './fund2027Appearance';
+import { useMemo, useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope, type NormativeData } from '../domain';
 import { current2027Labels, type Current2027Component, type Current2027Evidence, type Current2027Review } from '../domain/current2027';
@@ -8,13 +8,12 @@ import { calculateFundCompletely } from '../logic/calculation/fundEngine';
 import { normalizeInput } from '../application/input/inputNormalizer';
 import FinancialMath from '../utils/financialMath';
 import { formatCurrency } from '../utils/formatters';
-import { MonetaryInput } from './shared/MonetaryInput';
 import { focusArt23Source, returnToArt23 } from './art23Navigation';
 import { Overtime2027Operations } from './Overtime2027Operations';
 import { DocumentReference2027 } from './DocumentReference2027';
 
-const input = 'mt-1 block w-full rounded border p-2 text-sm text-slate-900 bg-white';
-const button = 'text-red-800 underline font-semibold text-sm';
+const input = fund2027Input;
+const button = fund2027LinkBtn;
 const money = (value?: number) => value == null ? 'Da acquisire' : formatCurrency(value);
 export const current2027Routes = { eq: 'fondoEQ', dirigenza: 'fondoDirigenza', segretario: 'fondoSegretario' } as const;
 const sources: Record<Current2027Component, string> = {
@@ -27,32 +26,40 @@ const sources: Record<Current2027Component, string> = {
 
 export function Current2027EvidenceFields({ id }: { id: Current2027Component }) {
   const { state, dispatch, setScopeAndTab } = useAppContext();
+  const [docSourcesOpen, setDocSourcesOpen] = useState<Record<string, boolean>>({});
   if (state.currentYear !== 2027 || state.hydratedSnapshotKey !== state.currentEntity?.id + ':2027') return null;
   const annual = state.fundData.annualData;
   const review = annual.quadroRisorse2027 ?? {};
   const evidence = review.evidence?.[id] ?? {};
   const secretaryPercent = state.fundData.fondoSegretarioComunaleData.fin_percentualeCoperturaPostoSegretario;
+  const hasDocValues = Boolean(evidence.source?.trim() || evidence.reason?.trim());
+  const showDocSources = docSourcesOpen[id] ?? hasDocValues;
   const update = (patch: Partial<Current2027Review>) =>
     dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { quadroRisorse2027: { ...review, ...patch } } });
   const edit = (patch: Partial<Current2027Evidence>) =>
     update({ evidence: { ...review.evidence, [id]: { ...evidence, ...patch } } });
-  const currencyInput = (label: string, value: number | undefined, path: string, change: (value?: number) => void) =>
-    <label>{label}<MonetaryInput acceptLocaleDecimal className={input} value={value ?? ''} monetaryPath={path}
-      placeholder="Da acquisire" onChange={event => change(event.target.value === '' ? undefined : Number(event.target.value))} /></label>;
   return <section id={'risorse2027-' + id} className={fund2027Surface} tabIndex={-1}>
     <details open={id === 'straordinario'}>
-      <summary className="cursor-pointer font-semibold">{id === 'straordinario' ? 'Stanziamento per straordinario 2027' : 'Atto e trattamento 2027 · ' + current2027Labels[id]}</summary>
-      <fieldset disabled={state.fundData.metadata?.snapshotStatus !== 'OPEN'} className="mt-3 space-y-3">
+      <summary className="cursor-pointer text-lg font-semibold">{id === 'straordinario' ? 'Stanziamento per straordinario 2027' : 'Atto e trattamento 2027 · ' + current2027Labels[id]}</summary>
+      <fieldset disabled={state.fundData.metadata?.snapshotStatus !== 'OPEN'} className="mt-3 space-y-4">
         <legend className="sr-only">{current2027Labels[id]} 2027</legend>
-        {id === 'segretario' && <label>Attribuzione del segretario nel 2027
+        {id === 'straordinario' && (
+          <div className="space-y-1 text-xs text-slate-700">
+            <p>
+              <strong>Art. 14 CCNL 01.04.1999 · Artt. 24, 37 e 39 CCNL 28.10.2026 · D.L. 23/2026.</strong>{' '}
+              Il Fondo straordinario è un aggregato autonomo esposto sulla propria riga del Quadro risorse 2027, distinto dal Fondo risorse decentrate.
+            </p>
+          </div>
+        )}
+        {id === 'segretario' && <label className="block text-sm font-medium">Attribuzione del segretario nel 2027
           <select className={input} value={review.secretaryMode ?? ''} onChange={event =>
             update({ secretaryMode: (event.target.value || undefined) as Current2027Review['secretaryMode'] })}>
             <option value="">Da acquisire</option><option value="entity">Interamente a carico dell’ente</option>
-            <option value="shared">In convenzione</option><option value="none">Inapplicabile all’ente</option>
+            <option value="shared">In convenzione</option><option value="scavalco">Solo a scavalco / reggenza</option><option value="none">Inapplicabile all’ente</option>
           </select>
         </label>}
         {id === 'segretario' && (review.secretaryMode === 'shared' || (review.secretaryMode === 'entity' && secretaryPercent != null && secretaryPercent !== 100)) &&
-          <label>Percentuale a carico dell’ente
+          <label className="block text-sm font-medium">Percentuale a carico dell’ente
             <input className={input} name="fin_percentualeCoperturaPostoSegretario" type="number" min="0" max="100" step="0.01"
               placeholder="Da acquisire" value={secretaryPercent ?? ''} onChange={event => {
                 const raw = event.target.value;
@@ -61,22 +68,41 @@ export function Current2027EvidenceFields({ id }: { id: Current2027Component }) 
                 dispatch({ type: 'UPDATE_FONDO_SEGRETARIO_COMUNALE_DATA',
                   payload: { fin_percentualeCoperturaPostoSegretario: raw === '' ? undefined : value } });
               }} />
-            <span>Inserisci gli importi delle voci prima del riparto.</span>
+            <span className="mt-1 block text-xs text-slate-600">Inserisci gli importi delle voci prima del riparto.</span>
           </label>}
-        {id === 'straordinario' && <div className="grid gap-3 md:grid-cols-2">
-          {currencyInput('Stanziamento ordinario di partenza (€)', annual.fondoLavoroStraordinario, 'annualData.fondoLavoroStraordinario',
-            fondoLavoroStraordinario => dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { fondoLavoroStraordinario } }))}
-        </div>}
-        <div className="grid gap-3 md:grid-cols-2">
-          <DocumentReference2027 label={'Atto e riferimento · ' + current2027Labels[id]} value={evidence.source} onChange={source => edit({ source })} />
-          <label>Motivi, quote già comprese e dati da acquisire · {current2027Labels[id]}<textarea className={input} value={evidence.reason ?? ''} placeholder="Da acquisire" onChange={event => edit({ reason: event.target.value })} /></label>
+        <div className="pt-1">
+          <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              className="rounded border-slate-300 text-red-800 focus:ring-red-800"
+              checked={showDocSources}
+              onChange={event => setDocSourcesOpen(prev => ({ ...prev, [id]: event.target.checked }))}
+            />
+            <span>Vuoi introdurre i riferimenti documentali e note?</span>
+            <span className="text-slate-400">(facoltativo)</span>
+          </label>
+          {showDocSources && (
+            <div className="mt-2 grid gap-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3 md:grid-cols-2">
+              <DocumentReference2027 label={'Atto e riferimento · ' + current2027Labels[id]} value={evidence.source} onChange={source => edit({ source })} />
+              <label className="block text-sm font-medium">
+                Note, quote già comprese o precisazioni · {current2027Labels[id]}
+                <textarea className={input} value={evidence.reason ?? ''} placeholder="Facoltativo" onChange={event => edit({ reason: event.target.value })} />
+              </label>
+            </div>
+          )}
         </div>
-        <label className="flex items-start gap-2"><input type="checkbox" checked={evidence.confirmed === true}
-          onChange={event => edit({ confirmed: event.target.checked })} />
-          Ho verificato sugli atti le quote indicate, compresi gli eventuali zeri</label>
-        <label className="flex items-start gap-2"><input type="checkbox" checked={evidence.forecast === true}
-          onChange={event => edit({ forecast: event.target.checked })} />
-          Importi previsionali, da verificare a consuntivo</label>
+        <div className="space-y-2 text-sm text-slate-800">
+          <label className="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" className="mt-1 rounded border-slate-300 text-red-800 focus:ring-red-800" checked={evidence.confirmed === true}
+              onChange={event => edit({ confirmed: event.target.checked })} />
+            <span>Ho verificato sugli atti le quote indicate, compresi gli eventuali zeri</span>
+          </label>
+          <label className="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" className="mt-1 rounded border-slate-300 text-red-800 focus:ring-red-800" checked={evidence.forecast === true}
+              onChange={event => edit({ forecast: event.target.checked })} />
+            <span>Importi previsionali, da verificare a consuntivo</span>
+          </label>
+        </div>
         {id === 'straordinario' && <Overtime2027Operations key={state.hydratedSnapshotKey} />}
       </fieldset>
     </details>
@@ -95,7 +121,7 @@ export function Current2027EvidenceFields({ id }: { id: Current2027Component }) 
 }
 
 export function Current2027Section({ normative }: { normative: NormativeData }) {
-  const { state, dispatch, setScopeAndTab } = useAppContext();
+  const { state, setScopeAndTab } = useAppContext();
   const fund = state.fundData;
   const rows = useMemo(() => {
     const input = normalizeInput(fund);
@@ -113,22 +139,20 @@ export function Current2027Section({ normative }: { normative: NormativeData }) 
       void setScopeAndTab(NavigationScope.FONDO, current2027Routes[id]);
       return;
     }
-    const section = document.getElementById('risorse2027-' + id);
-    const details = section?.querySelector('details');
-    if (details) details.open = true;
-    section?.focus();
-    section?.scrollIntoView({ block: 'start' });
+    focusArt23Source('risorse2027-' + id);
   }
   return <details id="quadro-risorse-2027" open className={fund2027Surface}>
     <summary className="cursor-pointer text-lg font-semibold">Quadro delle risorse 2027 ai fini del limite</summary>
     <div className="mt-3 space-y-3">
-      <label className="block max-w-sm">Dirigenza in servizio nel 2027
-        <select className={input} disabled={fund.metadata?.snapshotStatus !== 'OPEN'}
-          value={fund.annualData.hasDirigenza == null ? '' : String(fund.annualData.hasDirigenza)}
-          onChange={event => dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { hasDirigenza: event.target.value === '' ? undefined : event.target.value === 'true' } })}>
-          <option value="">Da acquisire</option><option value="true">Presente</option><option value="false">Assente</option>
-        </select>
-      </label>
+      {fund.annualData.hasDirigenza == null && (
+        <p className="text-sm text-amber-900">
+          Presenza dirigenza non ancora impostata: indicala nella scheda iniziale{' '}
+          <button type="button" className={button} onClick={() => focusArt23Source('dati-ente-2027')}>
+            Apri Dati dell’ente
+          </button>
+          .
+        </p>
+      )}
       <ScrollableTable label="Quadro delle risorse 2027">
         <table className="w-full text-left text-sm">
           <thead><tr>{['Componente e fonte', 'Importo corrente', 'Quota rilevante', 'Quota esclusa', 'Riscontro e dati da acquisire'].map(label =>

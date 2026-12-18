@@ -2,6 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --fp-primary: #c8102e;
+  --fp-primary-hover: #9e0b22;
+  --fp-primary-soft: #fdf2f4;
+  --fp-error-bg: #fef2f2;
+  --fp-error-text: #991b1b;
+  --fp-error-border: #fecaca;
+  --fp-bg: #f8f9fa;
+  --fp-surface: #ffffff;
+  --fp-border: #e2e8f0;
+}
+
 /* Custom scrollbar */
 .custom-scrollbar::-webkit-scrollbar {
   width: 8px;
@@ -21,13 +33,45 @@
   background: #94a3b8;
 }
 
-/* Input focus rings matching theme */
-input:focus {
+/* Input focus rings matching FP CGIL institutional palette */
+input:focus,
+select:focus,
+textarea:focus {
   outline: none;
-  border-color: #e50611;
-  box-shadow: 0 0 0 3px rgba(229, 6, 17, 0.1);
+  border-color: #c8102e;
+  box-shadow: 0 0 0 2px rgba(200, 16, 46, 0.14);
+}
+
+.fp-tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 body {
   font-family: "Inter", sans-serif;
+}
+
+@media print {
+  body.printing-guida-scheda *,
+  body.printing-raccolta-articolo *,
+  body.printing-compensatore-riepilogo * {
+    visibility: hidden;
+  }
+  body.printing-guida-scheda #guida-scheda-print-area,
+  body.printing-guida-scheda #guida-scheda-print-area *,
+  body.printing-raccolta-articolo #raccolta-articolo-print-area,
+  body.printing-raccolta-articolo #raccolta-articolo-print-area *,
+  body.printing-compensatore-riepilogo #compensatore-riepilogo-print-area,
+  body.printing-compensatore-riepilogo #compensatore-riepilogo-print-area * {
+    visibility: visible;
+  }
+  body.printing-guida-scheda #guida-scheda-print-area,
+  body.printing-raccolta-articolo #raccolta-articolo-print-area,
+  body.printing-compensatore-riepilogo #compensatore-riepilogo-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    border: none;
+    box-shadow: none;
+  }
 }

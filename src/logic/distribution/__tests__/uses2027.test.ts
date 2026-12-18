@@ -46,11 +46,11 @@ describe('Disponibilità 2027 ex art. 38, comma 1', () => {
     const model = resolveUses2027(a, d, result, employees);
     expect(model.allowance).toMatchObject({ first: 192.36, second: 412.47, increment: 123.93, annual: 604.83,
       priorityUsed: 123.93, incrementEstimated: false, needed: false });
-    expect(model.rows.find(item => item.kind === 'progression')).toMatchObject({ personnelAmount: 1646.42, effective: 1646.42 });
-    expect(model.fixed).toBe(2251.25);
+    expect(model.rows.find(item => item.kind === 'progression')).toMatchObject({ personnelAmount: 1634.82, effective: 1634.82 });
+    expect(model.fixed).toBe(2239.65);
     expect(resolveUses2027(a, d, result, []).rows.find(item => item.kind === 'allowance')).toMatchObject({ effective: undefined });
     Object.assign(review.fixed!.progression!, { releaseMode: 'before', releaseAmount: 100, releaseSource: 'Elenco', releaseCause: 'cessation' });
-    expect(resolveUses2027(a, d, result, employees).fixed).toBe(2251.25);
+    expect(resolveUses2027(a, d, result, employees).fixed).toBe(2239.65);
   });
   it('riusa €107.000 e espone €77.000 disponibili, di cui €75.000 privi del vincolo', () => {
     const { fund, run } = setup();
@@ -102,5 +102,32 @@ describe('Disponibilità 2027 ex art. 38, comma 1', () => {
     expect(run().rows[0]).toMatchObject({ difference: 600, document: 30000, aggregate: 29400, effective: 30000 });
     row.mode = 'aggregate';
     expect(run().rows[0]).toMatchObject({ difference: 600, effective: 29400 });
+  });
+
+  it('calcola l’indennità giornaliera ferie O16 dall’elenco personale usando somma 2026 e giorni ferie 2027', () => {
+    const { a, d, entries } = setup();
+    const employees = [
+      {
+        id: 'emp-1',
+        fullYearService: true,
+        areaQualifica: AreaQualifica.ISTRUTTORE,
+        previousYearAllowancesTotal: 1560, // 1560 / 312 = € 5,00 >= 3,00 -> 28 * 5 = € 140,00
+        vacationDays2027: 28,
+      },
+      {
+        id: 'emp-2',
+        fullYearService: true,
+        areaQualifica: AreaQualifica.ISTRUTTORE,
+        previousYearAllowancesTotal: 900, // 900 / 312 = € 2,88 < 3,00 -> € 0,00
+        vacationDays2027: 28,
+      },
+    ];
+    const result = { canonicalFund: deriveCanonicalFundResult(entries) } as CalculationResult;
+    const model = resolveUses2027(a, d, result, employees);
+    expect(model.personnelVacation).toEqual({
+      total: 140,
+      eligibleCount: 1,
+      evaluatedCount: 2,
+    });
   });
 });

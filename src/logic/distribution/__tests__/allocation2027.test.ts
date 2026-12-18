@@ -64,9 +64,46 @@ describe('Prospetto annuale di utilizzo 2027', () => {
     expect(projectVacationAllowance2027({ previousYearShift: 936, previousYearExternalService: 0,
       previousYearWorkingConditions: 0, vacationDays: 20 })).toMatchObject({ dailyAmount: 3, amount: 60, eligible: true });
     expect(projectVacationAllowance2027({ previousYearShift: 936, vacationDays: 20 })).toBeUndefined();
-    expect(projectPerformancePlan2027({ available: 5500, total: 3000, individual: 50, premium: 30,
-      beneficiaries: 20, personnel: 10, simulation: true, entityObjectives: false })).toMatchObject({
-      count: 2, proposal: { individuale: 1455, organizzativa: 1455, maggiorazione: 90 },
+    expect(projectPerformancePlan2027({
+      availableTotal: 10000,
+      availableVariable: 10000,
+      availableStable: 0,
+      individualPercent: 50,
+      premiumPercent: 30,
+      beneficiariesPercent: 20,
+      personnelCount: 10,
+      entityObjectives: false,
+      projects: [{ id: 'p1', title: 'Progetto A', amount: 1000 }],
+      simulation: true,
+    })).toMatchObject({
+      status: 'AVAILABLE',
+      individualTotal: 5000,
+      organisationalTotal: 5000,
+      projectsTotal: 1000,
+      organisationalNet: 4000,
+      averageIndividualAward: 500,
+      premiumPerBeneficiary: 150,
+      beneficiaryCount: 2,
+      premiumTotal: 300,
+      individualOrdinary: 4700,
+      art48Applicable: true,
+      art48Issues: [],
+    });
+
+    // Fino a 5 dipendenti l'art. 48 non si applica
+    expect(projectPerformancePlan2027({
+      availableTotal: 10000,
+      individualPercent: 50,
+      premiumPercent: 30,
+      beneficiariesPercent: 20,
+      personnelCount: 5,
+      entityObjectives: false,
+      simulation: false,
+    })).toMatchObject({
+      status: 'AVAILABLE',
+      art48Applicable: false,
+      premiumTotal: 0,
+      individualOrdinary: 5000,
     });
   });
   it('riconcilia la riserva una volta e calcola prevalenza e performance separatamente', () => {
@@ -114,16 +151,29 @@ describe('Prospetto annuale di utilizzo 2027', () => {
     expect(run()).toMatchObject({ paid: 120000, outstanding: 180000, agreed: { allocated: 300000 } });
   });
 
-  it('verifica la fonte prioritaria anche quando la lettera a) è già compresa nella stabile', () => {
+  it('non genera blocchi art. 38 c. 4, espone il budget automatico performance e calcola economie automatiche in Fase 2', () => {
     const { a, run } = setup();
-    a.riparto2027 = { allowances: { conditions: { applicable: true, daily: 1.50, days: 200, act: 'Turni' } },
-      rows: [{ id: 'r', institute: 'conditions', source: 'stable', proposed: 100, topUp: 100, act: 'P1' }] };
-    expect(run()).toMatchObject({ priorityCapacity: 13000, allowanceChecks: [{ required: 10000, pledged: 10000 }, {}] });
-    expect(run().issues.some(issue => issue.target === 'priorita-indennita-2027')).toBe(true);
-    a.riparto2027.rows![0].source = 'priority';
-    expect(run().issues).toEqual([]);
-    a.riparto2027.allowances!.conditions!.days = undefined;
-    expect(run().issues[0]).toMatchObject({ target: 'adeg-conditions', message: expect.stringContaining('giornate pertinenti') });
+    // Stabile libera = 70000, Variabile libera = 5000 -> Free = 75000
+    // Inseriamo indennità condizioni lavoro su variable da 1000 e nessuna riga performance -> budget performance automatico = 74000 (4000 var + 70000 stab)
+    a.riparto2027 = {
+      phase: 'distribution',
+      rows: [{ id: 'r', institute: 'conditions', source: 'variable', proposed: 1000, paid: 700, savings: 300, act: 'P1' }],
+    };
+    const res = run();
+    expect(res.allowanceChecks).toEqual([]);
+    expect(res.issues.some(issue => issue.target === 'priorita-indennita-2027' || issue.target.startsWith('adeg-'))).toBe(false);
+    expect(res.performanceBudget).toEqual({
+      availableTotal: 7400000,
+      availableVariable: 400000,
+      availableStable: 7000000,
+      nonPerformanceAllocated: 100000,
+    });
+    expect(res.closeout).toMatchObject({
+      savingsOnAgreed: 30000,
+      unallocated: 7400000,
+      expectedSavings: 7430000,
+      status: 'DA_VERIFICARE', // qui manca almeno il 30% di Vnet in performance
+    });
   });
 
   it('recupera le proposte già salvate senza riscrivere gli importi storici', () => {
@@ -132,5 +182,167 @@ describe('Prospetto annuale di utilizzo 2027', () => {
     const before = structuredClone(fund);
     expect(run().rows).toContainEqual(expect.objectContaining({ institute: 'welfare', proposed: 562, recovered: 'p_pianiWelfare' }));
     expect(fund).toEqual(before);
+  });
+
+  it('garantisce corrispondenza esatta tra costituzione e distribuzione per le disposizioni di legge (in difetto e in eccesso)', () => {
+    const { fund, a, entries, run } = setup();
+    entries[4] = {
+      ...entries[4],
+      amount: 5000,
+      provenance: {
+        kind: 'e',
+        statutoryCode: 'art45_dlgs36_2023',
+        statutorySource: 'Art. 45, D.Lgs. 36/2023, come modificato dal D.Lgs. 209/2024 e dal D.L. 73/2025',
+        title: 'Incentivi per funzioni tecniche relativi a lavori, servizi e forniture',
+        destination: 'Incentivi per funzioni tecniche relativi a lavori, servizi e forniture',
+        act: 'Titolo tecnico',
+      },
+    };
+    expect(FundDataSchema.safeParse(fund).success).toBe(true);
+
+    // Senza righe manuali in riparto2027, la riga vincolata generata rispecchia esattamente denominazione, norma e importo
+    const initial = run();
+    expect(initial.sources.find(s => s.id === 'tech')).toMatchObject({
+      name: 'Incentivi per funzioni tecniche relativi a lavori, servizi e forniture',
+      normativeSource: 'Art. 45, D.Lgs. 36/2023, come modificato dal D.Lgs. 209/2024 e dal D.L. 73/2025',
+      capacity: 500000,
+    });
+    expect(initial.rows).toContainEqual(
+      expect.objectContaining({ id: 'vincolo:tech', institute: 'statutory', source: 'tech', proposed: 5000 })
+    );
+    expect(initial.issues).toEqual([]);
+
+    // In difetto (€ 4.000 invece di € 5.000) -> segnala scostamento
+    a.riparto2027 = {
+      rows: [{ id: 'vincolo:tech', institute: 'statutory', source: 'tech', proposed: 4000 }],
+    };
+    expect(run().issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          target: 'vincolo:tech',
+          message: expect.stringMatching(/deve corrispondere all’importo in costituzione \(€\s*5\.000,00\)/),
+        }),
+      ])
+    );
+
+    // In eccesso (€ 6.000 invece di € 5.000) -> segnala superamento
+    a.riparto2027.rows![0].proposed = 6000;
+    expect(run().issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          target: 'vincolo:tech',
+          message: expect.stringMatching(/è superata di €\s*1\.000,00/),
+        }),
+      ])
+    );
+
+    // Allineato (€ 5.000) -> nessun rilievo
+    a.riparto2027.rows![0].proposed = 5000;
+    expect(run().issues).toEqual([]);
+  });
+
+  it('conserva la base variabile documentata quando è presente D.03 senza risorsa insieme a risorse escluse ex lett. e)', () => {
+    const { entries, run } = setup();
+    entries.push({
+      id: 'ART37_CUT:d03-cap',
+      component: 'VARIABLE',
+      operation: 'DEDUCTION',
+      competenceYear: 2027,
+      amount: 1000,
+      art23Treatment: 'SUBJECT',
+      source: 'MANUAL',
+      status: 'VALID',
+      provenance: { code: 'D.03' },
+    });
+    // Variabili soggette = € 6.000 (entries[2]) - € 1.000 (entries[3]) - € 1.000 D.03 = basis € 4.000; esclusa = € 2.000
+    const res = run();
+    expect(res.basis).toBe(400000);
+    expect(res.excluded).toBe(200000);
+  });
+
+  it('distingue O08 (in prevalenza a-f) dagli istituti ulteriori Sez. 5 (esclusi da prevalenza), verifica O/N15 stabile e separa economie 2028 in automatico', () => {
+    const { fund, a, run } = setup();
+    a.riparto2027 = {
+      agreement: 'CCI 2027',
+      rows: [
+        // Vnet = 5000 euro -> performance min = 1500, majority min = 2501
+        { id: 'r1', institute: 'individual', source: 'variable', proposed: 1500, agreed: 1500, paid: 1500 },
+        { id: 'r2', institute: 'ordinaryNightHoliday', source: 'variable', proposed: 1100, agreed: 1100, paid: 1000, savings: 100 }, // O08 conta tra a-f -> group = 2600 >= 2501!
+        { id: 'r3', institute: 'internalTeaching', source: 'variable', proposed: 400, agreed: 400, paid: 400 }, // N19 Sez. 5 NON conta in a-f
+        { id: 'r4', institute: 'personal', source: 'variable', proposed: 200 }, // O/N15 su variabile -> issue copertura stabile
+        { id: 'vincolo:tech', institute: 'statutory', source: 'tech', proposed: 2000, agreed: 2000, paid: 1500, savings: 500 },
+      ],
+    };
+    const res = run();
+    expect(res.proposal.group).toBe(260000);
+    expect(res.proposal.majorityGap).toBe(0);
+    expect(res.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ target: 'r4', message: expect.stringContaining('risorse stabili correnti') }),
+      ])
+    );
+    // Ripartizione economie: stabile libero (70000), variabile libero unallocated (5000 - (1500+1100+400) = 2000) + 100 savings = 2100, vincolate = 500
+    expect(res.closeout.stableCarryoverSavings).toBe(7000000);
+    expect(res.closeout.variableBudgetSavings).toBe(210000);
+    expect(res.closeout.restrictedSavings).toBe(50000);
+    // Also verify projectVacationAllowance2027 accepts combined total
+    expect(projectVacationAllowance2027({ previousYearCombinedTotal: 1560, vacationDays: 10 })).toMatchObject({
+      dailyAmount: 5,
+      eligible: true,
+      amount: 50,
+    });
+    expect(FundDataSchema.safeParse(fund).success).toBe(true);
+  });
+
+  it('genera automaticamente in tempo reale performance, progetti e consuntivo Fase 2 con split variabile/stabile', () => {
+    const { fund, a, run } = setup();
+    // Stabile libera = 70.000, Variabile libera = 5.000 -> Free = 75.000.
+    // Impostiamo 65.000 su shifts stabile -> residuo performance = 10.000 (5.000 variabile + 5.000 stabile).
+    a.riparto2027 = {
+      phase: 'distribution',
+      rows: [{ id: 'shifts-1', institute: 'shifts', source: 'stable', proposed: 65000, paid: 65000 }],
+      organisationalProjects: [
+        { id: 'p1', title: 'Progetto sicurezza', amount: 1000, paid: 700, savings: 300 },
+      ],
+      performanceConsuntivo: {
+        individualPaid: 5000,
+        individualSavings: 0,
+        organisationalPaid: 3500,
+        organisationalSavings: 500,
+      },
+    };
+    fund.distribuzioneRisorseData.criteri_percPerfIndividuale = 50; // 5.000 ind, 5.000 org (4.000 netta + 1.000 progetto)
+
+    const res = run();
+    expect(res.autoPerformanceActive).toBe(true);
+    expect(res.proposal.freeBalance).toBe(0);
+    expect(res.proposal.performance).toBe(500000); // tutta la variabile libera (5.000) coperta da N02
+    expect(res.proposal.performanceGap).toBe(0);
+    expect(res.rows.find(r => r.id === 'proposta-performance-2027:individual')).toMatchObject({
+      institute: 'individual',
+      source: 'variable',
+      proposed: 5000,
+      paid: 5000,
+      savings: 0,
+    });
+    expect(res.rows.find(r => r.id === 'proposta-performance-2027:organisational')).toMatchObject({
+      institute: 'organisational',
+      source: 'stable',
+      proposed: 4000,
+      paid: 3500,
+      savings: 500,
+    });
+    expect(res.rows.find(r => r.id === 'proposta-performance-2027:project:p1')).toMatchObject({
+      institute: 'organisational',
+      source: 'stable',
+      proposed: 1000,
+      paid: 700,
+      savings: 300,
+    });
+    // Economie automatiche Fase 2: 500 (org netta) + 300 (progetto) = 800 su stabile; 2.000 vincolate non assegnate su tech
+    expect(res.closeout.savingsOnAgreed).toBe(80000);
+    expect(res.closeout.stableCarryoverSavings).toBe(80000);
+    expect(res.closeout.variableBudgetSavings).toBe(0);
+    expect(FundDataSchema.safeParse(fund).success).toBe(true);
   });
 });

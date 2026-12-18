@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import normative from '../../../public/normativa.json';
 import type { FundData, NormativeData } from '../../domain';
@@ -277,4 +278,47 @@ it('legge gli estremi nelle posizioni e colonne del formato 31e5d93', async () =
   const result = await readFundWorkbook2027(await file.xlsx.writeBuffer(), practice(), norme, entity);
   expect(result.data.annualData.aperturaFondo2027?.review).toBe('Verbale 9');
   expect(result.data.annualData.straordinario2027?.specific?.[0]).toMatchObject({ amount: 0, fundingTitle: 'Atto 3' });
+});
+
+it('legge workbook OOXML con prefisso x: (fallback SheetJS) rifiutando comunque le formule', async () => {
+  const file = await workbook();
+  setValue(file, 'Parte stabile 2026', 'annualData.aperturaFondo2027.stableAmount', 66243.85);
+  const rawBuffer = await file.xlsx.writeBuffer();
+
+  const zip = await JSZip.loadAsync(rawBuffer);
+  const workbookXml = await zip.file('xl/workbook.xml')!.async('string');
+  const prefixedXml = workbookXml
+    .replace('<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', '<x:workbook xmlns:x="http://schemas.openxmlformats.org/spreadsheetml/2006/main"')
+    .replace(/<\/workbook>/g, '</x:workbook>')
+    .replace(/<(\/?)(sheet|sheets|bookViews|workbookView|calcPr|definedNames|definedName|fileVersion|workbookPr)\b/g, '<$1x:$2');
+  zip.file('xl/workbook.xml', prefixedXml);
+  const prefixedBuffer = await zip.generateAsync({ type: 'arraybuffer' });
+
+  await expect(new ExcelJS.Workbook().xlsx.load(prefixedBuffer)).rejects.toThrow();
+
+  const imported = await readFundWorkbook2027(prefixedBuffer, practice(), norme, entity);
+  expect(imported.data.annualData.aperturaFondo2027?.stableAmount).toBe(66243.85);
+  expect(imported.changes.some(c => c.label.includes('Parte stabile netta del Fondo 2026'))).toBe(true);
+
+  setValue(file, 'Parte stabile 2026', 'annualData.aperturaFondo2027.stableAmount', { formula: '1+1', result: 2 });
+  const formulaZip = await JSZip.loadAsync(await file.xlsx.writeBuffer());
+  formulaZip.file('xl/workbook.xml', prefixedXml);
+  const formulaBuffer = await formulaZip.generateAsync({ type: 'arraybuffer' });
+  await expect(readFundWorkbook2027(formulaBuffer, practice(), norme, entity)).rejects.toThrow(/formule/);
+});
+
+it('accetta la sigla provinciale tra parentesi sul nome ente ma rifiuta province o enti diversi', async () => {
+  const cantello = createEmptyFundData(2027, 'Comune di Cantello');
+  const fileWithProvince = await makeFundWorkbook2027(cantello, norme, 'Comune di Cantello (VA)');
+
+  const accepted = await readFundWorkbook2027(fileWithProvince, createEmptyFundData(2027, 'Comune di Cantello'), norme, 'Comune di Cantello');
+  expect(accepted.changes).toEqual([]);
+
+  await expect(
+    readFundWorkbook2027(fileWithProvince, createEmptyFundData(2027, 'Comune di Cantello (MI)'), norme, 'Comune di Cantello (MI)'),
+  ).rejects.toThrow('diverso');
+
+  await expect(
+    readFundWorkbook2027(fileWithProvince, practice(), norme, 'Altro ente'),
+  ).rejects.toThrow('diverso');
 });

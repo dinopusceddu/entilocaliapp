@@ -43,8 +43,7 @@ export function reconcileCompartmentOpening(opening: FundOpening2027) {
     if (!row.area || row.units == null || !Number.isSafeInteger(row.units) || row.units <= 0 || !row.eligibility || !row.term)
       return [{ id: row.id, message: 'Indica area, unità, tipo di rapporto e presenza tra i destinatari alla data richiesta.' }];
     if (row.eligibility !== 'inScope') return [];
-    if (!row.hours || ((row.hours === 'native' || row.hours === 'converted')
-      && (row.percentage == null || row.percentage <= 0 || row.percentage >= 100)))
+    if (!row.hours || (row.hours === 'native' && (row.percentage == null || row.percentage <= 0 || row.percentage >= 100)))
       return [{ id: row.id, message: 'Verifica percentuale e origine del part-time nel contratto iniziale e nell’eventuale atto di trasformazione.' }];
     if (row.hours === 'native') native.push({ id: row.id, area: row.area, numeroDipendenti: row.units, percentualePartTime: row.percentage! });
     else whole[row.area] = (whole[row.area] ?? 0) + row.units;

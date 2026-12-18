@@ -1,4 +1,4 @@
-import type { AnnualData, FondoAccessorioDipendenteData } from '../../domain';
+import type { AnnualData, FondoAccessorioDipendenteData, FondoElevateQualificazioniData } from '../../domain';
 import { openingRequirements } from '../../domain/fundOpening2027';
 import FinancialMath from '../../utils/financialMath';
 import { mapLegacyTipologiaEnteToArt33EntityType } from '../shared/art33ApplicationPolicy';
@@ -14,7 +14,11 @@ const labels = {
   inapplicable: 'Inapplicabile',
 } as const;
 
-export function resolveDl25Instruction2027(annual: AnnualData, fad: FondoAccessorioDipendenteData) {
+export function resolveDl25Instruction2027(
+  annual: AnnualData,
+  fad: FondoAccessorioDipendenteData,
+  eq?: Partial<FondoElevateQualificazioniData>
+) {
   const facts = annual.dl25 ?? {};
   const instruction = facts.instruction2027 ?? {};
   const evidence = annual.risorseStabili2027?.rows?.d;
@@ -39,8 +43,23 @@ export function resolveDl25Instruction2027(annual: AnnualData, fad: FondoAccesso
   const delta = decision === 'NOT_EXERCISED' ? 0
     : decision && gross != null && (decision === 'ADDITIONAL' || included != null)
       ? sum(gross, decision === 'TOTAL' ? -included! : 0) : undefined;
+  const d12Transfer = sum(
+    ...(annual.costituzione2027?.reductions ?? [])
+      .filter(r => r.code === 'D.12')
+      .map(r => Math.max(0, FinancialMath.subtractExact(r.amount ?? 0, r.absorbed ?? 0)))
+  );
+  const eqDl25 = Math.max(0, eq?.va_dl25_2025_armonizzazione ?? 0);
+  const eqDl25Direct = Math.max(0, FinancialMath.subtractExact(eqDl25, d12Transfer));
+  const combinedDelta = delta != null
+    ? sum(delta, eqDl25Direct)
+    : eqDl25Direct > 0
+      ? eqDl25Direct
+      : undefined;
   const carry = resolveDl25CarryForward({ referenceYear: 2027, use2027Inputs: true, totalCeiling: maximum,
-    priorCumulativeApplied: used, priorStockProvenance: facts.priorStockProvenance, currentYearDelta: delta });
+    priorCumulativeApplied: used, priorStockProvenance: facts.priorStockProvenance, currentYearDelta: combinedDelta });
+  const combinedExceedsRemaining =
+    carry.issues.includes('DL25_DELTA_EXCEEDS_RESIDUAL') ||
+    (carry.remainingCapacity != null && combinedDelta != null && combinedDelta > carry.remainingCapacity);
   const historicalIssue = included == null
     ? 'Acquisisci dal prospetto 2026 la quota D.L. 25 già compresa nella stabile o il riscontro che attesta zero.'
     : included > (opening.stableAmount ?? 0)
@@ -72,7 +91,9 @@ export function resolveDl25Instruction2027(annual: AnnualData, fad: FondoAccesso
     decision === 'NOT_EXERCISED' && (gross ?? 0) > 0 && 'Riconcilia l’importo presente con la decisione di non esercitare nuove quote.',
     !!decision && decision !== 'NOT_EXERCISED' && gross == null && 'Indica l’importo disposto per la parte stabile del Fondo dipendenti.',
     delta != null && delta < 0 && 'L’importo complessivo è inferiore alla quota già consolidata. Verifica gli atti prima di procedere.',
-    carry.issues.includes('DL25_DELTA_EXCEEDS_RESIDUAL') && 'L’importo aggiuntivo supera la capacità residua. Correggi l’importo o verifica la base di calcolo.',
+    combinedExceedsRemaining && (eqDl25Direct > 0
+      ? 'La somma tra incremento FRD e quota EQ D.L. 25/2025 supera la capacità residua del limite del 48%. Correggi gli importi o verifica la base di calcolo.'
+      : 'L’importo aggiuntivo supera la capacità residua. Correggi l’importo o verifica la base di calcolo.'),
     delta != null && delta > 0 && financialIssue,
   ].filter((issue): issue is string => typeof issue === 'string' && issue.length > 0);
   const ready = !inapplicable && issues.length === 0;
@@ -82,6 +103,7 @@ export function resolveDl25Instruction2027(annual: AnnualData, fad: FondoAccesso
     : exhausted && !issues.length && !(delta && delta > 0) ? labels.exhausted
     : confirmed ? labels.applied : labels.draft;
   return { scope, inapplicable, threshold, baseline, maximum, used, included, gross, delta, status, ready,
+    eqDl25, d12Transfer, eqDl25Direct, combinedDelta, combinedExceedsRemaining,
     remaining: carry.remainingCapacity, after: carry.remainingAfterApplication,
     amount: confirmed ? delta ?? 0 : undefined, source, issues };
 }

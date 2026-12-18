@@ -15,7 +15,7 @@ export interface Current2027Evidence {
 }
 export interface Current2027Review {
   evidence?: Partial<Record<Current2027Component, Current2027Evidence>>;
-  secretaryMode?: 'entity' | 'shared' | 'none';
+  secretaryMode?: 'entity' | 'shared' | 'scavalco' | 'none';
   overtimeExcluded?: number;
 }
 

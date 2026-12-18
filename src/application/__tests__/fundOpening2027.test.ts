@@ -58,6 +58,7 @@ describe('Apertura documentale del Fondo 2027', () => {
     expect(openingRequirements(saved.aperturaFondo2027!)).toEqual([]);
     expect(openingRequirements({ ...saved.aperturaFondo2027, outcome: 'conditional' }))
       .toContain('Conferma delle condizioni poste dal revisore');
+    expect(openingRequirements({ stableAmount: 100000, actsVerified: true })).toEqual([]);
   });
   it('rifiuta una pratica riferita a un esercizio diverso', () => {
     expect(() => proposeFrom2026(createEmptyFundData(2025), normative)).toThrow('Esercizio');

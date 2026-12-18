@@ -1,4 +1,4 @@
-import type { AnnualData, FondoAccessorioDipendenteData, FundLedgerEntry } from '../../domain';
+import type { AnnualData, FondoAccessorioDipendenteData, FondoElevateQualificazioniData, FundLedgerEntry } from '../../domain';
 import { openingRequirements } from '../../domain/fundOpening2027';
 import { overtimeFadKeys } from '../../domain/overtime2027';
 import { stableLetters, stable2027Catalog, stable2027FadKeys } from '../../domain/stable2027';
@@ -10,7 +10,12 @@ import { resolveDl25Instruction2027 } from './dl25Instruction2027';
 
 const sum = FinancialMath.sumAll;
 
-export function resolveStable2027(annual: AnnualData, fad: FondoAccessorioDipendenteData, dl25Status?: FundLedgerEntry['status']) {
+export function resolveStable2027(
+  annual: AnnualData,
+  fad: FondoAccessorioDipendenteData,
+  dl25Status?: FundLedgerEntry['status'],
+  eq?: Partial<FondoElevateQualificazioniData>
+) {
   const info = annual.risorseStabili2027 ?? {};
   const opening = annual.aperturaFondo2027 ?? {};
   const certified = opening.confirmed === true && !openingRequirements(opening).length;
@@ -40,7 +45,7 @@ export function resolveStable2027(annual: AnnualData, fad: FondoAccessorioDipend
   const rows = stableLetters.filter(letter => letter !== 'h').map(letter => {
     const evidence = info.rows?.[letter];
     if (letter === 'd' && annual.dl25?.instruction2027) {
-      const review = resolveDl25Instruction2027(annual, fad);
+      const review = resolveDl25Instruction2027(annual, fad, eq);
       return { letter, inapplicable: review.inapplicable, absent: false, gross: review.gross, included: review.included,
         source: review.source, issue: review.issues.join(' '), qualified: review.amount != null,
         newAmount: review.amount, excluded: true };
@@ -56,7 +61,8 @@ export function resolveStable2027(annual: AnnualData, fad: FondoAccessorioDipend
       : letter === 'c' ? (cAnnual == null ? undefined : sum(cAnnual / 2))
       : letter === 'e' ? (cessationReady ? sum(...cessationRows.map(row => row.amount)) : undefined) : entered;
     const source = letter === 'a' || letter === 'c' ? info.censusSource : evidence?.source;
-    const included = absent ? 0 : evidence?.included;
+    const newFrom2027 = letter === 'a' || letter === 'b' || letter === 'c';
+    const included = absent ? 0 : (evidence?.included ?? (newFrom2027 ? 0 : undefined));
     const classificationIssue = !entity ? 'Indica la tipologia dell’ente nella scheda di apertura.' : '';
     const issue = inapplicable ? '' : classificationIssue
       || ((letter === 'b' || letter === 'c') && ripartoStatus === 'pending'

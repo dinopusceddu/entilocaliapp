@@ -294,3 +294,130 @@ describe('MOD-031B - EQ and Segretario UI/Motor Alignment Tests', () => {
     expect(comp?.isSforamento).toBe(false);
   });
 });
+
+describe('EQ 2027 — Riconciliazione fonti/impieghi, minimo 15% e raccordo D.L. 25/2025', () => {
+  it('verifica l’esempio completo del prospetto 2027: decurtazione sul soggetto, scavalco/interim come utilizzi e stato Documentato', () => {
+    const input = createMockInput({
+      fondi: {
+        dipendente: { st_art79c1_art67c1_unicoImporto2017: 0 },
+        eq: {
+          ris_fondoPO2017: 110000,
+          ris_incrementoLimiteArt23c2_DL34: 5000,
+          fin_art23c2_adeguamentoTetto2016: 4500,
+          ris_incremento022MonteSalari2018: 7500,
+          va_incremento022_ms2021_eq: 5000,
+          va_dl25_2025_armonizzazione: 7000,
+          st_art16c2_retribuzionePosizione: 109000,
+          va_art18c5_CCNL2026_maggiorazioneSediLavoro: 4000,
+          va_art16c3_retribuzioneRisultato: 21000,
+          va_art16c5_CCNL2026_maggiorazioneInterim: 3000,
+        },
+      },
+      annualData: {
+        annoRiferimento: 2027,
+        quadroRisorse2027: {
+          evidence: { eq: { confirmed: true } },
+        },
+      },
+    });
+
+    const result = calculateFundCompletely(input, mockNormativeData);
+    expect(result.fondi.eq.summary.totaleFondo).toBe(130000);
+    expect(result.compliance.art23Compliance?.art23Componenti?.eq).toBe(110500);
+
+    const eqRow = result.compliance.art23c2.review2027?.rows.find(r => r.id === 'eq');
+    expect(eqRow?.total).toBe(130000);
+    expect(eqRow?.subject).toBe(110500);
+    expect(eqRow?.excluded).toBe(19500);
+    expect(eqRow?.reconciliation).toBe(0);
+    expect(eqRow?.status).toBe('Documentato');
+    expect(eqRow?.issues).toEqual([]);
+  });
+
+  it('blocca la validazione definitiva EQ 2027 se il risultato è inferiore al 15%, se non quadra o se la maggiorazione supera la posizione', () => {
+    const input = createMockInput({
+      fondi: {
+        eq: {
+          ris_fondoPO2017: 115000,
+          st_art16c2_retribuzionePosizione: 100000,
+          va_art18c5_CCNL2026_maggiorazioneSediLavoro: 105000,
+          va_art16c3_retribuzioneRisultato: 15000,
+        },
+      },
+      annualData: {
+        annoRiferimento: 2027,
+        quadroRisorse2027: {
+          evidence: { eq: { confirmed: true } },
+        },
+      },
+    });
+
+    const result = calculateFundCompletely(input, mockNormativeData);
+    const eqRow = result.compliance.art23c2.review2027?.rows.find(r => r.id === 'eq');
+    expect(eqRow?.status).toBe('Proposto in bozza');
+    expect(eqRow?.issues.some(i => i.includes('15%'))).toBe(true);
+    expect(eqRow?.issues.some(i => i.includes('non può superarla'))).toBe(true);
+  });
+
+  it('controlla il plafond unico 48% D.L. 25/2025 tra FRD ed EQ senza duplicare la quota trasferita via D.12', () => {
+    const baseAnnual = {
+      annoRiferimento: 2027,
+      entityClassification: { entityType: 'COMUNE' as const, territorialContext: 'ORDINARY_REGIME' as const },
+      aperturaFondo2027: { source: 'external' as const, stableAmount: 600000, actsVerified: true, confirmed: true },
+      quadroRisorse2027: { evidence: { eq: { confirmed: true } } },
+      dl25: {
+        stipendiTabellari2023NonDirigenti: 2000000, // 48% = 960.000
+        fondoStabile2025Certificato: 600000,
+        budgetEq2025: 150000, // ceiling = 210.000
+        priorCumulativeApplied: 160000, // remaining = 50.000
+        instruction2027: {
+          decision: 'ADDITIONAL' as const,
+          spendingLimit: 3000000,
+          spendingAfter: 2900000,
+          budgetVerified: true,
+          confirmed: true,
+        },
+      },
+    };
+
+    // Caso 1: FRD 40.000 + EQ 12.000 = 52.000 > 50.000 -> sforamento bloccante
+    const overInput = createMockInput({
+      fondi: {
+        dipendente: { st_incrementoDL25_2025: 40000 },
+        eq: {
+          ris_fondoPO2017: 100000,
+          va_dl25_2025_armonizzazione: 12000,
+          st_art16c2_retribuzionePosizione: 95000,
+          va_art16c3_retribuzioneRisultato: 17000,
+        },
+      },
+      annualData: baseAnnual,
+    });
+    const overResult = calculateFundCompletely(overInput, mockNormativeData);
+    const overEqRow = overResult.compliance.art23c2.review2027?.rows.find(r => r.id === 'eq');
+    expect(overEqRow?.issues.some(i => i.includes('48%'))).toBe(true);
+
+    // Caso 2: i 12.000 su EQ transitano dal FRD tramite D.12 (quindi 40.000 FRD coprono anche i 12.000 via D.12 -> nessuna duplicazione)
+    const d12Input = createMockInput({
+      fondi: {
+        dipendente: { st_incrementoDL25_2025: 40000 },
+        eq: {
+          ris_fondoPO2017: 100000,
+          va_dl25_2025_armonizzazione: 12000,
+          st_art16c2_retribuzionePosizione: 95000,
+          va_art16c3_retribuzioneRisultato: 17000,
+        },
+      },
+      annualData: {
+        ...baseAnnual,
+        costituzione2027: {
+          reductions: [{ id: 'd12', code: 'D.12', amount: 12000, absorbed: 0, confirmed: true }],
+        },
+      },
+    });
+    const d12Result = calculateFundCompletely(d12Input, mockNormativeData);
+    const d12EqRow = d12Result.compliance.art23c2.review2027?.rows.find(r => r.id === 'eq');
+    expect(d12EqRow?.issues).toEqual([]);
+    expect(d12EqRow?.status).toBe('Documentato');
+  });
+});

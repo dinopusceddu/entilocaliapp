@@ -364,17 +364,26 @@ export const calculateArt23c2Adjustment = (
 /**
  * Calcola i moduli del fondo Elevate Qualificazioni (EQ).
  */
-export const calculateEqSubFund = (eqData: FondoElevateQualificazioniData, ccnl2024_eq_stabile: number, ccnl2024_eq_variabile: number) => {
+export const calculateEqSubFund = (
+  eqData: FondoElevateQualificazioniData,
+  ccnl2024_eq_stabile: number,
+  ccnl2024_eq_variabile: number,
+  options?: { excludeUseBreakdownsFromFunding?: boolean }
+) => {
   const eq_stabile = (eqData.ris_fondoPO2017 || 0) +
     (eqData.ris_incrementoConRiduzioneFondoDipendenti || 0) +
     (eqData.ris_incrementoLimiteArt23c2_DL34 || 0) -
-    (eqData.fin_art23c2_adeguamentoTetto2016 || 0) +
+    Math.abs(eqData.fin_art23c2_adeguamentoTetto2016 || 0) +
     ccnl2024_eq_stabile;
+
+  const useBreakdowns = options?.excludeUseBreakdownsFromFunding
+    ? 0
+    : (eqData.va_art18c5_CCNL2026_maggiorazioneSediLavoro || 0) +
+      (eqData.va_art16c5_CCNL2026_maggiorazioneInterim || 0);
 
   const eq_variabile = (eqData.ris_incremento022MonteSalari2018 || 0) +
     (eqData.va_incremento022_ms2021_eq || 0) +
-    (eqData.va_art18c5_CCNL2026_maggiorazioneSediLavoro || 0) +
-    (eqData.va_art16c5_CCNL2026_maggiorazioneInterim || 0) +
+    useBreakdowns +
     (eqData.va_dl25_2025_armonizzazione || 0) +
     ccnl2024_eq_variabile;
 

@@ -1,5 +1,6 @@
 import type { Uses2027 } from './uses2027';
 import type { Constitution2027 } from './constitution2027';
+import type { Dirigenza2027Data } from './dirigenza2027';
 import { 
   EmployeeCategory, 
   TipologiaEnte, 
@@ -227,6 +228,8 @@ export interface PersonaleServizioDettaglio {
   areaQualifica?: AreaQualifica;
   compartmentOutsideFund?: boolean;
   progressionOutsideFund?: boolean;
+  previousYearAllowancesTotal?: number;
+  vacationDays2027?: number;
 }
 
 export interface AnnualEmployeeCount {
@@ -335,6 +338,8 @@ export interface AnnualData {
   fondoLavoroStraordinario?: number;
   incrementoFondoStraordinario?: number;
   riduzioneFondoParteStabile?: boolean;
+  dirigenza2027?: Dirigenza2027Data;
+  segretario2027?: import('./segretario2027').Segretario2027Data;
   ccnl2024?: Ccnl2024Settings;
   documentMetadata?: DocumentMetadata;
 }

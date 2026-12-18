@@ -8,10 +8,10 @@ export default {
   theme: {
     extend: {
       colors: {
-        "primary": "#e50611",
-        "primary-light": "#ffccd0",
-        "primary-dark": "#b0040c",
-        "background-light": "#f8f5f6",
+        "primary": "#C8102E",
+        "primary-light": "#FDF2F4",
+        "primary-dark": "#9E0B22",
+        "background-light": "#F8F9FA",
         "background-dark": "#230f10",
         "surface-light": "#ffffff",
         "surface-dark": "#2d1b1c",

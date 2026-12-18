@@ -174,25 +174,25 @@ export const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
               <div className="ml-4 flex items-center gap-2 relative" ref={menuRef}>
                 <button
                   onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                  className="flex items-center gap-2 p-1 rounded-full hover:bg-background-light dark:hover:bg-background-dark transition-all border border-transparent hover:border-border-light dark:hover:border-border-dark"
+                  className="flex items-center gap-2 p-1 rounded-[6px] hover:bg-slate-100 transition-colors border border-transparent hover:border-slate-200"
                   title={`Menu utente: ${currentUser.name}`}
                   data-testid="app-ready"
                 >
-                  <div className="h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold shadow-sm relative">
+                  <div className="h-8 w-8 rounded-[6px] bg-[#C8102E] text-white flex items-center justify-center text-xs font-bold relative">
                     {getUserInitials(currentUser.name)}
                     {(unreadNotifs.length > 0 || unreadMsgsCount > 0) && (
-                      <span className="absolute -top-1 -right-1 h-3 w-3 bg-red-500 border-2 border-surface-light dark:border-surface-dark rounded-full animate-pulse"></span>
+                      <span className="absolute -top-1 -right-1 h-2.5 w-2.5 bg-[#991B1B] border-2 border-white rounded-full"></span>
                     )}
                   </div>
-                  <ChevronDown className={`w-4 h-4 text-subtext-light transition-transform ${isUserMenuOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${isUserMenuOpen ? 'rotate-180' : ''}`} />
                 </button>
 
                 {isUserMenuOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-64 bg-surface-light dark:bg-surface-dark rounded-xl shadow-xl border border-border-light dark:border-border-dark py-2 z-[60] animate-in fade-in slide-in-from-top-2 duration-200">
-                    <div className="px-4 py-3 border-b border-border-light dark:border-border-dark mb-1">
-                      <p className="text-sm font-semibold text-text-light dark:text-text-dark truncate">{currentUser.name}</p>
-                      <p className="text-xs text-subtext-light dark:text-subtext-dark truncate">{currentUser.email}</p>
-                      <div className="mt-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-primary/10 text-primary border border-primary/20 uppercase tracking-wider">
+                  <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-[8px] border border-slate-200 py-2 z-[60]">
+                    <div className="px-4 py-3 border-b border-slate-200 mb-1">
+                      <p className="text-sm font-semibold text-slate-900 truncate">{currentUser.name}</p>
+                      <p className="text-xs text-slate-500 truncate">{currentUser.email}</p>
+                      <div className="mt-2 inline-flex items-center px-2 py-0.5 rounded-[6px] text-[10px] font-medium bg-[#FDF2F4] text-[#C8102E] border border-[#C8102E]/20 uppercase tracking-wider">
                         {currentUser.role}
                       </div>
                     </div>
@@ -202,9 +202,9 @@ export const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
                         setIsUserMenuOpen(false);
                         setIsChangingPassword(true);
                       }}
-                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-text-light dark:text-text-dark hover:bg-background-light dark:hover:bg-background-dark transition-colors"
+                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-[#F8F9FA] transition-colors"
                     >
-                      <Key className="w-4 h-4 text-subtext-light" />
+                      <Key className="w-4 h-4 text-slate-500" />
                       <span>Cambia Password</span>
                     </button>
 
@@ -213,13 +213,13 @@ export const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
                         setIsUserMenuOpen(false);
                         setIsNotifsModalOpen(true);
                       }}
-                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-text-light dark:text-text-dark hover:bg-background-light dark:hover:bg-background-dark transition-colors"
+                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-[#F8F9FA] transition-colors"
                     >
-                      <Bell className="w-4 h-4 text-subtext-light" />
+                      <Bell className="w-4 h-4 text-slate-500" />
                       <div className="flex-1 flex items-center justify-between">
                         <span>Notifiche</span>
                         {unreadNotifs.length > 0 && (
-                          <span className="text-[10px] bg-red-500 text-white px-1.5 py-0.5 rounded-full">{unreadNotifs.length}</span>
+                          <span className="text-[10px] font-semibold bg-[#C8102E] text-white px-1.5 py-0.5 rounded-[6px] fp-tabular">{unreadNotifs.length}</span>
                         )}
                       </div>
                     </button>
@@ -229,13 +229,13 @@ export const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
                         setIsUserMenuOpen(false);
                         dispatch({ type: 'SET_ACTIVE_TAB', payload: 'messages' });
                       }}
-                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-text-light dark:text-text-dark hover:bg-background-light dark:hover:bg-background-dark transition-colors"
+                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-[#F8F9FA] transition-colors"
                     >
-                      <Mail className="w-4 h-4 text-subtext-light" />
+                      <Mail className="w-4 h-4 text-slate-500" />
                       <div className="flex-1 flex items-center justify-between">
                         <span>Messaggi ricevuti</span>
                         {unreadMsgsCount > 0 && (
-                          <span className="text-[10px] bg-red-500 text-white px-1.5 py-0.5 rounded-full">{unreadMsgsCount}</span>
+                          <span className="text-[10px] font-semibold bg-[#C8102E] text-white px-1.5 py-0.5 rounded-[6px] fp-tabular">{unreadMsgsCount}</span>
                         )}
                       </div>
                     </button>
@@ -296,13 +296,13 @@ export const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
           />
 
           {passwordError && (
-            <div className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 p-2 rounded border border-red-200 dark:border-red-800">
+            <div className="text-sm text-[#991B1B] bg-[#FEF2F2] p-2.5 rounded-[6px] border border-[#FECACA]">
               {passwordError}
             </div>
           )}
 
           {passwordSuccess && (
-            <div className="text-sm text-green-600 bg-green-50 dark:bg-green-900/20 p-2 rounded border border-green-200 dark:border-green-800">
+            <div className="text-sm text-emerald-900 bg-emerald-50 p-2.5 rounded-[6px] border border-emerald-200">
               {passwordSuccess}
             </div>
           )}
@@ -347,22 +347,22 @@ export const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
                 </button>
               </div>
               {unreadNotifs.map((n) => (
-                <div key={n.id} className="bg-red-50 border border-red-100 p-3 rounded-lg relative pr-8">
-                  <h4 className="font-semibold text-sm text-gray-900">{n.title}</h4>
-                  <p className="text-sm text-gray-700 mt-1">{n.message}</p>
+                <div key={n.id} className="bg-[#FDF2F4] border border-[#C8102E]/20 p-3 rounded-[8px] relative pr-8">
+                  <h4 className="font-semibold text-sm text-slate-900">{n.title}</h4>
+                  <p className="text-sm text-slate-700 mt-1">{n.message}</p>
                   {n.link && (
                     <a
                       href={n.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs text-blue-600 hover:underline mt-1 block"
+                      className="text-xs font-medium text-[#C8102E] hover:underline mt-1 block"
                     >
                       Vedi dettagli
                     </a>
                   )}
                   <button
                     onClick={() => void markNotificationsAsRead([n.id])}
-                    className="absolute top-3 right-3 text-gray-400 hover:text-gray-700"
+                    className="absolute top-3 right-3 text-slate-400 hover:text-slate-700"
                     title="Segna come letta"
                   >
                     ✕

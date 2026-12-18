@@ -1,292 +1,245 @@
 // ============================================================
 // compensiCalculations.ts
-// Logica di calcolo compensi per lavoro straordinario,
-// supplementare e indennità di turno.
+// Logica di calcolo compensi per lavoro straordinario, riposo
+// settimanale lavorato, lavoro supplementare e indennità di turno.
 //
-// CCNL Funzioni Locali 21.05.2018 (2019-2021):
-//   Art. 29-33: Lavoro straordinario
-//   Art. 30:    Indennità di turno
-//   Art. 62:    Lavoro supplementare (part-time)
-//   Art. 73-74: Struttura della retribuzione
-//   Art. 84-bis: Banca delle ore
-//
-// Aggiornamenti economici CCNL 23.02.2026 (quadriennio 2022-2024):
-//   Nuovi tabellari stipendiali per area/posizione
-//   Conglobamento indennità di comparto nelle nuove tabelle
+// Fonte unica tabelle: src/data/ccnl2025_2027Tables.ts
+// Decorrenza: esclusivamente dal 1° gennaio 2027 (CCNL 28.10.2026 a regime).
 // ============================================================
 
 import {
+  CONTRACTUAL_ALLOWANCE_CONSTANTS,
+  HISTORICAL_LEVELS_MAP,
+  NEW_DIFFERENTIALS_RULES,
+  TABELLA_B_STIPENDI_TABELLARI,
+  TABELLA_C_INDENNITA_COMPARTO,
+  type ContractualArea,
+  type HistoricalLevelCode,
+  type SpecialSectionKey,
+} from '../data/ccnl2025_2027Tables';
+import {
   AreaCCNL,
   FaseContrattuale,
-  TipoOrario,
-  TipoStraordinario,
-  TipoTurno,
-  TipoPartTime,
-  ModalitaRecuperoStraordinario,
   InputCompensatore,
+  ModalitaRecuperoStraordinario,
   RetribuzioniBase,
   RigaRiepilogo,
   RisultatoCompensatore,
   SezioneSpeciale,
+  TipoOrario,
+  TipoStraordinario,
+  TipoTurno,
 } from '../types/compensiTypes';
 
 // ---------------------------------------------------------------
-// 1. PARAMETRI CCNL (configurabili — NON hardcoded arbitrariamente)
-//    Esportati per consentire verifica sindacale dal codice.
+// 1. PARAMETRI CCNL
 // ---------------------------------------------------------------
 
-/**
- * Parametri normativi del CCNL Funzioni Locali.
- * Modificabili senza toccare la logica di calcolo.
- */
 export const PARAMETRI_CCNL = {
-  /**
-   * Divisori per calcolo retribuzione oraria.
-   * Art. 73 c.2 CCNL 2019-2021:
-   *   - 156 per orario 36h (36 * 13 / 3 = divisore mensile)
-   *   - 151.66 per orario 35h
-   */
-  divisoreOrdinario36h: 156,
-  divisoreOrdinario35h: 151.66,
+  divisoreOrdinario36h: CONTRACTUAL_ALLOWANCE_CONSTANTS.DIVISORE_ORARIO_36H,
+  divisoreOrdinario35h: CONTRACTUAL_ALLOWANCE_CONSTANTS.DIVISORE_ORARIO_35H,
 
-  /**
-   * Straordinario — Art. 32 CCNL Funzioni Locali 2019-2021.
-   * La maggiorazione si applica su RBO (Retribuzione Oraria Base).
-   */
-  straordDiurno: 0.15,          // +15%
-  straordNotturno: 0.30,        // +30%
-  straordFestivo: 0.30,         // +30%
-  straordFestivoNotturno: 0.50, // +50%
+  // Straordinario — Art. 32 CCNL 16.11.2022 (su RBO con 13ª)
+  straordDiurno: 0.15,
+  straordNotturno: 0.30,
+  straordFestivo: 0.30,
+  straordFestivoNotturno: 0.50,
 
-  /**
-   * Lavoro supplementare — Art. 62 CCNL 2019-2021.
-   * Applicata su ROG (Retribuzione Oraria Globale di Fatto).
-   * "Entro" = nelle prime ore pari al 25% dell'orario concordato.
-   * "Oltre" = ore eccedenti il 25%.
-   */
-  supplementareEntro25: 0.15, // +15%
-  supplementareOltre25: 0.25, // +25%
+  // Lavoro in giorno di riposo settimanale — Art. 26 CCNL 23.02.2026 (su RB senza 13ª)
+  riposoSettimanale: 0.50,
 
-  /**
-   * Indennità di turno — Art. 30 CCNL 2019-2021.
-   * Applicata su RT (Retribuzione Oraria di Turno).
-   */
-  turnoDiurno: 0.10,                   // +10%
-  turnoNotturno: 0.30,                 // +30%
-  turnoFestivo: 0.30,                  // +30%
-  turnoFestivoNotturno: 0.50,          // +50%
-  /**
-   * Festivo infrasettimanale (ex festività abolite o festivo coincidente
-   * con giorno infrasettimanale): +100% per l'intera giornata 0:00-23:59.
-   * Art. 30 c.3 CCNL 2019-2021.
-   */
-  turnoFestivoInfrasettimanale: 1.00,  // +100%
+  // Lavoro supplementare part-time — Art. 55 CCNL 23.02.2026 (su ROG con 13ª + comparto)
+  supplementareEntro25: 0.15,
+  supplementareOltre25: 0.25,
+
+  // Indennità di turno — Art. 25 CCNL 23.02.2026 (su RT senza 13ª)
+  turnoDiurno: 0.10,
+  turnoNotturno: 0.30,
+  turnoFestivo: 0.30,
+  turnoFestivoNotturno: 0.50,
+  turnoFestivoInfrasettimanale: 1.00,
 };
 
 // ---------------------------------------------------------------
-// 2. TABELLE STIPENDIALI
+// 2. MAPPATURA E TABELLE DA UNICA FONTE (CCNL 28.10.2026 — DAL 01.01.2027)
 // ---------------------------------------------------------------
 
-/**
- * Stipendi tabellari mensili (in euro) per posizione economica.
- * Fonte: CCNL Funzioni Locali 23.02.2026 (Regime definitivo).
- */
-export const STIPENDI_TABELLARI: Record<FaseContrattuale, Record<AreaCCNL, Record<string, number>>> = {
-  [FaseContrattuale.REGIME_2026]: {
-    [AreaCCNL.OPERATORE]: {
-      A1: 1626.18, A2: 1646.09, A3: 1676.92, A4: 1703.19, A5: 1734.56, A6: 1762.22,
-    },
-    [AreaCCNL.OPERATORE_ESPERTO]: {
-      B1: 1715.27, B2: 1740.37, B3: 1801.80, B4: 1826.09, B5: 1853.42,
-      B6: 1883.64, B7: 1949.42, B8: 1989.26,
-    },
-    [AreaCCNL.ISTRUTTORE]: {
-      C1: 1928.23, C2: 1969.37, C3: 2017.97, C4: 2074.75, C5: 2144.64, C6: 2200.07,
-    },
-    [AreaCCNL.FUNZIONARIO_EQ]: {
-      D1: 2092.84, D2: 2184.14, D3: 2371.29, D4: 2462.70, D5: 2561.77, D6: 2727.66, D7: 2850.16,
-    },
-  },
+const AREA_TO_CONTRACTUAL: Record<AreaCCNL, ContractualArea> = {
+  [AreaCCNL.OPERATORE]: 'OPERATORI',
+  [AreaCCNL.OPERATORE_ESPERTO]: 'OPERATORI_ESPERTI',
+  [AreaCCNL.ISTRUTTORE]: 'ISTRUTTORI',
+  [AreaCCNL.FUNZIONARIO_EQ]: 'FUNZIONARI_EQ',
 };
 
-/**
- * Valori annui lordi dei differenziali stipendiali per area.
- * Tabella A — CCNL 2022-2024.
- */
-export const VALORI_DIFFERENZIALI_BASE: Record<AreaCCNL, number> = {
-  [AreaCCNL.OPERATORE]: 550,
-  [AreaCCNL.OPERATORE_ESPERTO]: 650,
-  [AreaCCNL.ISTRUTTORE]: 750,
-  [AreaCCNL.FUNZIONARIO_EQ]: 1600,
+const SEZIONE_TO_KEY: Record<SezioneSpeciale, SpecialSectionKey> = {
+  [SezioneSpeciale.NESSUNA]: 'NONE',
+  [SezioneSpeciale.PERSONALE_EDUCATIVO]: 'EDUCATORI_INSEGNANTI_ART92',
+  [SezioneSpeciale.POLIZIA_LOCALE]: 'POLIZIA_LOCALE_COORDINAMENTO_ART96',
+  [SezioneSpeciale.ALBI_ORDINI_PROFESSIONALI]: 'ALBI_ORDINI_SANITARI_ART102_106',
+  [SezioneSpeciale.SANITARIO_SOCIOSANITARIO]: 'ALBI_ORDINI_SANITARI_ART102_106',
 };
-
-/**
- * Maggiorazioni sul valore annuo del differenziale per sezioni speciali.
- * Non cumulabili.
- */
-export function getValoreAnnuoDifferenziale(area: AreaCCNL, sezione: SezioneSpeciale): number {
-  let base = VALORI_DIFFERENZIALI_BASE[area];
-  let incremento = 0;
-
-  switch (sezione) {
-    case SezioneSpeciale.PERSONALE_EDUCATIVO:
-    case SezioneSpeciale.POLIZIA_LOCALE:
-      if (area === AreaCCNL.ISTRUTTORE) incremento = 350;
-      break;
-    case SezioneSpeciale.ALBI_ORDINI_PROFESSIONALI:
-    case SezioneSpeciale.SANITARIO_SOCIOSANITARIO:
-      if (area === AreaCCNL.ISTRUTTORE) incremento = 150;
-      if (area === AreaCCNL.FUNZIONARIO_EQ) incremento = 200;
-      break;
-  }
-
-  return base + incremento;
-}
-
-/**
- * Valori mensili residui dell'indennità di comparto (Tabella C "uscita").
- * A carico del Fondo Risorse Decentrate, ma parte della retribuzione globale di fatto.
- */
-export const INDENNITA_COMPARTO_RESIDUA: Record<AreaCCNL, number> = {
-  [AreaCCNL.OPERATORE]: 22.68,
-  [AreaCCNL.OPERATORE_ESPERTO]: 27.52,
-  [AreaCCNL.ISTRUTTORE]: 32.06,
-  [AreaCCNL.FUNZIONARIO_EQ]: 36.33,
-};
-
-// ---------------------------------------------------------------
-// 3. FUNZIONI AUSILIARIE
-// ---------------------------------------------------------------
-
-/**
- * Calcola il divisore orario mensile in base al tipo di orario.
- * Art. 73 c.2 CCNL 2019-2021.
- *
- * Per il part-time orizzontale il divisore è proporzionale:
- *   divisore = divisore_fulltime * (percentualePartTime / 100)
- * Per part-time verticale/misto il divisore rimane quello full-time
- * (le ore supplementari si calcolano sulle ore effettive del ciclo).
- */
-function calcolaDivisore(
-  tipoOrario: TipoOrario,
-  percentualePartTime: number = 100,
-  tipoPartTime: TipoPartTime = TipoPartTime.ORIZZONTALE
-): number {
-  const divisoreBase = tipoOrario === TipoOrario.ORE_35
-    ? PARAMETRI_CCNL.divisoreOrdinario35h
-    : PARAMETRI_CCNL.divisoreOrdinario36h;
-
-  if (tipoOrario === TipoOrario.PART_TIME) {
-    if (tipoPartTime === TipoPartTime.ORIZZONTALE) {
-      return divisoreBase * (percentualePartTime / 100);
-    }
-    // Per verticale e misto il divisore è quello pieno:
-    // le ore supplementari si rapportano al ciclo di lavoro effettivo.
-    return divisoreBase;
-  }
-
-  return divisoreBase;
-}
-
-/**
- * Recupera lo stipendio tabellare per fase contrattuale, area e posizione.
- */
-function getStipendioTabellare(
-  fase: FaseContrattuale,
-  area: AreaCCNL,
-  posizione: string
-): number {
-  return STIPENDI_TABELLARI[fase]?.[area]?.[posizione] ?? 0;
-}
 
 function round2(n: number): number {
-  return Math.round(n * 100) / 100;
+  return Math.round((n + Number.EPSILON) * 100) / 100;
+}
+
+function buildTabellaPosizioni2027(): Record<AreaCCNL, Record<string, number>> {
+  const result: Record<AreaCCNL, Record<string, number>> = {
+    [AreaCCNL.OPERATORE]: {},
+    [AreaCCNL.OPERATORE_ESPERTO]: {},
+    [AreaCCNL.ISTRUTTORE]: {},
+    [AreaCCNL.FUNZIONARIO_EQ]: {},
+  };
+
+  (Object.keys(AREA_TO_CONTRACTUAL) as AreaCCNL[]).forEach((area) => {
+    const contractualArea = AREA_TO_CONTRACTUAL[area];
+    const baseMensile2027 = TABELLA_B_STIPENDI_TABELLARI[contractualArea].mensile_dal_2027_01_01;
+    Object.values(HISTORICAL_LEVELS_MAP).forEach((hist) => {
+      if (hist.area === contractualArea) {
+        result[area][hist.code] = round2(baseMensile2027 + hist.monthlyDifferential13m);
+      }
+    });
+  });
+
+  return result;
+}
+
+const TABELLA_POSIZIONI_2027 = buildTabellaPosizioni2027();
+
+/**
+ * Stipendi tabellari mensili + differenziale storico ex-PEO dal 01.01.2027 (CCNL 28.10.2026).
+ * Esportato per la selezione delle posizioni economiche nel form.
+ */
+export const STIPENDI_TABELLARI: Record<FaseContrattuale, Record<AreaCCNL, Record<string, number>>> = {
+  [FaseContrattuale.DAL_GEN_2027]: TABELLA_POSIZIONI_2027,
+  [FaseContrattuale.DAL_LUG_2027]: TABELLA_POSIZIONI_2027,
+};
+
+export function getMaxDifferenzialiPerArea(area: AreaCCNL): number {
+  return NEW_DIFFERENTIALS_RULES[AREA_TO_CONTRACTUAL[area]].maxAllowedCount;
+}
+
+export function getValoreAnnuoDifferenziale(area: AreaCCNL, sezione: SezioneSpeciale): number {
+  const rules = NEW_DIFFERENTIALS_RULES[AREA_TO_CONTRACTUAL[area]];
+  const sectionKey = SEZIONE_TO_KEY[sezione];
+  const addon = rules.specialAddonsAnnual13m[sectionKey] ?? 0;
+  return rules.baseAnnualAmount13m + addon;
+}
+
+export function getIndennitaCompartoMensile(
+  area: AreaCCNL,
+  fase: FaseContrattuale
+): number {
+  const row = TABELLA_C_INDENNITA_COMPARTO[AREA_TO_CONTRACTUAL[area]];
+  return fase === FaseContrattuale.DAL_LUG_2027
+    ? row.mensile_dal_2027_07_01
+    : row.mensile_dal_2026_01_01;
 }
 
 // ---------------------------------------------------------------
-// 4. CALCOLO RETRIBUZIONI BASE (Art. 73-74 CCNL 2019-2021)
+// 3. DIVISORE ORARIO E RETRIBUZIONI BASE
 // ---------------------------------------------------------------
 
 /**
- * Calcola la struttura retributiva mensile e oraria del dipendente.
- *
- * Art. 73 CCNL 2019-2021 — Struttura della retribuzione:
- *   c.1: la retribuzione si compone di: stipendio tabellare, RIA, APNR, indennità integrativa speciale
- *   c.2: divisore orario = 156 (36h) o 151,66 (35h)
- *
- * Art. 74 CCNL 2019-2021 — Retribuzione globale di fatto:
- *   Include: stipendio tabellare + RIA + APNR + indennità di posizione EQ + altri assegni fissi.
+ * Divisore orario mensile sui valori tabellari full-time.
+ * Anche in part-time (orizzontale, verticale o misto) la tariffa oraria si ricava
+ * dividendo gli emolumenti full-time per 156 (o 151,66 per orario 35h).
  */
+function calcolaDivisore(tipoOrario: TipoOrario): number {
+  return tipoOrario === TipoOrario.ORE_35
+    ? PARAMETRI_CCNL.divisoreOrdinario35h
+    : PARAMETRI_CCNL.divisoreOrdinario36h;
+}
+
+function emptyRetribuzioniBase(divisoreOrario: number): RetribuzioniBase {
+  return {
+    stipendioTabellare: 0,
+    differenzialeStoricoExPeo: 0,
+    nuoviDifferenziali: 0,
+    differenzialiAcquisiti: 0,
+    ria: 0,
+    assegnoPersonale: 0,
+    indennitaPosizioneEQ: 0,
+    indennitaComparto: 0,
+    rateo13a: 0,
+    retribuzioneMensileBase: 0,
+    retribuzioneIndividuale: 0,
+    retribuzioneGlobaleDiFatto: 0,
+    divisoreOrario,
+    rbArt26: 0,
+    rbo: 0,
+    rog: 0,
+    rt: 0,
+  };
+}
+
 export function calcolaRetribuzioniBase(input: InputCompensatore): RetribuzioniBase {
-  const stipendioTabellare = getStipendioTabellare(
-    input.faseContrattuale,
-    input.area,
-    input.posizioneEconomica
-  );
-  
-  // Calcolo differenziali: (Valore Annuo / 13) * numero
+  const divisoreOrario = calcolaDivisore(input.tipoOrario);
+  const contractualArea = AREA_TO_CONTRACTUAL[input.area];
+  const histDef = HISTORICAL_LEVELS_MAP[input.posizioneEconomica as HistoricalLevelCode];
+
+  if (!histDef || histDef.area !== contractualArea) {
+    return emptyRetribuzioniBase(divisoreOrario);
+  }
+
+  const stipendioTabellare = TABELLA_B_STIPENDI_TABELLARI[contractualArea].mensile_dal_2027_01_01;
+  const differenzialeStoricoExPeo = histDef.monthlyDifferential13m;
+
   const valoreAnnuoSingoloDiff = getValoreAnnuoDifferenziale(input.area, input.sezioneSpeciale);
-  const differenzialiAcquisiti = round2((valoreAnnuoSingoloDiff / 13) * input.numeroDifferenziali);
+  const nuoviDifferenziali = round2((valoreAnnuoSingoloDiff / 13) * (input.numeroDifferenziali ?? 0));
+  const differenzialiAcquisiti = round2(differenzialeStoricoExPeo + nuoviDifferenziali);
 
   const ria = input.ria ?? 0;
   const apnr = input.assegnoPersonaleNonRiassorbibile ?? 0;
   const apr = input.assegnoPersonaleRiassorbibile ?? 0;
-  const indennitaPosizioneEQ = input.indennitaPosizioneEQ ?? 0;
+  const indennitaPosizioneEQ =
+    input.area === AreaCCNL.FUNZIONARIO_EQ ? (input.indennitaPosizioneEQ ?? 0) : 0;
   const altriAccessori = input.altriCompensiAccessoriMese ?? 0;
 
-  // 1. Retribuzione BASE (Art. 74 c.2 lett. b) - Per Straordinario
-  // Include: Tabellare + Differenziali + Assegni personali (NR e R)
-  // Esclude: RIA, Comparto, Accessori
-  const retribuzioneBase = round2(stipendioTabellare + differenzialiAcquisiti + apnr + apr);
-  
-  // Rateo 13esima su Base b: (Retribuzione Base) / 12
-  const rateo13a = round2(retribuzioneBase / 12);
-
-  const divisoreOrario = calcolaDivisore(
-    input.tipoOrario,
-    input.percentualePartTime,
-    input.tipoPartTime
+  // 1. Retribuzione BASE mensile (Art. 74 c.2 lett. b): Tabellare + Differenziali + APNR + APR
+  const retribuzioneMensileBase = round2(
+    stipendioTabellare + differenzialiAcquisiti + apnr + apr
   );
+  const rateo13a = round2(retribuzioneMensileBase / 12);
 
-  /**
-   * RBO: Retribuzione Oraria Base — usata per lo straordinario.
-   * Formula: (Retribuzione base mensile + rateo 13a) / divisoreOrario
-   */
-  const rbo = round2((retribuzioneBase + rateo13a) / divisoreOrario);
+  // Base oraria senza 13ª (Riposo settimanale Art. 26 CCNL 23.02.2026)
+  const rbArt26 = round2(retribuzioneMensileBase / divisoreOrario);
 
-  // 2. Retribuzione INDIVIDUALE (Art. 74 c.2 lett. c) - Per Turni
-  // Include: Base + RIA
-  const retribuzioneIndividuale = round2(retribuzioneBase + ria);
+  // RBO con 13ª (Straordinario Art. 32 CCNL 16.11.2022)
+  const rbo = round2((retribuzioneMensileBase + rateo13a) / divisoreOrario);
 
-  // RT: Retribuzione Oraria di Turno — Art. 30 c.1: calcolata su retribuzione individuale (senza 13a)
+  // 2. Retribuzione INDIVIDUALE mensile (Art. 74 c.2 lett. c): Base + RIA + Posizione EQ
+  const retribuzioneIndividuale = round2(retribuzioneMensileBase + ria + indennitaPosizioneEQ);
+
+  // RT senza 13ª (Indennità di turno Art. 25 CCNL 23.02.2026)
   const rt = round2(retribuzioneIndividuale / divisoreOrario);
 
-  // 3. Retribuzione GLOBALE DI FATTO (Art. 74 c.2 lett. d) - Per Supplementare
-  // Include: Individuale + Rateo 13a Individuale + Comparto + EQ + Altri Accessori
+  // 3. Retribuzione GLOBALE DI FATTO mensile (Art. 74 c.2 lett. d)
   const rateo13aIndividuale = round2(retribuzioneIndividuale / 12);
-  const indennitaComparto = INDENNITA_COMPARTO_RESIDUA[input.area];
-  
+  const indennitaComparto = getIndennitaCompartoMensile(input.area, input.faseContrattuale);
+
   const retribuzioneGlobaleDiFatto = round2(
-    retribuzioneIndividuale + 
-    rateo13aIndividuale + 
-    indennitaPosizioneEQ + 
-    indennitaComparto +
-    altriAccessori
+    retribuzioneIndividuale + rateo13aIndividuale + indennitaComparto + altriAccessori
   );
 
+  // ROG (Lavoro supplementare part-time Art. 55 CCNL 23.02.2026)
   const rog = round2(retribuzioneGlobaleDiFatto / divisoreOrario);
 
   return {
     stipendioTabellare,
+    differenzialeStoricoExPeo,
+    nuoviDifferenziali,
     differenzialiAcquisiti,
     ria,
-    assegnoPersonale: apnr + apr,
+    assegnoPersonale: round2(apnr + apr),
     indennitaPosizioneEQ,
+    indennitaComparto,
     rateo13a,
-    retribuzioneMensileBase: retribuzioneBase,
+    retribuzioneMensileBase,
     retribuzioneIndividuale,
     retribuzioneGlobaleDiFatto,
     divisoreOrario,
+    rbArt26,
     rbo,
     rog,
     rt,
@@ -294,74 +247,80 @@ export function calcolaRetribuzioniBase(input: InputCompensatore): RetribuzioniB
 }
 
 // ---------------------------------------------------------------
-// 5. CALCOLO STRAORDINARIO (Art. 32 CCNL 2019-2021)
+// 4. CALCOLO STRAORDINARIO E BANCA DELLE ORE
 // ---------------------------------------------------------------
 
-interface DescrizioneStraordinario {
-  label: string;
-  normativa: string;
-  maggiorazione: number;
-}
-
-const DESCRIZIONI_STRAORDINARIO: Record<TipoStraordinario, DescrizioneStraordinario> = {
+const DESCRIZIONI_STRAORDINARIO: Record<
+  TipoStraordinario,
+  { label: string; normativa: string; maggiorazione: number }
+> = {
   [TipoStraordinario.DIURNO]: {
     label: 'Straordinario diurno',
-    normativa: 'Art. 32 c.1a CCNL FL 2019-2021',
+    normativa: 'Art. 32 c.1a CCNL 16.11.2022 / CCNL 28.10.2026',
     maggiorazione: PARAMETRI_CCNL.straordDiurno,
   },
   [TipoStraordinario.NOTTURNO]: {
     label: 'Straordinario notturno',
-    normativa: 'Art. 32 c.1b CCNL FL 2019-2021',
+    normativa: 'Art. 32 c.1b CCNL 16.11.2022 / CCNL 28.10.2026',
     maggiorazione: PARAMETRI_CCNL.straordNotturno,
   },
   [TipoStraordinario.FESTIVO]: {
     label: 'Straordinario festivo',
-    normativa: 'Art. 32 c.1c CCNL FL 2019-2021',
+    normativa: 'Art. 32 c.1c CCNL 16.11.2022 / CCNL 28.10.2026',
     maggiorazione: PARAMETRI_CCNL.straordFestivo,
   },
   [TipoStraordinario.FESTIVO_NOTTURNO]: {
     label: 'Straordinario festivo-notturno',
-    normativa: 'Art. 32 c.1d CCNL FL 2019-2021',
+    normativa: 'Art. 32 c.1d CCNL 16.11.2022 / CCNL 28.10.2026',
     maggiorazione: PARAMETRI_CCNL.straordFestivoNotturno,
   },
 };
 
-/**
- * Calcola i compensi per lavoro straordinario.
- * Art. 32 CCNL Funzioni Locali 2019-2021.
- *
- * Imputazione: Fondo risorse decentrate (parte variabile).
- *
- * Se il dipendente sceglie la banca delle ore (art. 33), le ore non vengono
- * pagate ma accumulate. Viene restituita una riga informativa.
- */
 export function calcolaStraordinario(
   input: InputCompensatore,
   retribuzioni: RetribuzioniBase
-): RigaRiepilogo[] {
-  if (input.tipoOrario === TipoOrario.PART_TIME) return []; // Per part-time non esiste straordinario
+): {
+  righe: RigaRiepilogo[];
+  totaleAccantonatoBancaOre: number;
+  oreAccantonateBancaOre: number;
+} {
+  if (input.tipoOrario === TipoOrario.PART_TIME) {
+    return { righe: [], totaleAccantonatoBancaOre: 0, oreAccantonateBancaOre: 0 };
+  }
 
   const righe: RigaRiepilogo[] = [];
+  let totaleAccantonatoBancaOre = 0;
+  let oreAccantonateBancaOre = 0;
 
   for (const tipo of Object.values(TipoStraordinario)) {
     const ore = input.orePerStraordinario[tipo] ?? 0;
     if (ore <= 0) continue;
 
     const { label, normativa, maggiorazione } = DESCRIZIONI_STRAORDINARIO[tipo];
-    const valoreOrarioMaggiorato = round2(retribuzioni.rbo * (1 + maggiorazione));
-    const totale = round2(valoreOrarioMaggiorato * ore);
 
     if (input.modalitaRecuperoStraordinario === ModalitaRecuperoStraordinario.BANCA_ORE) {
+      // Art. 33 CCNL 16.11.2022: le maggiorazioni vengono pagate il mese successivo,
+      // mentre le ore base vengono accantonate in Banca delle ore.
+      const valoreMaggiorazione = round2(retribuzioni.rbo * maggiorazione);
+      const totaleMaggiorazionePagata = round2(valoreMaggiorazione * ore);
+      const quotaBaseAccantonata = round2(retribuzioni.rbo * ore);
+
+      totaleAccantonatoBancaOre = round2(totaleAccantonatoBancaOre + quotaBaseAccantonata);
+      oreAccantonateBancaOre += ore;
+
       righe.push({
-        voce: `${label} → Banca Ore`,
-        riferimentoNormativo: `Art. 33 CCNL FL 2019-2021 (Banca Ore)`,
+        voce: `${label} → Banca Ore (sola maggiorazione)`,
+        riferimentoNormativo: 'Art. 33 CCNL 16.11.2022 (Banca Ore)',
         ore,
         valoreOrario: retribuzioni.rbo,
         maggiorazionePercentuale: maggiorazione,
-        totale: 0, // Non pagato — accumulato come riposo compensativo
-        note: `Ore accantonate in banca ore. Totale teorico non erogato: € ${totale.toFixed(2)}`,
+        totale: totaleMaggiorazionePagata,
+        note: `Liquidata la maggiorazione (+${(maggiorazione * 100).toFixed(0)}%). Accantonate ${ore.toFixed(1)} ore base in Banca Ore (valore teorico € ${quotaBaseAccantonata.toFixed(2).replace('.', ',')}).`,
       });
     } else {
+      const valoreOrarioMaggiorato = round2(retribuzioni.rbo * (1 + maggiorazione));
+      const totale = round2(valoreOrarioMaggiorato * ore);
+
       righe.push({
         voce: label,
         riferimentoNormativo: normativa,
@@ -373,25 +332,41 @@ export function calcolaStraordinario(
     }
   }
 
-  return righe;
+  return { righe, totaleAccantonatoBancaOre, oreAccantonateBancaOre };
 }
 
 // ---------------------------------------------------------------
-// 6. CALCOLO LAVORO SUPPLEMENTARE (Art. 62 CCNL 2019-2021)
+// 5. CALCOLO RIPOSO SETTIMANALE LAVORATO (Art. 26 CCNL 23.02.2026)
 // ---------------------------------------------------------------
 
-/**
- * Calcola i compensi per lavoro supplementare per dipendenti part-time.
- * Art. 62 CCNL Funzioni Locali 2019-2021.
- *
- * Le ore supplementari si applicano sulla ROG (art. 62 c.2).
- * - Entro il 25% delle ore concordate: maggiorazione 15%
- * - Oltre il 25%: maggiorazione 25%
- *
- * Per part-time verticale/misto: verificare il ciclo di riferimento.
- *
- * Imputazione: Fondo risorse decentrate (parte variabile).
- */
+export function calcolaRiposoSettimanale(
+  input: InputCompensatore,
+  retribuzioni: RetribuzioniBase
+): RigaRiepilogo[] {
+  const ore = input.oreRiposoSettimanale ?? 0;
+  if (ore <= 0) return [];
+
+  const maggiorazione = PARAMETRI_CCNL.riposoSettimanale;
+  const maggiorazioneOraria = round2(retribuzioni.rbArt26 * maggiorazione);
+  const totale = round2(maggiorazioneOraria * ore);
+
+  return [
+    {
+      voce: 'Lavoro in giorno di riposo settimanale (+50%)',
+      riferimentoNormativo: 'Art. 26 CCNL 23.02.2026 / Art. 24 CCNL 21.05.2018',
+      ore,
+      valoreOrario: retribuzioni.rbArt26,
+      maggiorazionePercentuale: maggiorazione,
+      totale,
+      note: 'Maggiorazione oraria +50% su base senza 13ª, in aggiunta ad almeno 24 ore consecutive di riposo compensativo.',
+    },
+  ];
+}
+
+// ---------------------------------------------------------------
+// 6. CALCOLO LAVORO SUPPLEMENTARE (Art. 55 CCNL 23.02.2026)
+// ---------------------------------------------------------------
+
 export function calcolaSupplementare(
   input: InputCompensatore,
   retribuzioni: RetribuzioniBase
@@ -402,29 +377,27 @@ export function calcolaSupplementare(
 
   const oreEntro = input.oreSupplementariEntro25 ?? 0;
   if (oreEntro > 0) {
-    const valoreOrario = retribuzioni.rog;
     const maggiorazione = PARAMETRI_CCNL.supplementareEntro25;
     righe.push({
       voce: 'Ore supplementari entro il 25%',
-      riferimentoNormativo: 'Art. 62 c.2a CCNL 2018',
+      riferimentoNormativo: 'Art. 55 CCNL 23.02.2026 / CCNL 28.10.2026',
       ore: oreEntro,
-      valoreOrario,
+      valoreOrario: retribuzioni.rog,
       maggiorazionePercentuale: maggiorazione,
-      totale: round2(valoreOrario * (1 + maggiorazione) * oreEntro),
+      totale: round2(round2(retribuzioni.rog * (1 + maggiorazione)) * oreEntro),
     });
   }
 
   const oreOltre = input.oreSupplementariOltre25 ?? 0;
   if (oreOltre > 0) {
-    const valoreOrario = retribuzioni.rog;
     const maggiorazione = PARAMETRI_CCNL.supplementareOltre25;
     righe.push({
       voce: 'Ore supplementari oltre il 25%',
-      riferimentoNormativo: 'Art. 62 c.2b CCNL 2018',
+      riferimentoNormativo: 'Art. 55 CCNL 23.02.2026 / CCNL 28.10.2026',
       ore: oreOltre,
-      valoreOrario,
+      valoreOrario: retribuzioni.rog,
       maggiorazionePercentuale: maggiorazione,
-      totale: round2(valoreOrario * (1 + maggiorazione) * oreOltre),
+      totale: round2(round2(retribuzioni.rog * (1 + maggiorazione)) * oreOltre),
     });
   }
 
@@ -432,50 +405,40 @@ export function calcolaSupplementare(
 }
 
 // ---------------------------------------------------------------
-// 7. CALCOLO INDENNITÀ DI TURNO (Art. 30 CCNL 2019-2021)
+// 7. CALCOLO INDENNITÀ DI TURNO (Art. 25 CCNL 23.02.2026)
 // ---------------------------------------------------------------
 
-/**
- * Helper per ottenere la maggiorazione del turno.
- */
-function getMaggiorazioneTurno(tipo: TipoTurno): number {
-  switch (tipo) {
-    case TipoTurno.DIURNO: return PARAMETRI_CCNL.turnoDiurno;
-    case TipoTurno.NOTTURNO: return PARAMETRI_CCNL.turnoNotturno;
-    case TipoTurno.FESTIVO: return PARAMETRI_CCNL.turnoFestivo;
-    case TipoTurno.FESTIVO_NOTTURNO: return PARAMETRI_CCNL.turnoFestivoNotturno;
-    case TipoTurno.FESTIVO_INFRASETTIMANALE: return PARAMETRI_CCNL.turnoFestivoInfrasettimanale;
-    default: return 0;
-  }
-}
+const DESCRIZIONI_TURNO: Record<TipoTurno, { label: string; maggiorazione: number }> = {
+  [TipoTurno.DIURNO]: { label: 'Turno diurno', maggiorazione: PARAMETRI_CCNL.turnoDiurno },
+  [TipoTurno.NOTTURNO]: { label: 'Turno notturno', maggiorazione: PARAMETRI_CCNL.turnoNotturno },
+  [TipoTurno.FESTIVO]: { label: 'Turno festivo', maggiorazione: PARAMETRI_CCNL.turnoFestivo },
+  [TipoTurno.FESTIVO_NOTTURNO]: {
+    label: 'Turno festivo-notturno',
+    maggiorazione: PARAMETRI_CCNL.turnoFestivoNotturno,
+  },
+  [TipoTurno.FESTIVO_INFRASETTIMANALE]: {
+    label: 'Turno festivo infrasettimanale',
+    maggiorazione: PARAMETRI_CCNL.turnoFestivoInfrasettimanale,
+  },
+};
 
-/**
- * Calcola i compensi per indennità di turno.
- * Artt. 30 e 74 CCNL Funzioni Locali 2022-2024.
- *
- * Maggiorazioni:
- * - Notturno: 30% della RT (Base / 156)
- * - Festivo infrasettimanale: 100% della RIM (Individuale / 156)
- * - Festivo / Riposo: 50%
- */
 export function calcolaTurni(
   input: InputCompensatore,
   retribuzioni: RetribuzioniBase
 ): RigaRiepilogo[] {
   const righe: RigaRiepilogo[] = [];
   const baseOraria = retribuzioni.rt;
-  const orePerTurno = input.orePerTurno;
 
-  for (const [tipo, ore] of Object.entries(orePerTurno)) {
-    if (!ore) continue;
+  for (const tipo of Object.values(TipoTurno)) {
+    const ore = input.orePerTurno[tipo] ?? 0;
+    if (ore <= 0) continue;
 
-    const maggiorazione = getMaggiorazioneTurno(tipo as TipoTurno);
-    // Il turno è una maggiorazione oraria: valore = % del valore orario
+    const { label, maggiorazione } = DESCRIZIONI_TURNO[tipo];
     const totale = round2(baseOraria * maggiorazione * ore);
 
     righe.push({
-      voce: `Indennità Turno ${tipo.replace('_', ' ')}`,
-      riferimentoNormativo: 'Art. 30 CCNL 2018 / CCNL 2026',
+      voce: label,
+      riferimentoNormativo: 'Art. 25 CCNL 23.02.2026 / CCNL 28.10.2026',
       ore,
       valoreOrario: baseOraria,
       maggiorazionePercentuale: maggiorazione,
@@ -487,37 +450,78 @@ export function calcolaTurni(
 }
 
 // ---------------------------------------------------------------
-// 8. FUNZIONE ENTRY POINT
+// 8. ENTRY POINT
 // ---------------------------------------------------------------
 
-/**
- * Calcola tutti i compensi per un dipendente in un dato periodo.
- * Funzione entry point che aggrega straordinario, supplementare e turni.
- */
 export function calcolaCompensatore(input: InputCompensatore): RisultatoCompensatore {
   const retribuzioniBase = calcolaRetribuzioniBase(input);
 
-  const righeStrordinario = calcolaStraordinario(input, retribuzioniBase);
+  const {
+    righe: righeStrordinario,
+    totaleAccantonatoBancaOre,
+    oreAccantonateBancaOre,
+  } = calcolaStraordinario(input, retribuzioniBase);
+  const righeRiposoSettimanale = calcolaRiposoSettimanale(input, retribuzioniBase);
   const righeSupplementare = calcolaSupplementare(input, retribuzioniBase);
   const righeTurni = calcolaTurni(input, retribuzioniBase);
 
-  const totaleStrordinario = righeStrordinario.reduce((s, r) => s + r.totale, 0);
-  const totaleSupplementare = righeSupplementare.reduce((s, r) => s + r.totale, 0);
-  const totaleTurni = righeTurni.reduce((s, r) => s + r.totale, 0);
+  const totaleStrordinario = round2(righeStrordinario.reduce((s, r) => s + r.totale, 0));
+  const totaleRiposoSettimanale = round2(
+    righeRiposoSettimanale.reduce((s, r) => s + r.totale, 0)
+  );
+  const totaleSupplementare = round2(righeSupplementare.reduce((s, r) => s + r.totale, 0));
+  const totaleTurni = round2(righeTurni.reduce((s, r) => s + r.totale, 0));
 
-  const noteBancaOre = input.modalitaRecuperoStraordinario === ModalitaRecuperoStraordinario.BANCA_ORE
-    ? 'Le ore di straordinario sono state conferite alla banca delle ore (Art. 33 CCNL 2019-2021). Il recupero dovrà avvenire entro il 31 marzo dell\'anno successivo, salvo accordo diverso.'
-    : undefined;
+  const totaleComplessivo = round2(
+    totaleStrordinario + totaleRiposoSettimanale + totaleSupplementare + totaleTurni
+  );
+
+  const totaleOreStraordinario = Object.values(input.orePerStraordinario || {}).reduce(
+    (sum, v) => sum + (v ?? 0),
+    0
+  );
+
+  const avvisi: string[] = [];
+  if (input.tipoOrario !== TipoOrario.PART_TIME && totaleOreStraordinario > 180) {
+    avvisi.push(
+      `Attenzione: hai inserito ${totaleOreStraordinario} ore di straordinario. Il limite individuale annuo ordinario è di 180 ore (Art. 14 CCNL 1.4.1999), elevabile solo tramite contrattazione integrativa nei casi eccezionali.`
+    );
+  }
+  if (
+    input.area === AreaCCNL.FUNZIONARIO_EQ &&
+    (input.indennitaPosizioneEQ ?? 0) > 0 &&
+    totaleOreStraordinario > 0
+  ) {
+    avvisi.push(
+      'Nota incarichi di Elevata Qualificazione: per i titolari di EQ il compenso per lavoro straordinario ordinario è assorbito dalla retribuzione di posizione, fatte salve le deroghe di legge (es. consultazioni elettorali o calamità).'
+    );
+  }
+  if ((input.oreRiposoSettimanale ?? 0) > 0) {
+    avvisi.push(
+      'Riposo settimanale lavorato: in aggiunta alla maggiorazione del 50%, al dipendente spetta il diritto irrinunciabile ad almeno 24 ore consecutive di riposo compensativo (Art. 26 CCNL 23.02.2026).'
+    );
+  }
+
+  const noteBancaOre =
+    input.modalitaRecuperoStraordinario === ModalitaRecuperoStraordinario.BANCA_ORE &&
+    oreAccantonateBancaOre > 0
+      ? 'Le maggiorazioni percentuali (+15% / +30% / +50%) vengono pagate il mese successivo alla prestazione. Le ore base restano accantonate nella Banca delle ore e vanno fruite come riposo compensativo o richieste a pagamento entro il 31 dicembre dell’anno successivo a quello di maturazione (Art. 33 CCNL 16.11.2022).'
+      : undefined;
 
   return {
     retribuzioniBase,
     righeStrordinario,
+    righeRiposoSettimanale,
     righeSupplementare,
     righeTurni,
-    totaleStrordinario: round2(totaleStrordinario),
-    totaleSupplementare: round2(totaleSupplementare),
-    totaleTurni: round2(totaleTurni),
-    totaleComplessivo: round2(totaleStrordinario + totaleSupplementare + totaleTurni),
+    totaleStrordinario,
+    totaleRiposoSettimanale,
+    totaleSupplementare,
+    totaleTurni,
+    totaleComplessivo,
+    totaleAccantonatoBancaOre,
+    oreAccantonateBancaOre,
     noteBancaOre,
+    avvisi,
   };
 }

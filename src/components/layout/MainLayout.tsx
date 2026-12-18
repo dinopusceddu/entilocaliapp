@@ -30,8 +30,8 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ modules, children, showS
   const isClosed = state.fundData?.metadata?.snapshotStatus === 'CLOSED';
 
   const handleSave = async () => {
-    if (isClosed || persistence.blocked || persistence.busy) {
-      setSaveMessage({ text: persistence.message || (isClosed ? 'Annualità chiusa: modifiche non consentite.' : 'Attendi il completamento della richiesta.'), type: 'error' });
+    if (isClosed || persistence?.blocked || persistence?.busy) {
+      setSaveMessage({ text: persistence?.message || (isClosed ? 'Annualità chiusa: modifiche non consentite.' : 'Attendi il completamento della richiesta.'), type: 'error' });
       setTimeout(() => setSaveMessage(null), 3000);
       return;
     }
@@ -72,18 +72,30 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ modules, children, showS
 
   const isFondoScope = state.navigationScope === NavigationScope.FONDO;
   const isFondiEnti = isFondoScope && activeTab === 'fondiEnti';
+  const showFondoSaveAction = isFondoScope && activeTab !== 'wizard2026Preview' && !isFondo2027Suspended(state.currentYear);
+  const saveDisabled = isSaving || isClosed || Boolean(persistence?.blocked) || Boolean(persistence?.busy);
 
   return (
-    <div className="relative flex size-full min-h-screen flex-col bg-background-light dark:bg-background-dark font-display text-text-light dark:text-text-dark overflow-x-clip">
+    <div className={`relative flex size-full min-h-screen flex-col font-display text-text-light overflow-x-clip ${isFondoScope && !isFondiEnti ? 'bg-[#F8F9FA]' : 'bg-background-light dark:bg-background-dark dark:text-text-dark'}`}>
       <Header toggleSidebar={toggleSidebar} />
 
-      {/* Area Fondo Context Bar (se siamo in Area Fondo su un fondo attivo) */}
+      {/* Topbar compatta Area Fondo (56px): unifica contesto ente, breadcrumb, cambia fondo e CTA Salva bozza */}
       {isFondoScope && !isFondiEnti && (
-        <AreaFondoContextBar onToggleMobileMenu={() => setSidebarOpen(true)} mobileMenuOpen={sidebarOpen} mobileMenuId={mobileMenuId} />
+        <AreaFondoContextBar
+          onToggleMobileMenu={() => setSidebarOpen(true)}
+          mobileMenuOpen={sidebarOpen}
+          mobileMenuId={mobileMenuId}
+          pageTitle={activeTab === 'home' ? undefined : pageTitle}
+          showSaveAction={showFondoSaveAction}
+          onSave={handleSave}
+          isSaving={isSaving}
+          saveDisabled={saveDisabled}
+          saveMessage={saveMessage}
+        />
       )}
 
-      {/* Page Title - hidden on dashboard and Cabina di regia / fondiEnti */}
-      {activeTab !== 'dashboard' && !(isFondoScope && (activeTab === 'home' || activeTab === 'fondiEnti')) && (
+      {/* Page Title - per gli scope esterni all'Area Fondo attiva (evita doppia testata nell'Area Fondo) */}
+      {!isFondoScope && activeTab !== 'dashboard' && (
         <div className="bg-surface-light dark:bg-surface-dark border-b border-border-light dark:border-border-dark py-2 sm:py-4">
           <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-wrap gap-2 justify-between items-end">
@@ -92,25 +104,25 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ modules, children, showS
                 <p className="hidden sm:block text-sm text-subtext-light dark:text-subtext-dark mt-1">{pageDescription}</p>
               </div>
               <div className="flex items-center gap-4">
-                {isFondoScope && activeTab !== 'wizard2026Preview' && !isFondo2027Suspended(state.currentYear) && (
+                {showFondoSaveAction && (
                   <>
                     {saveMessage && (
-                      <span role={saveMessage.type === 'success' ? 'status' : 'alert'} className={`flex items-center gap-1.5 rounded px-2 py-1 text-sm font-medium ${saveMessage.type === 'success' ? 'bg-emerald-50 text-emerald-900' : 'bg-red-50 text-red-900'}`}>
+                      <span role={saveMessage.type === 'success' ? 'status' : 'alert'} className={`flex items-center gap-1.5 rounded-[6px] px-2 py-1 text-sm font-medium ${saveMessage.type === 'success' ? 'bg-emerald-50 text-emerald-900' : 'bg-[#FEF2F2] text-[#991B1B]'}`}>
                         {saveMessage.type === 'success' && <CheckCircle size={16} aria-hidden="true" />}
                         {saveMessage.text}
                       </span>
                     )}
                     <button
                       onClick={handleSave}
-                      disabled={isSaving || isClosed || persistence.blocked || persistence.busy}
+                      disabled={saveDisabled}
                       data-testid="save-draft-btn"
                       title={isClosed ? 'Annualità chiusa (sola lettura)' : undefined}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium shadow-sm transition flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-600 ${
+                      className={`px-4 py-2 rounded-[6px] text-sm font-medium transition flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#C8102E] ${
                         isClosed
-                          ? 'bg-slate-400 dark:bg-slate-600 text-white opacity-70 cursor-not-allowed'
+                          ? 'bg-slate-400 text-white opacity-70 cursor-not-allowed'
                           : isSaving
-                            ? 'bg-primary text-white opacity-70 cursor-not-allowed'
-                            : 'bg-primary hover:bg-primary-dark text-white'
+                            ? 'bg-[#C8102E] text-white opacity-70 cursor-not-allowed'
+                            : 'bg-[#C8102E] hover:bg-[#9E0B22] text-white'
                       }`}
                     >
                       <Save size={16} />
@@ -124,7 +136,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ modules, children, showS
         </div>
       )}
 
-      <div className="flex flex-1 min-w-0 overflow-hidden w-full max-w-[1600px] mx-auto">
+      <div className="flex flex-1 min-w-0 overflow-x-clip w-full max-w-[1600px] mx-auto">
         {isFondoScope ? (
           !isFondiEnti && <AreaFondoSidebar isOpenMobile={sidebarOpen} onCloseMobile={() => setSidebarOpen(false)} mobileMenuId={mobileMenuId} />
         ) : (

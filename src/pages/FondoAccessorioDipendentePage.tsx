@@ -1,27 +1,42 @@
 import { presentArt23Verification } from '../domain/art23Verification';
+import { current2027Labels } from '../domain/current2027';
 import { presentTransferredArt23 } from '../features/wizard2026/art23Presentation';
 // pages/FondoAccessorioDipendentePage.tsx
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useAppContext } from '../contexts/AppContext.tsx';
 import { FondoAccessorioDipendenteData } from '../types.ts';
 import { Card } from '../components/shared/Card.tsx';
+import { SlideOverDrawer } from '../components/shared/SlideOverDrawer';
+import { StatusAlert } from '../components/shared/StatusAlert';
 import { FundOpening2027Card } from '../components/FundOpening2027Card';
 import { Historical2016Section } from '../components/Historical2016Section';
-import { Current2027EvidenceFields, Current2027Section } from '../components/Current2027Section';
+import { Current2027EvidenceFields } from '../components/Current2027Section';
 import { Art33Instruction2027 } from '../components/Art33Instruction2027';
 import { Art23Verification2027 } from '../components/Art23Verification2027';
 import { Constitution2027Sections } from '../components/Constitution2027Sections';
 import { Stable2027Section } from '../components/Stable2027Section';
 import { FundWorkbook2027Panel } from '../components/FundWorkbook2027Panel';
+import { Fondo2027EntityInfoCard } from '../components/Fondo2027QuickNavAndEntityCard';
+import { Fondo2027KpiStrip } from '../components/fondo2027/Fondo2027KpiStrip';
+import {
+  Fondo2027PhaseNav,
+  type Fondo2027Phase,
+  type PhaseDefinition,
+} from '../components/fondo2027/Fondo2027PhaseNav';
+import { fund2027SecondaryBtn } from '../components/fund2027Appearance';
 import { overtimeFadKeys } from '../domain/overtime2027';
-import { focusArt23Source } from '../components/art23Navigation';
+import { focusArt23Source, registerFondo2027Navigator } from '../components/art23Navigation';
 import { loadAnnualSnapshot } from '../application/snapshots/snapshotWorkflow';
 import { SupabaseStateRepository } from '../infrastructure/persistence/SupabaseStateRepository';
 import { proposeFrom2026 } from '../application/readFundOpening2026';
 import type { FundData } from '../domain';
-import type { EntityClassification } from '../domain/entityClassification';
-import { ENTITY_TYPE_LABELS, TERRITORIAL_CONTEXT_LABELS } from '../features/wizard2026/excel/wizard2026ExcelSchema';
 import { mapLegacyTipologiaEnteToArt33EntityType } from '../logic/shared/art33ApplicationPolicy';
+import { getDl25ApplicabilityStatus } from '../logic/wizard2026/dl25Increment';
+import { resolveDl25Instruction2027 } from '../logic/calculation/dl25Instruction2027';
+import { resolveOvertime2027 } from '../logic/calculation/overtime2027';
+import { constitutionReport2027 } from '../logic/calculation/constitutionReport2027';
+import { calculateHistoricalLimit2016Core } from '../logic/shared/historicalLimit2016Core';
+import { readHistorical2016 } from '../domain/historical2016';
 
 import { getFadFieldDefinitions } from '../logic/fundFieldDefinitions.ts';
 import { projectCanonicalFadSections } from '../domain/canonicalFadProjection';
@@ -72,6 +87,11 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
   ]);
   
   const [showTransferAlert, setShowTransferAlert] = useState(false);
+  const [activePhase, setActivePhase] = useState<Fondo2027Phase>('inquadramento');
+  const [showAllPhases, setShowAllPhases] = useState(false);
+  const [phaseSearchQuery, setPhaseSearchQuery] = useState('');
+  const [workbookDrawerOpen, setWorkbookDrawerOpen] = useState(false);
+  const [dl25DrawerOpen, setDl25DrawerOpen] = useState(false);
 
   const userId = state.currentUser?.id || '';
   const entityId = state.currentEntity?.id || '';
@@ -449,60 +469,374 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
       onClick={() => focusArt23Source('istruttoria-dl25-2027')}>Apri l’istruttoria D.L. 25/2025</button> : null;
   const canonicalAmount = (value: number | null | undefined) =>
     value == null || fadProjection.status !== 'VALID' ? 'Non determinabile' : formatCurrency(value);
+  const effectiveEntityType =
+    state.fundData.annualData.entityClassification?.entityType ??
+    mapLegacyTipologiaEnteToArt33EntityType(state.fundData.annualData.tipologiaEnte);
+  const dl25Eligible =
+    !!effectiveEntityType && getDl25ApplicabilityStatus(effectiveEntityType) === 'DIRECTLY_APPLICABLE';
+  const show2027Path =
+    year === 2027 &&
+    !!entityId &&
+    !!userId &&
+    state.hydratedSnapshotKey === entityId + ':2027' &&
+    !state.isYearSwitching;
+
+  useEffect(() => {
+    if (!show2027Path) {
+      registerFondo2027Navigator(null);
+      return;
+    }
+    registerFondo2027Navigator((targetId: string) => {
+      if (targetId === 'dati-ente-2027' || targetId === 'quadro-storico-2016' || targetId === 'istruttoria-art33-2027') {
+        setActivePhase('inquadramento');
+        return;
+      }
+      if (targetId === 'istruttoria-dl25-2027' || targetId === 'decreto-pa-2027') {
+        setActivePhase('stabili');
+        if (state.fundData.annualData.risorseStabili2027 == null && state.fundData.metadata?.snapshotStatus === 'OPEN') {
+          dispatch({
+            type: 'UPDATE_ANNUAL_DATA',
+            payload: { risorseStabili2027: {} },
+          });
+        }
+        setDl25DrawerOpen(true);
+        return;
+      }
+      if (
+        targetId === 'apertura-stabile-2026' ||
+        targetId === 'conglobamento-apertura-2027' ||
+        targetId === 'risorse-stabili-2027' ||
+        targetId === 'totale-stabile-2027' ||
+        targetId.startsWith('stabile-lettera-')
+      ) {
+        setActivePhase('stabili');
+        return;
+      }
+      if (
+        targetId === 'variabili-decurtazioni-2027' ||
+        targetId === 'riparto-2018' ||
+        targetId === 'riparto-2021' ||
+        targetId === 'risorse2027-straordinario' ||
+        targetId.startsWith('variabile-') ||
+        targetId.startsWith('risorsa-')
+      ) {
+        setActivePhase('variabili');
+        return;
+      }
+      if (targetId === 'decurtazioni-2027' || targetId.startsWith('costituzione-riduzione-')) {
+        setActivePhase('decurtazioni');
+        return;
+      }
+      if (
+        targetId === 'verifica-art23-2027' ||
+        targetId === 'quadro-risorse-2027' ||
+        targetId === 'prospetto-costituzione-2027' ||
+        targetId === 'risorse2027-dipendente' ||
+        targetId === 'atto-costituzione-2027'
+      ) {
+        setActivePhase('verifica');
+      }
+    });
+    return () => registerFondo2027Navigator(null);
+  }, [show2027Path, dispatch, state.fundData.annualData.risorseStabili2027, state.fundData.metadata?.snapshotStatus]);
+
+  const dl25View = useMemo(
+    () =>
+      show2027Path
+        ? resolveDl25Instruction2027(state.fundData.annualData, data, state.fundData.fondoElevateQualificazioniData)
+        : undefined,
+    [show2027Path, state.fundData.annualData, data, state.fundData.fondoElevateQualificazioniData]
+  );
+  const overtime2027 = useMemo(
+    () => (show2027Path ? resolveOvertime2027(state.fundData.annualData, data) : undefined),
+    [show2027Path, state.fundData.annualData, data]
+  );
+  const constitution2027 = useMemo(
+    () => (show2027Path ? constitutionReport2027(state.calculationResult) : undefined),
+    [show2027Path, state.calculationResult]
+  );
+  const historical2016Status = useMemo(
+    () =>
+      show2027Path
+        ? calculateHistoricalLimit2016Core(readHistorical2016(state.fundData.historicalData, 2027))
+        : undefined,
+    [show2027Path, state.fundData.historicalData]
+  );
+
+  const orderedPhases: PhaseDefinition[] = show2027Path
+    ? [
+        {
+          id: 'inquadramento',
+          stepNumber: 1,
+          label: 'Inquadramento e Limiti',
+          status:
+            historical2016Status?.status === 'VALID' && Boolean(effectiveEntityType)
+              ? 'ok'
+              : 'pending',
+        },
+        {
+          id: 'stabili',
+          stepNumber: 2,
+          label: 'Risorse Stabili',
+          status:
+            state.fundData.annualData.aperturaFondo2027?.confirmed &&
+            constitution2027?.stable != null
+              ? 'ok'
+              : 'pending',
+          badge:
+            constitution2027?.stable != null
+              ? formatCurrency(constitution2027.stable)
+              : undefined,
+        },
+        {
+          id: 'variabili',
+          stepNumber: 3,
+          label: 'Variabili e Straordinario',
+          status: state.fundData.annualData.costituzione2027 != null ? 'ok' : 'pending',
+          badge:
+            constitution2027?.variable != null
+              ? formatCurrency(constitution2027.variable)
+              : undefined,
+        },
+        {
+          id: 'decurtazioni',
+          stepNumber: 4,
+          label: 'Decurtazioni',
+          status: 'ok',
+          badge:
+            constitution2027?.reductionAmount != null && constitution2027.reductionAmount !== 0
+              ? formatCurrency(constitution2027.reductionAmount)
+              : undefined,
+        },
+        {
+          id: 'verifica',
+          stepNumber: 5,
+          label: 'Verifica e Prospetto',
+          status: art23View.isOverLimit
+            ? 'error'
+            : art23View.ready && art23View.isCompliant
+              ? 'ok'
+              : 'pending',
+        },
+      ]
+    : [];
+
+  const activePhaseIndex = orderedPhases.findIndex((p) => p.id === activePhase);
+  const netFundTotal2027 =
+    fadProjection.status === 'VALID'
+      ? fadProjection.total
+      : constitution2027?.verifiedEconomicTotal ?? null;
+
+  const art23Review2027 =
+    art23View.status !== 'STALE' ? state.calculationResult?.compliance?.art23c2?.review2027 : undefined;
+  const art23PendingLabels = useMemo(() => {
+    if (art23View.ready || !art23Review2027) return [] as string[];
+    const items: string[] = [];
+    if (art23Review2027.initialLimit == null) items.push('Quadro storico 2016');
+    if (art23Review2027.art33 == null) items.push('Istruttoria Art. 33');
+    for (const row of art23Review2027.rows) {
+      if (!row.documented && !row.notApplicable) {
+        items.push(current2027Labels[row.id]);
+      }
+    }
+    return items;
+  }, [art23View.ready, art23Review2027]);
 
   return (
-    <div className="space-y-8 pb-20">
-      <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">Fondo accessorio personale dipendente</h2>
-      {year === 2027 && <FundWorkbook2027Panel />}
-      {year === 2027 && entityId && userId && state.hydratedSnapshotKey === entityId + ':2027' && !state.isYearSwitching && (
-        <section id="apertura-stabile-2026" className="scroll-mt-36" tabIndex={-1}>
-        <FundOpening2027Card key={userId + ':' + entityId} disabled={state.fundData.metadata?.snapshotStatus !== 'OPEN'}
-          draft={state.fundData.annualData.aperturaFondo2027 ?? {}}
-          onChange={aperturaFondo2027 => dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { aperturaFondo2027 } })}
-          readPrevious={async () => {
-            const previous = await read2026();
-            return previous ? proposeFrom2026(previous, normativeData) : undefined;
-          }}>
-          <div className="grid gap-3 md:grid-cols-2">
-            {(['entityType', 'territorialContext'] as const).map(field => {
-              const classification = state.fundData.annualData.entityClassification ?? {};
-              const labels = field === 'entityType' ? ENTITY_TYPE_LABELS : TERRITORIAL_CONTEXT_LABELS;
-              const value = classification[field] ?? (field === 'entityType' ? mapLegacyTipologiaEnteToArt33EntityType(state.fundData.annualData.tipologiaEnte) : undefined);
-              return <label key={field}>{field === 'entityType' ? 'Tipologia di ente' : 'Regime territoriale'}
-                <select className="block w-full border rounded-lg p-2" value={value ?? ''} onChange={event => {
-                  const entityClassification: EntityClassification = { ...classification, [field]: event.target.value || undefined };
-                  dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { entityClassification } });
-                }}>
-                  <option value="" disabled>Da acquisire</option>
-                  {Object.entries(labels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-                </select>
-              </label>;
-            })}
-          </div>
-        </FundOpening2027Card>
-        </section>
+    <div className={show2027Path ? 'space-y-4 pb-10' : 'space-y-8 pb-20'}>
+      {!show2027Path && (
+        <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">
+          Fondo accessorio personale dipendente
+        </h2>
       )}
-      {year === 2027 && entityId && userId && state.hydratedSnapshotKey === entityId + ':2027' && !state.isYearSwitching && (
-        <Historical2016Section key={entityId} history={state.fundData.historicalData}
-          currentAmount={state.fundData.annualData.aperturaFondo2027?.limitAmount}
-          currentNotes={state.fundData.annualData.aperturaFondo2027?.limitNotes}
-          disabled={state.fundData.metadata?.snapshotStatus !== 'OPEN'}
-          update={payload => dispatch({ type: 'UPDATE_HISTORICAL_DATA', payload })} />
-      )}
-      {year === 2027 && entityId && userId && state.hydratedSnapshotKey === entityId + ':2027' && !state.isYearSwitching && (
+      {year === 2027 && !show2027Path && <FundWorkbook2027Panel />}
+      {show2027Path && (
         <>
-          <Stable2027Section key={entityId} read2026={read2026} />
-          <Constitution2027Sections key={entityId + ':constitution'} />
-          <Current2027Section normative={normativeData} />
-          <Art33Instruction2027 key={entityId} normative={normativeData} />
-          <Art23Verification2027 key={entityId} snapshotKey={entityId + ':2027'} />
-          <Current2027EvidenceFields id="dipendente" />
-          <Current2027EvidenceFields id="straordinario" />
+          <Fondo2027KpiStrip
+            netTotal={netFundTotal2027}
+            stableTotal={constitution2027?.stable}
+            variableTotal={constitution2027?.variable}
+            reductionTotal={constitution2027?.reductionAmount}
+            limitAmount={
+              art23View.ready || (art23View.status !== 'STALE' && state.calculationResult?.compliance?.art23c2?.review2027?.limitReady)
+                ? state.calculationResult?.compliance?.art23c2?.limite
+                : undefined
+            }
+            subjectTotal={constitution2027?.knownSubject}
+            excludedTotal={canonicalFund?.verifiedArt23Excluded}
+            art23Delta={state.calculationResult?.compliance?.art23c2?.delta}
+            art23Ready={art23View.ready}
+            art23OverLimit={art23View.isOverLimit}
+            art23StatusLabel={art23View.outcome}
+            art23PendingCount={art23PendingLabels.length}
+            art23PendingSummary={art23PendingLabels.join(', ')}
+            dl25Eligible={dl25Eligible}
+            dl25Threshold={dl25View?.threshold}
+            dl25Remaining={dl25View?.remaining}
+            overtimeTotal={overtime2027?.total}
+            onSelectPhase={(phase) => {
+              setShowAllPhases(false);
+              setActivePhase(phase);
+            }}
+            onOpenDl25Drawer={() => {
+              if (state.fundData.annualData.risorseStabili2027 == null && !isClosed) {
+                dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { risorseStabili2027: {} } });
+              }
+              setDl25DrawerOpen(true);
+            }}
+          />
+
+          <Fondo2027PhaseNav
+            phases={orderedPhases}
+            activePhase={activePhase}
+            showAll={showAllPhases}
+            searchQuery={phaseSearchQuery}
+            onSelectPhase={setActivePhase}
+            onToggleShowAll={setShowAllPhases}
+            onSearchChange={setPhaseSearchQuery}
+            onOpenWorkbookDrawer={() => setWorkbookDrawerOpen(true)}
+          />
+
+          {isClosed && (
+            <StatusAlert variant="warning" title="Annualità chiusa (sola lettura)">
+              Questo esercizio è stato definitivamente chiuso. Tutte le modifiche sono disabilitate per garantire l’immutabilità dei dati storici.
+            </StatusAlert>
+          )}
+
+          {/* FASE 1: Inquadramento e Limiti */}
+          <div hidden={!showAllPhases && activePhase !== 'inquadramento'} className="space-y-4">
+            <Fondo2027EntityInfoCard
+              entityName={state.currentEntity?.name || state.fundData.annualData.denominazioneEnte || ''}
+              year={year}
+              annualData={state.fundData.annualData}
+              effectiveEntityType={effectiveEntityType}
+              dl25Eligible={dl25Eligible}
+              disabled={state.fundData.metadata?.snapshotStatus !== 'OPEN'}
+              onUpdateAnnualData={(payload) => dispatch({ type: 'UPDATE_ANNUAL_DATA', payload })}
+            />
+            <Historical2016Section
+              key={entityId}
+              defaultOpen
+              history={state.fundData.historicalData}
+              currentAmount={state.fundData.annualData.aperturaFondo2027?.limitAmount}
+              currentNotes={state.fundData.annualData.aperturaFondo2027?.limitNotes}
+              disabled={state.fundData.metadata?.snapshotStatus !== 'OPEN'}
+              update={payload => dispatch({ type: 'UPDATE_HISTORICAL_DATA', payload })}
+            />
+            <Art33Instruction2027 key={entityId + ':art33'} normative={normativeData} />
+          </div>
+
+          {/* FASE 2: Risorse Stabili */}
+          <div hidden={!showAllPhases && activePhase !== 'stabili'} className="space-y-4">
+            <section id="apertura-stabile-2026" className="scroll-mt-32" tabIndex={-1}>
+              <FundOpening2027Card
+                key={userId + ':' + entityId}
+                disabled={state.fundData.metadata?.snapshotStatus !== 'OPEN'}
+                draft={state.fundData.annualData.aperturaFondo2027 ?? {}}
+                onChange={aperturaFondo2027 => dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { aperturaFondo2027 } })}
+                readPrevious={async () => {
+                  const previous = await read2026();
+                  return previous ? proposeFrom2026(previous, normativeData) : undefined;
+                }}
+              />
+            </section>
+            <Stable2027Section
+              key={entityId + ':stable'}
+              read2026={read2026}
+              embeddedMode
+              dl25DrawerOpen={dl25DrawerOpen}
+              onOpenDl25Drawer={() => {
+                if (state.fundData.annualData.risorseStabili2027 == null && !isClosed) {
+                  dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { risorseStabili2027: {} } });
+                }
+                setDl25DrawerOpen(true);
+              }}
+              onCloseDl25Drawer={() => setDl25DrawerOpen(false)}
+            />
+          </div>
+
+          {/* FASE 3: Variabili e Straordinario */}
+          <div hidden={!showAllPhases && activePhase !== 'variabili'} className="space-y-4">
+            <Constitution2027Sections
+              key={entityId + ':variables'}
+              sectionMode="variables"
+              searchQuery={phaseSearchQuery}
+              defaultOpen
+            />
+            <Current2027EvidenceFields id="straordinario" />
+          </div>
+
+          {/* FASE 4: Decurtazioni */}
+          <div hidden={!showAllPhases && activePhase !== 'decurtazioni'} className="space-y-4">
+            <Constitution2027Sections
+              key={entityId + ':reductions'}
+              sectionMode="reductions"
+              searchQuery={phaseSearchQuery}
+              defaultOpen
+            />
+          </div>
+
+          {/* FASE 5: Verifica e Prospetto */}
+          <div hidden={!showAllPhases && activePhase !== 'verifica'} className="space-y-4">
+            <Art23Verification2027
+              key={entityId + ':art23'}
+              snapshotKey={entityId + ':2027'}
+              defaultOpen
+              unifiedMode
+            />
+            <Constitution2027Sections
+              key={entityId + ':prospectus'}
+              sectionMode="prospectus"
+              searchQuery={phaseSearchQuery}
+              defaultOpen
+            />
+          </div>
+
+          {!showAllPhases && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-slate-200 bg-white px-4 py-3 text-[13px]">
+              <button
+                type="button"
+                className={fund2027SecondaryBtn}
+                disabled={activePhaseIndex <= 0}
+                onClick={() => {
+                  if (activePhaseIndex > 0) setActivePhase(orderedPhases[activePhaseIndex - 1].id);
+                }}
+              >
+                ← Fase precedente
+              </button>
+              <span className="text-xs font-medium text-slate-500 fp-tabular">
+                Fase {activePhaseIndex + 1} di {orderedPhases.length} · {orderedPhases[activePhaseIndex]?.label}
+              </span>
+              <button
+                type="button"
+                className={fund2027SecondaryBtn}
+                disabled={activePhaseIndex < 0 || activePhaseIndex >= orderedPhases.length - 1}
+                onClick={() => {
+                  if (activePhaseIndex >= 0 && activePhaseIndex < orderedPhases.length - 1) {
+                    setActivePhase(orderedPhases[activePhaseIndex + 1].id);
+                  }
+                }}
+              >
+                Fase successiva →
+              </button>
+            </div>
+          )}
+
+          <SlideOverDrawer
+            isOpen={workbookDrawerOpen}
+            onClose={() => setWorkbookDrawerOpen(false)}
+            title="Importa / Esporta dati del Fondo 2027"
+            subtitle="Modello Excel ufficiale, estrazione da PDF (AI) o inserimento da descrizione testuale (AI)"
+            width="lg"
+            data-testid="workbook-2027-drawer"
+          >
+            <FundWorkbook2027Panel />
+          </SlideOverDrawer>
         </>
       )}
-      {!fadProjection.canonicalAvailable && <p role="status">Risultato canonico non disponibile. Calcolo in attesa; nessun totale economico disponibile.</p>}
+      {!show2027Path && !fadProjection.canonicalAvailable && <p role="status">Risultato canonico non disponibile. Calcolo in attesa; nessun totale economico disponibile.</p>}
 
-      {isClosed && (
+      {!show2027Path && isClosed && (
         <div className="p-4 bg-amber-50 border border-amber-300 rounded-xl flex items-center gap-3 text-amber-900 text-sm font-medium shadow-sm">
           <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0" />
           <div>
@@ -511,17 +845,34 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
         </div>
       )}
 
-      {canonicalFund && canonicalFund.status !== 'VALID' && (
-        <div className="p-4 bg-amber-50 border border-amber-300 rounded-xl text-sm text-amber-900">
-          <strong>Risultato canonico {canonicalFund.status === 'INVALID' ? 'non valido' : 'non determinabile'}.</strong>{' '}
-          Il subtotale verificato è {formatCurrency(canonicalFund.verifiedTotal)}. Completare l’istruttoria delle risorse indicate prima di usare il totale complessivo.
-          {canonicalFund.missingPrerequisites.length > 0 && (
-            <ul className="list-disc pl-5 mt-2 text-xs">
-              {canonicalFund.missingPrerequisites.map(item => <li key={item}>{item}</li>)}
-            </ul>
-          )}
-        </div>
-      )}
+      {canonicalFund && canonicalFund.status !== 'VALID' && (() => {
+        const uniquePrereqs = Array.from(new Set(canonicalFund.missingPrerequisites));
+        const body = (
+          <>
+            <span>
+              Il subtotale verificato è <strong className="fp-tabular">{formatCurrency(canonicalFund.verifiedTotal)}</strong>. Completare l’istruttoria delle risorse indicate prima di usare il totale complessivo.
+            </span>
+            {uniquePrereqs.length > 0 && (
+              <ul className="list-disc pl-5 mt-2 text-xs space-y-0.5">
+                {uniquePrereqs.map((item, idx) => <li key={`${item}-${idx}`}>{item}</li>)}
+              </ul>
+            )}
+          </>
+        );
+        return show2027Path ? (
+          <StatusAlert
+            variant="warning"
+            title={`Risultato canonico ${canonicalFund.status === 'INVALID' ? 'non valido' : 'non determinabile'}`}
+          >
+            {body}
+          </StatusAlert>
+        ) : (
+          <div className="p-4 bg-amber-50 border border-amber-300 rounded-[8px] text-sm text-amber-900">
+            <strong>Risultato canonico {canonicalFund.status === 'INVALID' ? 'non valido' : 'non determinabile'}.</strong>{' '}
+            {body}
+          </div>
+        );
+      })()}
 
       {showTransferAlert && (
         <div className="p-4 bg-green-50 border border-green-200 text-green-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
@@ -719,25 +1070,50 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
       </div>
 
       )}
-      <Card title="Riepilogo economico canonico Fondo Dipendenti">
-        {year === 2027 && state.fundData.annualData.risorseStabili2027 && <div data-testid="stable-2027-register" className="space-y-2 pb-3">
-          <h3 className="font-semibold">Registro della parte stabile 2027</h3>
-          <ul className="space-y-1">
-            {fadProjection.sections.stabili.items.filter(item => item.amount !== 0).map(item =>
-              <li key={item.key}>{item.description} · {formatCurrency(item.canonicalEntry.signedAmount ?? 0)}</li>)}
-          </ul>
-          <SectionTotal label="TOTALE STABILE DEL REGISTRO" total={canonicalFund?.verifiedStableTotal ?? null} status={canonicalFund?.stableTotal == null ? 'UNDETERMINED' : 'VALID'} />
-        </div>}
-        <SectionTotal label="TOTALE RISORSE VARIABILI" total={fadProjection.canonicalAvailable ? canonicalFund?.verifiedVariableTotal : null} status={fadProjection.status} />
-        <SectionTotal label="RISORSE FAD SOGGETTE ART. 23" total={fadProjection.verifiedSubject} status={fadProjection.status} />
-        <SectionTotal label="RISORSE FAD ESCLUSE ART. 23" total={fadProjection.verifiedExcluded} status={fadProjection.status} />
-      </Card>
-      {year === 2027 && state.fundData.annualData.risorseStabili2027
-        ? <button type="button" className="text-sm font-semibold text-red-800 underline" onClick={() => focusArt23Source('risorse-stabili-2027')}>Modifica le fonti della parte stabile 2027</button>
-        : renderSection("Fonti di Finanziamento Stabili", 'stabili', fadProjection.canonicalAvailable ? fadProjection.sections.stabili.total : null, "SOMMA RISORSE STABILI")}
-      {renderSection("Fonti di Finanziamento Variabili Soggette al Limite", 'vs_soggette', fadProjection.canonicalAvailable ? fadProjection.sections.vs_soggette.total : null, "SOMMA RISORSE VARIABILI SOGGETTE AL LIMITE")}
-      {renderSection("Fonti di Finanziamento Variabili Non Soggette al Limite", 'vn_non_soggette', fadProjection.canonicalAvailable ? fadProjection.sections.vn_non_soggette.total : null, "SOMMA RISORSE VARIABILI NON SOGGETTE AL LIMITE")}
-      {renderSection("Altre Risorse e Decurtazioni Finali", 'fin_decurtazioni', fadProjection.verifiedDeductions, "DECURTAZIONI CANONICHE (GIÀ INCLUSE NEI TOTALI)")}
+      {year !== 2027 && (
+        <>
+          <Card title="Riepilogo economico canonico Fondo Dipendenti">
+            <SectionTotal label="TOTALE RISORSE VARIABILI" total={fadProjection.canonicalAvailable ? canonicalFund?.verifiedVariableTotal : null} status={fadProjection.status} />
+            <SectionTotal label="RISORSE FAD SOGGETTE ART. 23" total={fadProjection.verifiedSubject} status={fadProjection.status} />
+            <SectionTotal label="RISORSE FAD ESCLUSE ART. 23" total={fadProjection.verifiedExcluded} status={fadProjection.status} />
+          </Card>
+          {renderSection("Fonti di Finanziamento Stabili", 'stabili', fadProjection.canonicalAvailable ? fadProjection.sections.stabili.total : null, "SOMMA RISORSE STABILI")}
+          {renderSection("Fonti di Finanziamento Variabili Soggette al Limite", 'vs_soggette', fadProjection.canonicalAvailable ? fadProjection.sections.vs_soggette.total : null, "SOMMA RISORSE VARIABILI SOGGETTE AL LIMITE")}
+          {renderSection("Fonti di Finanziamento Variabili Non Soggette al Limite", 'vn_non_soggette', fadProjection.canonicalAvailable ? fadProjection.sections.vn_non_soggette.total : null, "SOMMA RISORSE VARIABILI NON SOGGETTE AL LIMITE")}
+          {renderSection("Altre Risorse e Decurtazioni Finali", 'fin_decurtazioni', fadProjection.verifiedDeductions, "DECURTAZIONI CANONICHE (GIÀ INCLUSE NEI TOTALI)")}
+        </>
+      )}
+
+      {year === 2027 && Math.abs(Number(data.cl_art23c2_decurtazioneIncrementoAnnualeTetto2016 || 0)) > 0 && (
+        <div
+          role="status"
+          data-testid="legacy-art23-cut-notice-2027"
+          className="p-4 bg-amber-50 border border-amber-300 rounded-xl text-sm text-amber-950 space-y-2"
+        >
+          <p>
+            <strong>Decurtazione legacy rilevata:</strong> è presente un importo residuo di{' '}
+            <strong>{formatCurrency(Math.abs(Number(data.cl_art23c2_decurtazioneIncrementoAnnualeTetto2016 || 0)))}</strong>{' '}
+            nel campo precedente per il rispetto del tetto Art. 23. Nel percorso 2027 le riduzioni si registrano nella scheda «Decurtazioni 2027».
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              className="font-semibold text-red-800 underline"
+              onClick={() => focusArt23Source('decurtazioni-2027')}
+            >
+              Apri Decurtazioni 2027
+            </button>
+            <button
+              type="button"
+              disabled={isClosed}
+              className="rounded border border-amber-400 bg-white px-3 py-1 text-xs font-semibold text-amber-950 disabled:opacity-50"
+              onClick={() => handleChange('cl_art23c2_decurtazioneIncrementoAnnualeTetto2016', undefined)}
+            >
+              Azzera voce legacy
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* SEZIONE F - RIEPILOGO DATI WIZARD 2026 */}
       {(state.currentYear !== 2027 || state.fundData.wizard2026TransferSnapshot) && <Card title="RIEPILOGO DATI IMPORTATI DAL WIZARD 2026 (SEZIONE F)" className="mb-6" isCollapsible={true} defaultCollapsed={state.currentYear === 2027}>
@@ -859,7 +1235,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
         </div>
       </Card>}
 
-      {(() => {
+      {year !== 2027 && (() => {
         const totParzialeDef = fadFieldDefinitions.find(def => def.key === 'cl_totaleParzialeRisorsePerConfrontoTetto2016');
         const art23Def = fadFieldDefinitions.find(def => def.key === 'cl_art23c2_decurtazioneIncrementoAnnualeTetto2016');
         const isYear2026 = Number(state.fundData.annualData.annoRiferimento) === 2026;
@@ -914,14 +1290,16 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
       })()}
 
 
-      <div className="fixed bottom-0 left-0 lg:left-16 right-0 p-4 bg-[#fcf8f8]/80 backdrop-blur-sm border-t border-t-[#f3e7e8] shadow-[0_-4px_10px_rgba(0,0,0,0.05)] z-20">
-        <div className="max-w-[960px] mx-auto flex flex-wrap justify-between items-center gap-x-3 md:pl-52 xl:pl-24 2xl:pl-0">
-          <span className="text-lg font-bold text-[#1b0e0e]">{year === 2027 && state.fundData.annualData.costituzione2027 ? 'FONDO DOPO LE DECURTAZIONI' : 'TOTALE RISORSE DISPONIBILI:'}</span>
-          <span className="whitespace-nowrap text-2xl font-bold text-[#ea2832]">
-            {canonicalAmount(fadProjection.total)}
-          </span>
+      {year !== 2027 && (
+        <div className="fixed bottom-0 left-0 lg:left-16 right-0 p-4 bg-[#fcf8f8]/80 backdrop-blur-sm border-t border-t-[#f3e7e8] shadow-[0_-4px_10px_rgba(0,0,0,0.05)] z-20">
+          <div className="max-w-[960px] mx-auto flex flex-wrap justify-between items-center gap-x-3 md:pl-52 xl:pl-24 2xl:pl-0">
+            <span className="text-lg font-bold text-[#1b0e0e]">TOTALE RISORSE DISPONIBILI:</span>
+            <span className="whitespace-nowrap text-2xl font-bold text-[#ea2832]">
+              {canonicalAmount(fadProjection.total)}
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
     </div>
   );

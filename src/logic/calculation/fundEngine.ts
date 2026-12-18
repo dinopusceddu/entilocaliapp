@@ -48,6 +48,8 @@ import { resolveDl25Regime, resolveDl25AvailableIncrement } from '../shared/dl25
 import { resolveDl25TotalCeiling, resolveAnnualDl25 } from '../shared/dl25CarryForward';
 import type { AnnualData } from '../../domain/types';
 import { resolveDirigenzaArt23Subject, reconcileDirigenzaArt23Cache } from './dirigenzaArt23';
+import { resolveDirigenza2027Analysis } from './dirigenza2027';
+import { resolveSegretario2027Analysis } from './segretario2027';
 
 /**
  * Recupera la soglia di spesa del personale in base ad abitanti e tipologia ente.
@@ -258,10 +260,21 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
   }
 
   // Unknown annual applicability must not silently become 'no Dirigenza'.
-  const dirigenzaArt23 = resolveDirigenzaArt23Subject(fondi.dirigenza, annualData.hasDirigenza);
+  const dirigenza2027 = reviewYear
+    ? resolveDirigenza2027Analysis(annualData, fondi.dirigenza)
+    : undefined;
+  const dirigenzaArt23 = dirigenza2027
+    ? {
+        status: dirigenza2027.status,
+        subjectAmount: dirigenza2027.subjectNet,
+        excludedAmount: dirigenza2027.excludedNet,
+        issues: dirigenza2027.structuralIssues,
+      }
+    : resolveDirigenzaArt23Subject(fondi.dirigenza, annualData.hasDirigenza);
   const dirigenzaReconciliation = reconcileDirigenzaArt23Cache(dirigenzaArt23, fondi.dirigenza?.lim_totaleParzialeRisorseConfrontoTetto2016);
   const fadCanonicalFund = buildCanonicalFundLedger({
     eqCurrent022Amount: fondi.eq?.va_incremento022_ms2021_eq,
+    eqData: effectiveEq,
     year: Number(annualData.annoRiferimento),
     annualData,
     fadData: fondi.dipendente || {},
@@ -310,7 +323,9 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
   };
 
   // Gli importi CCNL trasferiti sono già campi economici: nessun secondo ricalcolo helper.
-  const eqRaw = calculateEqSubFund(effectiveEq, 0, 0);
+  const eqRaw = calculateEqSubFund(effectiveEq, 0, 0, {
+    excludeUseBreakdownsFromFunding: Number(annualData.annoRiferimento) >= 2027,
+  });
   // EQ is distinct from FAD. Only the qualified recovery projection is added once.
   const recoveryEq = FinancialMath.sumAll(...canonicalFund.entries.filter(e => e.source === 'RECOVERY')
     .map(e => e.provenance as import('../../domain/ccnlRecovery').ResolvedCcnlRecovery)
@@ -325,7 +340,16 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
     }
   };
 
-  const segRaw = calculateSegretarioSubFund(fondi.segretario || {});
+  const segretario2027 = Number(annualData.annoRiferimento) >= 2027
+    ? resolveSegretario2027Analysis(annualData, fondi.segretario, fondi.dirigenza)
+    : undefined;
+  const segRaw = segretario2027
+    ? {
+        stabile: segretario2027.stableEntityTotal,
+        variabile: segretario2027.variableEntityTotal,
+        totale: segretario2027.entityTotal,
+      }
+    : calculateSegretarioSubFund(fondi.segretario || {});
   const segretario: FundResult = {
     label: "Risorse Segretario Comunale",
     summary: {
@@ -337,7 +361,15 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
 
   // Never feed malformed Dirigenza resource values into legacy arithmetic. An invalid
   // result remains explicitly blocking; these summary zeros are not verified economics.
-  const dirRaw = calculateDirigenzaSubFund(dirigenzaArt23.status === 'INVALID' ? {} : fondi.dirigenza || {}, !!annualData.hasDirigenza);
+  const dirRaw = dirigenza2027
+    ? dirigenzaArt23.status === 'INVALID'
+      ? { stabile: 0, variabile: 0, totale: 0 }
+      : {
+          stabile: dirigenza2027.stableNet,
+          variabile: dirigenza2027.variableNet,
+          totale: dirigenza2027.netTotal,
+        }
+    : calculateDirigenzaSubFund(dirigenzaArt23.status === 'INVALID' ? {} : fondi.dirigenza || {}, !!annualData.hasDirigenza);
   const dirigenza: FundResult = {
     label: "Fondo Dirigenza",
     summary: {
@@ -352,10 +384,17 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
   const totaleParteVariabile = FinancialMath.sumAll(dipendente.summary.totaleVariabile, eq.summary.totaleVariabile, segretario.summary.totaleVariabile, dirigenza.summary.totaleVariabile);
   const totaleFondo = FinancialMath.sumAll(totaleParteStabile, totaleParteVariabile);
 
-  const eq_soggette = FinancialMath.sumAll(
+  const eqSoggetteLorde = FinancialMath.sumAll(
     Number(fondi.eq?.ris_fondoPO2017 || 0),
     Number(fondi.eq?.ris_incrementoConRiduzioneFondoDipendenti || 0),
     Number(fondi.eq?.ris_incrementoLimiteArt23c2_DL34 || 0)
+  );
+  const eq_soggette = Math.max(
+    0,
+    FinancialMath.subtractExact(
+      eqSoggetteLorde,
+      Math.abs(Number(fondi.eq?.fin_art23c2_adeguamentoTetto2016 || 0))
+    )
   );
 
   // La cache cl_totaleParziale... è solo riconciliazione: il consumo deriva dalle entries.
@@ -370,6 +409,7 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
     'st_art60c1_CCNL2024_retribuzionePosizioneClassi',
     'st_art60c3_CCNL2024_maggiorazioneComplessita',
     'st_art60c5_CCNL2024_allineamentoDirigEQ',
+    'st_art56c1g_CCNL2024_retribuzioneAggiuntivaConvenzioni',
     'va_art61c2_CCNL2024_retribuzioneRisultato10',
     'va_art61c2bis_CCNL2024_retribuzioneRisultato15',
     'va_art61c2ter_CCNL2024_superamentoLimiteMetropolitane'
@@ -378,15 +418,22 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
   const baseSegRilevanteOrdinario = itemsRilevantiPerLimiteSeg.reduce((sum, key) => {
     return sum + (Number((fondi.segretario as any)?.[key]) || 0);
   }, 0);
-  const segretarioCorrenteRilevanteOrdinario = FinancialMath.multiplyExact(baseSegRilevanteOrdinario, percentCoperturaSeg);
+  const segretarioCorrenteRilevanteOrdinario = segretario2027
+    ? segretario2027.subjectBeforeDeroga
+    : FinancialMath.multiplyExact(baseSegRilevanteOrdinario, percentCoperturaSeg);
 
-  const baseSegEsclusoDL19 = 
+  const baseSegEsclusoDL19 =
     (Number(fondi.segretario?.st_art3c6_CCNL2011_retribuzionePosizione || 0) +
      Number(fondi.segretario?.st_art60c1_CCNL2024_retribuzionePosizioneClassi || 0) +
      Number(fondi.segretario?.va_art61c2_CCNL2024_retribuzioneRisultato10 || 0));
   const segretarioCorrenteEsclusoDL19_2026 = FinancialMath.multiplyExact(baseSegEsclusoDL19, percentCoperturaSeg);
 
-  const isPiccoloComune = annualData.tipologiaEnte === TipologiaEnte.COMUNE && annualData.numeroAbitanti !== undefined && annualData.numeroAbitanti <= 3000;
+  const isPiccoloComune = segretario2027
+    ? segretario2027.isPiccoloComune
+    : (art33Policy.effectiveEntityType === 'COMUNE' || annualData.tipologiaEnte === TipologiaEnte.COMUNE) &&
+      annualData.numeroAbitanti !== undefined &&
+      annualData.numeroAbitanti > 0 &&
+      annualData.numeroAbitanti <= 3000;
   let segretarioDerogaMode = fondi.segretario?.segretarioDerogaMode || 'ordinario';
 
   // Doppia neutralizzazione e warning
@@ -407,10 +454,14 @@ const calculateFundCompletelyCore = (input: NormalizedInput, normativeData: Norm
   const limiteAttualizzato = reviewYear ? FinancialMath.sumAll(limiteStorico2016Neutralizzato, art23Adjustment.importo)
     : limiteStorico2016Neutralizzato + art23Adjustment.importo;
 
-  let segretarioCorrenteRilevanteEffettivo = segretarioCorrenteRilevanteOrdinario;
-  let segretarioQuotaEsclusaDL19 = 0;
+  let segretarioCorrenteRilevanteEffettivo = segretario2027
+    ? segretario2027.subjectAmount
+    : segretarioCorrenteRilevanteOrdinario;
+  let segretarioQuotaEsclusaDL19 = segretario2027
+    ? segretario2027.derogaExcludedAmount
+    : 0;
 
-  if (isPiccoloComune && (segretarioDerogaMode === 'dl19_2026_solo_corrente' || segretarioDerogaMode === 'dl19_2026_doppia_neutralizzazione')) {
+  if (!segretario2027 && isPiccoloComune && (segretarioDerogaMode === 'dl19_2026_solo_corrente' || segretarioDerogaMode === 'dl19_2026_doppia_neutralizzazione')) {
     segretarioQuotaEsclusaDL19 = segretarioCorrenteEsclusoDL19_2026;
     segretarioCorrenteRilevanteEffettivo = Math.max(0, FinancialMath.subtractExact(segretarioCorrenteRilevanteOrdinario, segretarioQuotaEsclusaDL19));
   }

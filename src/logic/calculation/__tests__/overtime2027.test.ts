@@ -54,4 +54,39 @@ describe('istruttoria straordinario 2027', () => {
     annual.straordinario2027!.specific!.splice(1, 1);
     expect(resolveOvertime2027(annual, {})).toMatchObject({ total: 11000 });
   });
+
+  it('esclude automaticamente S.17 e S.18 ex lege e applica le riduzioni R.04 e R.09 su quote soggette ed escluse', () => {
+    const annual: AnnualData = {
+      ...ordinary,
+      straordinario2027: {
+        specific: [
+          { id: 'tax', sourceCode: 'S.17', amount: 3000, confirmed: true },
+          { id: 'cds', sourceCode: 'S.18', amount: 2000, confirmed: true },
+        ],
+        reductions: [
+          { id: 'cap-cut', code: 'R.04', amount: 1500, confirmed: true },
+          { id: 'ext-rev', code: 'R.09', amount: 500, treatment: 'excluded', confirmed: true },
+        ],
+      },
+    };
+    const res = resolveOvertime2027(annual, {});
+    expect(res.issues).toEqual([]);
+    expect(res).toMatchObject({
+      ordinary: 10000,
+      subject: 8500,
+      excluded: 4500,
+      total: 13000,
+      reductionSubject: 1500,
+      reductionExcluded: 500,
+      totalReductions: 2000,
+    });
+
+    // Riduzione oltre la capienza delle risorse soggette -> segnala in issues
+    annual.straordinario2027!.reductions = [
+      { id: 'over', code: 'R.04', amount: 12000, confirmed: true },
+    ];
+    const over = resolveOvertime2027(annual, {});
+    expect(over.issues.some(msg => msg.includes('superano la dotazione ordinaria'))).toBe(true);
+    expect(over.subject).toBe(0);
+  });
 });

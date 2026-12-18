@@ -1,12 +1,16 @@
 import type { AnnualData, FondoAccessorioDipendenteData } from '../../domain';
-import { overtimeFadKeys } from '../../domain/overtime2027';
+import {
+  findOvertimeReduction,
+  findOvertimeSource,
+  overtimeFadKeys,
+} from '../../domain/overtime2027';
 import FinancialMath from '../../utils/financialMath';
 import { calculateStraordinarioIncrement } from '../wizard2026/straordinarioIncrement';
 
 const sum = FinancialMath.sumAll;
 
 export function resolveOvertime2027(annual: AnnualData, fad: FondoAccessorioDipendenteData, preview = false) {
-  const { stable, increment, savings, specific, specificNone } = annual.straordinario2027 ?? {};
+  const { stable, increment, savings, specific, specificNone, reductions } = annual.straordinario2027 ?? {};
   const start = annual.fondoLavoroStraordinario;
   const [cut, increase, economy] = [fad[overtimeFadKeys.stable], annual.incrementoFondoStraordinario, fad[overtimeFadKeys.savings]];
   const legacyDeduction = annual.riduzioneFondoParteStabile ? increase : undefined;
@@ -20,7 +24,7 @@ export function resolveOvertime2027(annual: AnnualData, fad: FondoAccessorioDipe
     : start == null ? 'Acquisire lo stanziamento di partenza.'
     : increment?.ordinaryIncludes == null ? 'Indicare se lo stanziamento di partenza comprende già l’incremento.'
     : increment.ordinaryIncludes && increase > start ? 'L’incremento già compreso supera lo stanziamento di partenza.'
-    : annual.hasDirigenza == null ? 'Indicare nel quadro delle risorse se l’ente ha dirigenza.'
+    : annual.hasDirigenza == null ? 'Indicare nella scheda Dati dell’ente se l’ente ha dirigenza.'
     : annual.hasDirigenza === false && deduction == null ? 'Indicare la quota finanziata da riduzione del Fondo, anche se attestata a zero.'
     : (deduction ?? 0) > increase ? 'La riduzione del Fondo supera l’incremento da finanziare.'
     : annual.hasDirigenza === true && deduction ? 'Per un ente con dirigenza la riduzione del Fondo deve essere pari a zero.'
@@ -47,6 +51,7 @@ export function resolveOvertime2027(annual: AnnualData, fad: FondoAccessorioDipe
   if ((economy != null && economy > 0) || savings?.confirmed) {
     if (savingsIssue || !savings?.confirmed) issues.push(savingsIssue || 'Confermare le economie una volta accertate a consuntivo.');
   }
+
   const seen = new Set<string>();
   const duplicateIds = new Set((specific ?? []).filter(row => {
     if (seen.has(row.id)) return true;
@@ -54,27 +59,73 @@ export function resolveOvertime2027(annual: AnnualData, fad: FondoAccessorioDipe
     return false;
   }).map(row => row.id));
   const specificRows = (specific ?? []).map(row => {
+    const sourceSpec = findOvertimeSource(row.sourceCode);
+    const effectiveTreatment = sourceSpec?.limitRegime === 'EXCLUDED' ? 'excluded' : row.treatment;
+    const hasKindOrSource = Boolean(row.kind || row.sourceCode);
+    const needsCustomTitle = row.sourceCode === 'S.24' && !row.title?.trim() && !row.fundingTitle?.trim();
+    const exclusionOk = sourceSpec?.limitRegime === 'EXCLUDED' || Boolean(row.exclusionVerified ?? row.exclusionTitle?.trim());
     const issue = duplicateIds.has(row.id) ? 'Risorsa ripetuta. Riconciliare la registrazione.'
-      : !row.kind || row.amount == null ? 'Indicare la fattispecie e l’importo documentato.'
-      : row.treatment === 'excluded' && !(row.exclusionVerified ?? row.exclusionTitle?.trim())
+      : !hasKindOrSource || row.amount == null ? 'Indicare la fattispecie e l’importo documentato.'
+      : needsCustomTitle ? 'Indicare il titolo giuridico della disposizione speciale.'
+      : effectiveTreatment === 'excluded' && !exclusionOk
         ? 'Verificare il titolo di esclusione dal limite.'
-      : !row.treatment
+      : !effectiveTreatment
         ? 'Indicare se la quota è esclusa o rilevante ai fini del limite.' : '';
     if (issue || !row.confirmed) issues.push(issue || 'Confermare la risorsa per disposizione di legge.');
-    return { ...row, issue, applied: !issue && (preview || row.confirmed === true) };
+    return { ...row, sourceSpec, effectiveTreatment, issue, applied: !issue && (preview || row.confirmed === true) };
   });
+
+  const seenReductions = new Set<string>();
+  const duplicateReductionIds = new Set((reductions ?? []).filter(row => {
+    if (seenReductions.has(row.id)) return true;
+    seenReductions.add(row.id);
+    return false;
+  }).map(row => row.id));
+  const reductionRows = (reductions ?? []).map(row => {
+    const spec = findOvertimeReduction(row.code);
+    const effectiveAbsorbed = row.absorbed ?? 0;
+    const delta = row.amount == null ? undefined : sum(row.amount, -effectiveAbsorbed);
+    const effectiveTreatment = spec?.forceTreatment ?? row.treatment;
+    const issue = duplicateReductionIds.has(row.id) ? 'Riduzione ripetuta. Riconciliare la registrazione.'
+      : !row.code ? 'Selezionare la tipologia di riduzione (R.01–R.10).'
+      : delta == null || delta < 0 ? 'Indicare l’importo della riduzione (non inferiore all’eventuale quota già incorporata).'
+      : row.code === 'R.10' && !row.title?.trim() ? 'Indicare il titolo giuridico della riduzione.'
+      : !effectiveTreatment ? 'Indicare se la riduzione incide sulle risorse soggette o escluse dal limite.' : '';
+    if (issue || !row.confirmed) issues.push(issue || 'Confermare la riduzione del Fondo straordinario.');
+    return { ...row, spec, delta, effectiveTreatment, issue, applied: !issue && (preview || row.confirmed === true) };
+  });
+
   if (legacyExcluded && !specific?.length) issues.push('Qualificare separatamente il totale preesistente delle esclusioni.');
   if (specificNone && specific?.length) issues.push('Riconciliare l’attestazione di assenza con le risorse specifiche registrate.');
   const specificKnown = !!specific?.length || specificNone || legacyExcluded === 0;
-  const specificSubject = sum(...specificRows.filter(row => row.applied && row.treatment === 'included').map(row => row.amount));
-  const excluded = specificKnown ? sum(...specificRows.filter(row => row.applied && row.treatment === 'excluded').map(row => row.amount)) : undefined;
+  const specificSubject = sum(...specificRows.filter(row => row.applied && row.effectiveTreatment === 'included').map(row => row.amount));
+  const specificExcluded = specificKnown ? sum(...specificRows.filter(row => row.applied && row.effectiveTreatment === 'excluded').map(row => row.amount)) : 0;
+
   const ordinary = start == null ? undefined : sum(calculateStraordinarioIncrement({
     fondoStraordinarioOrdinarioAnnoCorrente: start, riduzioneStabileStraordinarioArt67: ordinaryCut,
     quotaFinanziataConCapienzaArt23: income, quotaFinanziataConRiduzioneFondo: 0,
   }).straordinarioOrdinarioSoggettoArt23);
-  const subject = ordinary == null ? undefined : sum(ordinary, specificSubject);
-  const specificComplete = specificKnown && !specificRows.some(row => !row.applied) && !(legacyExcluded && !specific?.length);
+
+  const reductionSubject = sum(...reductionRows.filter(row => row.applied && row.effectiveTreatment === 'included').map(row => row.delta));
+  const reductionExcluded = sum(...reductionRows.filter(row => row.applied && row.effectiveTreatment === 'excluded').map(row => row.delta));
+  const totalReductions = sum(ordinaryCut, reductionSubject, reductionExcluded);
+
+  if (ordinary != null && reductionSubject > sum(ordinary, specificSubject)) {
+    issues.push('Le riduzioni sulle risorse soggette al limite superano la dotazione ordinaria e le quote rilevanti.');
+  }
+  if (specificKnown && reductionExcluded > specificExcluded) {
+    issues.push('Le riduzioni sulle risorse escluse dal limite superano gli stanziamenti esclusi documentati.');
+  }
+
+  const subject = ordinary == null ? undefined : Math.max(0, sum(ordinary, specificSubject, -reductionSubject));
+  const excluded = specificKnown ? Math.max(0, sum(specificExcluded, -reductionExcluded)) : undefined;
+  const specificComplete = specificKnown && !specificRows.some(row => !row.applied) && !reductionRows.some(row => !row.applied) && !(legacyExcluded && !specific?.length);
   const total = subject == null || !specificComplete ? undefined : sum(subject, excluded);
-  return { start, ordinary, subject, excluded, total, issues, stableIssue, incrementIssue, savingsIssue, specificRows,
-    stableAddition, fundDeduction, variableAddition, legacyExcluded, deduction, stablePending, deductionPending };
+
+  return {
+    start, ordinary, subject, excluded, total, issues, stableIssue, incrementIssue, savingsIssue,
+    specificRows, reductionRows, reductionSubject, reductionExcluded, totalReductions,
+    specificSubject, specificExcluded,
+    stableAddition, fundDeduction, variableAddition, legacyExcluded, deduction, stablePending, deductionPending,
+  };
 }

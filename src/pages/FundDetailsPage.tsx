@@ -8,13 +8,14 @@ import { projectCanonicalFadSections } from '../domain/canonicalFadProjection';
 import { projectFadReport } from '../domain/documentProjection';
 import { useNormativeData } from '../hooks/useNormativeData.ts';
 import { EmptyState } from '../components/shared/EmptyState.tsx';
+import { AlertCircle } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters.ts';
 import FinancialMath from '../utils/financialMath';
 
 const SummaryRow: React.FC<{ label: string; value?: number | null; isGrandTotal?: boolean; className?: string }> = ({ label, value, isGrandTotal = false, className = "" }) => (
-  <div className={`flex justify-between items-center py-2 px-3 rounded-md ${isGrandTotal ? 'bg-[#d1c0c1]' : 'bg-white border border-[#f3e7e8]'} ${className}`}>
-    <span className={`text-sm font-medium ${isGrandTotal ? 'text-[#1b0e0e] font-bold' : 'text-[#1b0e0e]'}`}>{label}</span>
-    <span className={`text-lg font-bold ${isGrandTotal ? 'text-[#ea2832]' : 'text-[#ea2832]'}`}>{value == null ? 'Non determinabile' : formatCurrency(value)}</span>
+  <div className={`flex justify-between items-center py-2.5 px-3 rounded-[6px] ${isGrandTotal ? 'bg-[#FDF2F4] border border-[#C8102E]/25' : 'bg-white border border-slate-200'} ${className}`}>
+    <span className={`text-sm ${isGrandTotal ? 'text-slate-900 font-bold' : 'text-slate-800 font-medium'}`}>{label}</span>
+    <span className="text-base font-bold text-[#C8102E] fp-tabular">{value == null ? 'Non determinabile' : formatCurrency(value)}</span>
   </div>
 );
 
@@ -32,7 +33,7 @@ export const FundDetailsPage: React.FC = () => {
   if (!calculationResult || !normativeData) {
     return (
       <div>
-        <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight mb-8">Dettaglio Calcolo Fondo Risorse Decentrate</h2>
+        <h2 className="text-xl font-bold text-slate-900 tracking-tight mb-6">Dettaglio Calcolo Fondo Risorse Decentrate</h2>
         <EmptyState
           title="Dettaglio non disponibile"
           message="Per visualizzare i dettagli, esegui prima il calcolo del fondo dalla Configurazione Fondo 2026."
@@ -52,17 +53,17 @@ export const FundDetailsPage: React.FC = () => {
   );
 
   return (
-    <div className="space-y-8">
-      <h2 className="text-[#1b0e0e] tracking-light text-2xl sm:text-[30px] font-bold leading-tight">Dettaglio Calcolo Fondo Risorse Decentrate {metadata.annoRiferimento}</h2>
+    <div className="space-y-6">
+      <h2 className="text-xl font-bold text-slate-900 tracking-tight">Dettaglio Calcolo Fondo Risorse Decentrate <span className="fp-tabular">{metadata.annoRiferimento}</span></h2>
 
-      <Card title={`Riepilogo Risorse Disponibili per Fondo (Anno ${metadata.annoRiferimento})`} className="mb-8 bg-[#fcf8f8]">
-        <div className="space-y-3 p-1">
+      <Card title={`Riepilogo Risorse Disponibili per Fondo (Anno ${metadata.annoRiferimento})`} className="bg-white">
+        <div className="space-y-2.5 p-1">
           <SummaryRow label="Totale Risorse - Fondo Personale Dipendente" value={fad.total} />
           <SummaryRow label="Risorse Stabili - Fondo Personale Dipendente" value={fad.stableTotal} />
           <SummaryRow label="Risorse Variabili - Fondo Personale Dipendente" value={fad.variableTotal} />
           <SummaryRow label="Fondo Dipendenti - Risorse Soggette Art. 23" value={fad.subject} />
           <SummaryRow label="Fondo Dipendenti - Risorse Escluse Art. 23" value={fad.excluded} />
-          {fad.status !== 'VALID' && <div role="status" data-testid="fad-unresolved">
+          {fad.status !== 'VALID' && <div role="status" data-testid="fad-unresolved" className="p-3 rounded-[6px] bg-amber-50 border border-amber-200 space-y-2 text-sm text-amber-900">
             <strong>Risultato canonico {fad.status === 'INVALID' ? 'non valido' : 'non determinabile'}.</strong>
             {fad.verifiedTotal !== null && <>
               <SummaryRow label="Subtotale verificato Fondo Dipendenti" value={fad.verifiedTotal} />
@@ -78,41 +79,44 @@ export const FundDetailsPage: React.FC = () => {
           {fundData.annualData.hasDirigenza && (
             <SummaryRow label="Totale Risorse - Fondo Dirigenza" value={fondi.dirigenza?.summary.totaleFondo} />
           )}
-          <div className="pt-3 mt-3 border-t-2 border-[#d1c0c1]">
+          <div className="pt-3 mt-3 border-t border-slate-200">
             <SummaryRow label={fad.status === 'VALID' ? "TOTALE COMPLESSIVO RISORSE DISPONIBILI (DA TUTTI I FONDI)" : "SUBTOTALE VERIFICATO RISORSE (DA TUTTI I FONDI)"} value={allFundsVerifiedTotal} isGrandTotal />
           </div>
         </div>
       </Card>
 
-      <Card title="Verifica Limite Art. 23 D.Lgs. 75/2017 (Fondo 2016)" className="mt-6">
-        <div className="space-y-2 text-sm text-[#1b0e0e]">
+      <Card title="Verifica Limite Art. 23 D.Lgs. 75/2017 (Fondo 2016)">
+        <div className="space-y-2 text-sm text-slate-800">
           <p><strong>Limite Effettivo Fondo 2016 (modificato):</strong>
-            <strong className="ml-1 text-base">{art23View.formattedLimit}</strong>
+            <strong className="ml-1.5 text-base fp-tabular">{art23View.formattedLimit}</strong>
           </p>
-          <hr className="my-3 border-[#f3e7e8]" />
-          <p><strong>{art23.review2027 && !art23View.ready ? 'Subtotale delle risorse documentate' : 'Somma delle risorse soggette al limite'}</strong> {art23.review2027 ? art23View.formattedCurrent : formatCurrency(art23.valoreSoggetto)}</p>
+          <hr className="my-3 border-slate-200" />
+          <p><strong>{art23.review2027 && !art23View.ready ? 'Subtotale delle risorse documentate' : 'Somma delle risorse soggette al limite'}</strong> <span className="fp-tabular font-semibold">{art23.review2027 ? art23View.formattedCurrent : formatCurrency(art23.valoreSoggetto)}</span></p>
 
-          {art23.review2027 ? <p role="status" data-testid="fund-details-art23-2027" className="p-3 bg-slate-50">
+          {art23.review2027 ? <p role="status" data-testid="fund-details-art23-2027" className="p-3 rounded-[6px] bg-[#F8F9FA] border border-slate-200 fp-tabular">
             {art23View.label}. {art23View.isOverLimit ? 'Eccedenza' : 'Margine'} {art23View.formattedGap}.
-          </p> : !art23View.ready ? <p role="status" className="p-3 bg-amber-50">Verifica Art. 23: {art23View.label}. Completare i prerequisiti.</p> : !art23View.isCompliant ? (
-            <div className="p-4 mt-4 bg-[#fef2f2] border border-[#fecaca] rounded-lg">
-              <div className="flex justify-between items-center text-[#c02128]">
-                <strong className="text-base">Superamento Limite 2016:</strong>
-                <strong className="text-base">
+          </p> : !art23View.ready ? <p role="status" className="p-3 rounded-[6px] bg-amber-50 border border-amber-200 text-amber-900">Verifica Art. 23: {art23View.label}. Completare i prerequisiti.</p> : !art23View.isCompliant ? (
+            <div className="p-4 mt-3 bg-[#FEF2F2] border border-[#FECACA] rounded-[8px]">
+              <div className="flex justify-between items-center text-[#991B1B]">
+                <strong className="text-sm flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  Superamento Limite 2016:
+                </strong>
+                <strong className="text-base fp-tabular">
                   {formatCurrency(Math.abs(art23.delta))}
                 </strong>
               </div>
-              <p className="text-sm text-[#991b1b] mt-2">
+              <p className="text-sm text-[#991B1B] mt-2">
                 È necessario applicare una riduzione di pari importo su uno o più fondi per rispettare il vincolo (es. tramite i campi "Eventuale decurtazione annuale...").
               </p>
             </div>
           ) : (
-            <div className="p-3 mt-4 bg-green-50 border border-green-200 rounded-lg text-green-800 font-semibold text-center">
+            <div className="p-3 mt-3 bg-emerald-50 border border-emerald-200 rounded-[8px] text-emerald-900 font-semibold text-center fp-tabular">
               Nessun superamento del limite 2016 rilevato (Capienza residua: {formatCurrency(art23.delta)}).
             </div>
           )}
 
-          <p className="text-xs text-[#5f5252] mt-2">
+          <p className="text-xs text-slate-500 mt-2">
             Nota: L'adeguamento per variazione personale modifica il tetto di spesa. La somma delle risorse soggette al limite viene calcolata prima di applicare le decurtazioni manuali nei singoli fondi.
           </p>
         </div>
@@ -120,26 +124,25 @@ export const FundDetailsPage: React.FC = () => {
 
       <Card
         title={`Dettaglio Costituzione Fondo Accessorio Personale Dipendente (Anno ${metadata.annoRiferimento})`}
-        className="bg-[#fcf8f8] border-[#e0e0e0]"
         isCollapsible={true}
         defaultCollapsed={true}
       >
-        <p className="text-sm text-[#5f5252] mb-4">Riepilogo analitico delle voci che concorrono alla formazione del fondo dipendenti.</p>
+        <p className="text-sm text-slate-600 mb-4">Riepilogo analitico delle voci che concorrono alla formazione del fondo dipendenti.</p>
 
         {Object.entries(fad.sections).map(([key, section]) => (
           <div key={key} className="mb-6 last:mb-0">
-            <div className="flex justify-between items-center border-b border-[#d1c0c1] pb-2 mb-2">
-                <h4 className="text-md font-semibold text-[#5f5252]">{section.title}</h4>
-                <span className="font-bold text-[#ea2832]">{!fad.canonicalAvailable ? 'Non disponibile' : `${fad.status !== 'VALID' ? 'Subtotale verificato: ' : ''}${formatCurrency(section.total)}`}</span>
+            <div className="flex justify-between items-center border-b border-slate-200 pb-2 mb-2">
+                <h4 className="text-sm font-semibold text-slate-800">{section.title}</h4>
+                <span className="font-bold text-[#C8102E] fp-tabular">{!fad.canonicalAvailable ? 'Non disponibile' : `${fad.status !== 'VALID' ? 'Subtotale verificato: ' : ''}${formatCurrency(section.total)}`}</span>
             </div>
             {detail.rows.filter(row => key === 'stabili' ? row.component === 'STABLE' :
               row.component === 'VARIABLE' && row.art23Treatment === (key === 'vs_soggette' ? 'SUBJECT' : key === 'vn_non_soggette' ? 'EXCLUDED' : 'UNDETERMINED'))
-              .map(row => <div key={row.id} data-semantic-id={row.id} className="py-2 border-b text-sm">
-                <div className="flex justify-between gap-3"><span>{row.description}</span>
-                  <strong>{row.signedAmount === null ? `Non determinabile (${row.status})` : formatCurrency(row.signedAmount)}</strong></div>
-                <p className="text-xs text-[#5f5252]">{row.id} · {row.source} · {row.art23Treatment} · {row.normativeRef}
+              .map(row => <div key={row.id} data-semantic-id={row.id} className="py-2 border-b border-slate-100 text-sm">
+                <div className="flex justify-between gap-3"><span className="text-slate-900">{row.description}</span>
+                  <strong className="fp-tabular">{row.signedAmount === null ? `Non determinabile (${row.status})` : formatCurrency(row.signedAmount)}</strong></div>
+                <p className="text-xs text-slate-500 fp-tabular">{row.id} · {row.source} · {row.art23Treatment} · {row.normativeRef}
                   {row.originYear != null && ` · Origine ${row.originYear}`} · {row.status}</p>
-                {row.reason && <p>{row.reason}</p>}
+                {row.reason && <p className="text-xs text-slate-600 mt-0.5">{row.reason}</p>}
               </div>)}
           </div>
         ))}

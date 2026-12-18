@@ -135,4 +135,18 @@ describe('art. 37, stabile 2027', () => {
     expect(resolved.rows.find(row => row.letter === 'c')).toMatchObject({ newAmount: 823.75 });
     expect(resolved.ripartoSource).toBe(info.ripartoSource);
   });
+
+  it('qualifies new-in-2027 letters a, b, c automatically with included undefined (default 0)', () => {
+    const { fund, info } = fixture();
+    info.rows!.a = { confirmed: true };
+    info.rows!.b = { amount: 250, source: 'Riparto', confirmed: true };
+    const recRes = resolveStable2027(fund.annualData, fund.fondoAccessorioDipendenteData);
+    expect(recRes.rows.find(r => r.letter === 'a')).toMatchObject({ included: 0, newAmount: 520, qualified: true });
+    expect(recRes.rows.find(r => r.letter === 'b')).toMatchObject({ included: 0, newAmount: 250, qualified: true });
+
+    info.ripartoStatus = 'nonRecipient';
+    info.rows!.c = { confirmed: true };
+    const nonRecRes = resolveStable2027(fund.annualData, fund.fondoAccessorioDipendenteData);
+    expect(nonRecRes.rows.find(r => r.letter === 'c')).toMatchObject({ included: 0, newAmount: 823.75, qualified: true });
+  });
 });

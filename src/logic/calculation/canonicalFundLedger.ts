@@ -3,6 +3,7 @@ import type {
   CalculationSection,
   CanonicalFundResult,
   FondoAccessorioDipendenteData,
+  FondoElevateQualificazioniData,
   FundLedgerEntry,
   FundLedgerEntryStatus,
 } from '../../domain';
@@ -126,6 +127,7 @@ export interface CanonicalFundLedgerBuildInput {
   readonly wizardTransferSnapshot?: unknown;
   readonly overtimeArt23Amount?: number;
   readonly eqCurrent022Amount?: number;
+  readonly eqData?: Partial<FondoElevateQualificazioniData>;
   readonly externalMissingPrerequisites?: readonly string[];
 }
 
@@ -434,7 +436,7 @@ export function buildCanonicalFundLedger(input: CanonicalFundLedgerBuildInput): 
   }
 
   const stableMode = year === 2027 && annualData.risorseStabili2027;
-  const review = stableMode && resolveStable2027(annualData, fadData, entries.find(entry => entry.id === 'DL25_CURRENT')?.status);
+  const review = stableMode && resolveStable2027(annualData, fadData, entries.find(entry => entry.id === 'DL25_CURRENT')?.status, input.eqData);
   let finalEntries = entries;
   let prerequisites = missingPrerequisites;
   if (stableMode && review) {

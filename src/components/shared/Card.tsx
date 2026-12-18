@@ -33,16 +33,16 @@ export const Card: React.FC<CardProps> = React.memo(({
   };
 
   return (
-    <div className={`bg-white rounded-lg border border-[#f3e7e8] ${className}`} style={style}>
+    <div className={`bg-white rounded-[8px] border border-slate-200 ${className}`} style={style}>
       {title && (
         <div
-          className={`px-6 py-4 border-b border-[#f3e7e8] flex justify-between items-center ${isCollapsible ? 'cursor-pointer hover:bg-[#fcf8f8]' : ''} ${titleClassName}`}
+          className={`px-5 py-3.5 border-b border-slate-200 flex justify-between items-center ${isCollapsible ? 'cursor-pointer hover:bg-[#F8F9FA]' : ''} ${titleClassName}`}
         >
-          <h3 className="text-lg font-bold text-[#1b0e0e] leading-tight w-full">
+          <h3 className="text-[15px] font-semibold text-slate-900 leading-tight w-full">
           {isCollapsible ? (
             <button id={triggerId} onClick={toggleCollapse} aria-expanded={!isCollapsed} aria-controls={contentId}
               type="button"
-              className="w-full flex items-center justify-between gap-3 text-left hover:text-[#ea2832] rounded focus:outline-none focus:ring-1 focus:ring-[#ea2832]"
+              className="w-full flex items-center justify-between gap-3 text-left hover:text-[#C8102E] rounded-[6px] focus:outline-none focus:ring-1 focus:ring-[#C8102E]"
             >
               <span>{title}</span><span aria-hidden="true">{isCollapsed ? '▼' : '▲'}</span>
             </button>
@@ -50,11 +50,11 @@ export const Card: React.FC<CardProps> = React.memo(({
         </div>
       )}
         <div id={isCollapsible ? contentId : undefined} hidden={isCollapsed} role={isCollapsible ? 'region' : undefined} aria-labelledby={isCollapsible ? triggerId : undefined}>
-          <div className="p-6">
+          <div className="p-5">
             {children}
           </div>
           {footer && (
-            <div className="px-6 py-4 bg-[#fcf8f8] border-t border-[#f3e7e8] rounded-b-lg">
+            <div className="px-5 py-3.5 bg-[#F8F9FA] border-t border-slate-200 rounded-b-[8px]">
               {footer}
             </div>
           )}

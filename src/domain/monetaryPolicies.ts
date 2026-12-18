@@ -3,10 +3,44 @@ import type { MonetaryPolicy } from './monetaryBoundary';
 // Known paths; scale/sign evidence is recorded in the DATA-03 monetary census.
 export const monetaryPolicies: readonly MonetaryPolicy[] = [
   { root: 'fund', path: 'annualData.risorseStabili2027.baseSubject', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },
+  ...['incr8320', 'diff2018', 'incr8450', 'diff2022', 'diffB3D3', 'incr014Ms2021', 'dl25UpTo2026', 'otherExcluded'].map(field => ({
+    root: 'fund' as const,
+    path: `annualData.risorseStabili2027.baseExcludedBreakdown.${field}`,
+    scale: 2,
+    sign: 'NONNEGATIVE_RESOURCE' as const,
+  })),
   ...['amount', 'included'].map(field => ({ root: 'fund' as const, path: 'annualData.risorseStabili2027.rows.*.' + field, scale: 2, sign: 'NONNEGATIVE_RESOURCE' as const })),
   ...['ria', 'personal', 'thirteenth'].map(field => ({ root: 'fund' as const, path: 'annualData.risorseStabili2027.cessations.*.' + field, scale: 2, sign: 'NONNEGATIVE_RESOURCE' as const })),
   { root: 'fund', path: 'annualData.straordinario2027.savings.used', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },
   { root: 'fund', path: 'annualData.straordinario2027.specific.*.amount', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },
+  { root: 'fund', path: 'annualData.straordinario2027.reductions.*.amount', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },
+  { root: 'fund', path: 'annualData.straordinario2027.reductions.*.absorbed', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },
+  ...[
+    'ms2015', 'ms2018', 'ms2021', 'primaIstituzione', 'rateiRiaAnnoPrecedente',
+    'avvocaturaSpeseCompensate', 'incentiviImuTari', 'incentiviFunzioniTecniche',
+    'incentiviFunzioniTecnichePnrr', 'avvocaturaSpeseRecuperate', 'arretrati153Ms2015',
+    'arretrati305Ms2021', 'arretrati022Ms2018', 'arretrati022Ms2021', 'welfareIntegrativo',
+    'conditionalItems.*.amount', 'conditionalItems.*.subjectAmount', 'conditionalItems.*.excludedAmount',
+  ].map(field => ({
+    root: 'fund' as const,
+    path: `annualData.dirigenza2027.${field}`,
+    scale: 2,
+    sign: 'NONNEGATIVE_RESOURCE' as const,
+  })),
+  ...[
+    'ms2018', 'ms2021', 'welfareAlternativo080',
+    'maggiorazioneCapoluogo15', 'maggiorazioneMetropolitana20', 'maggiorazioneUnione',
+    'clausolaSalvaguardia', 'posizioneDisponibilita30gg', 'indennitaDirettoreGenerale',
+    'incrementoPosizioneCCNL2020', 'effettiDisapplicazioneArt107c3',
+    'quotaRimborsataMinistero', 'quotaEnteSuRimborsoMinistero', 'contributoStatalePnrrPiccoliComuni',
+    'dl19PosizioneBaseArt58c1', 'simulatoreLimite2016Convenzione',
+    'conditionalItems.*.amount', 'conditionalItems.*.subjectAmount', 'conditionalItems.*.excludedAmount',
+  ].map(field => ({
+    root: 'fund' as const,
+    path: `annualData.segretario2027.${field}`,
+    scale: 2,
+    sign: 'NONNEGATIVE_RESOURCE' as const,
+  })),
   { root: 'fund', path: 'annualData.quadroRisorse2027.overtimeExcluded', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },
   ...['adjustedReported', 'adjustedOther'].map(field => ({
     root: 'fund' as const, path: `historicalData.quadroStorico2016.${field}`, scale: 2, sign: 'NONNEGATIVE_RESOURCE' as const,
@@ -41,15 +75,22 @@ export const monetaryPolicies: readonly MonetaryPolicy[] = [
   { root: 'fund', path: 'historicalData.manualPersonalFundLimit2016', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },
   { root: 'fund', path: 'historicalData.manualStrategyFundLimit2016', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },
   ...['rows.*.proposed', 'rows.*.agreed', 'rows.*.paid', 'rows.*.savings', 'rows.*.budget', 'closeout.savings',
+    'rows.*.vacation.previousYearCombinedTotal',
     'rows.*.vacation.previousYearShift', 'rows.*.vacation.previousYearExternalService', 'rows.*.vacation.previousYearWorkingConditions',
-    'rows.*.topUp', 'rows.*.agreedTopUp', 'allowances.*.daily'].map(path => ({
+    'rows.*.topUp', 'rows.*.agreedTopUp', 'organisationalProjects.*.amount', 'organisationalProjects.*.paid', 'organisationalProjects.*.savings',
+    'performanceConsuntivo.individualPaid', 'performanceConsuntivo.individualSavings',
+    'performanceConsuntivo.premiumPaid', 'performanceConsuntivo.premiumSavings',
+    'performanceConsuntivo.organisationalPaid', 'performanceConsuntivo.organisationalSavings',
+    'allowances.*.daily'].map(path => ({
     root: 'fund' as const, path: 'annualData.riparto2027.' + path, scale: 2, sign: 'NONNEGATIVE_RESOURCE' as const,
   })),
+  { root: 'fund', path: 'personaleServizio.dettagli.*.previousYearAllowancesTotal', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },
   ...['fixed.*.budget', 'fixed.*.releaseAmount', 'fixed.*.cohorts.*.fundMonthly', 'residues.*.amount'].map(path => ({
     root: 'fund' as const, path: 'annualData.utilizzi2027.' + path, scale: 2, sign: 'NONNEGATIVE_RESOURCE' as const,
   })),
   ...['resources.*.amount', 'resources.*.managementPayroll', 'resources.*.managementSaving', 'resources.*.consolidated', 'reductions.*.amount', 'reductions.*.absorbed', 'enactedTotal',
-    'split2018.salary', 'split2018.staffBase', 'split2018.eqBase', 'split2018.amount', 'split2021.amount'].map(path => ({
+    'split2018.salary', 'split2018.staffBase', 'split2018.eqBase', 'split2018.amount', 'split2018.derogationEqAmount',
+    'split2021.amount', 'split2021.derogationEqAmount'].map(path => ({
     root: 'fund' as const, path: 'annualData.costituzione2027.' + path, scale: 2, sign: 'NONNEGATIVE_RESOURCE' as const,
   })),
   { root: 'fund', path: 'annualData.dl25.stipendiTabellari2023NonDirigenti', scale: 2, sign: 'NONNEGATIVE_RESOURCE' },

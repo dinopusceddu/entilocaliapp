@@ -26,6 +26,82 @@ const entitySheets = [
 ];
 type DataObject = Record<string, unknown>;
 
+type ReadableCell = { address: string; value: CellValue };
+type ReadableRow = { cellCount: number; values: CellValue[]; getCell: (col: number) => ReadableCell };
+type ReadableSheet = { name: string; rowCount: number; getRow: (row: number) => ReadableRow; getCell: (address: string) => ReadableCell };
+type ReadableWorkbook = { getWorksheet: (name: string) => ReadableSheet | undefined };
+
+function splitEntityProvince(name: string): { base: string; province?: string } {
+  const normalized = name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('it-IT');
+  const match = normalized.match(/^(.*?)\s*\(([a-z]{2})\)$/);
+  return match ? { base: match[1].trim(), province: match[2] } : { base: normalized };
+}
+
+function entityNamesMatch(fileEntity: string, appEntity: string): boolean {
+  const a = splitEntityProvince(fileEntity);
+  const b = splitEntityProvince(appEntity);
+  if (a.province && b.province && a.province !== b.province) return false;
+  return a.base.length > 0 && a.base === b.base;
+}
+
+function extractRichText(value: CellValue): CellValue {
+  if (value && typeof value === 'object' && Array.isArray((value as { richText?: unknown }).richText)) {
+    return (value as { richText: Array<{ text?: string }> }).richText.map(part => part.text ?? '').join('');
+  }
+  return value;
+}
+
+async function loadReadableWorkbook(buffer: ArrayBuffer): Promise<ReadableWorkbook> {
+  try {
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(buffer);
+    return workbook as unknown as ReadableWorkbook;
+  } catch {
+    const XLSX = await import('xlsx');
+    const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+    const wb = XLSX.read(bytes, { type: 'array', cellDates: true, cellFormula: true });
+    if (!wb?.SheetNames?.length) {
+      throw new Error('Impossibile leggere il file Excel (.xlsx). Verificare che il file non sia danneggiato o protetto da password.');
+    }
+    const toCellValue = (cell: { v?: unknown; f?: string; t?: string; w?: string } | undefined): CellValue => {
+      if (!cell) return null;
+      if (cell.f) return { formula: cell.f, result: cell.v } as unknown as CellValue;
+      if (cell.t === 'e') return { error: cell.w ?? String(cell.v ?? '') } as unknown as CellValue;
+      return (cell.v ?? null) as CellValue;
+    };
+    const sheets = new Map<string, ReadableSheet>();
+    for (const name of wb.SheetNames) {
+      const ws = wb.Sheets[name];
+      if (!ws) continue;
+      const ref = ws['!ref'];
+      const range = ref ? XLSX.utils.decode_range(ref) : undefined;
+      const rowCount = range ? range.e.r + 1 : 0;
+      const maxCol = range ? range.e.c : -1;
+      const getSheetCell = (address: string): ReadableCell => ({
+        address,
+        value: toCellValue(ws[address] as { v?: unknown; f?: string; t?: string; w?: string } | undefined),
+      });
+      const getSheetRow = (rowNumber: number): ReadableRow => {
+        const r = rowNumber - 1;
+        const values: CellValue[] = [];
+        let lastNonEmpty = 0;
+        for (let c = 0; c <= maxCol; c++) {
+          const val = getSheetCell(XLSX.utils.encode_cell({ r, c })).value;
+          values[c + 1] = val;
+          if (!isBlank(val)) lastNonEmpty = c + 1;
+        }
+        return {
+          cellCount: lastNonEmpty,
+          values,
+          getCell: (colNumber: number) => getSheetCell(XLSX.utils.encode_cell({ r, c: colNumber - 1 })),
+        };
+      };
+      sheets.set(name, { name, rowCount, getRow: getSheetRow, getCell: getSheetCell });
+    }
+    return { getWorksheet: (name: string) => sheets.get(name) };
+  }
+}
+
 export type WorkbookChange = { sheet: string; label: string; before: string; after: string };
 export type FundWorkbookImport = { data: FundData; changes: WorkbookChange[] };
 
@@ -169,7 +245,8 @@ export async function downloadFundWorkbook2027(data: FundData | undefined, norma
     `${filename}-${data ? 'dati' : 'modello'}.xlsx`);
 }
 
-function decode(value: CellValue, field: WorkbookField): unknown {
+function decode(rawValue: CellValue, field: WorkbookField): unknown {
+  const value = extractRichText(rawValue);
   if (value === empty) return undefined;
   if (value instanceof Date && field.kind === 'text') {
     const key = field.path.split('.').pop() ?? '';
@@ -223,14 +300,13 @@ export async function readFundWorkbook2027(buffer: ArrayBuffer, base: FundData, 
   if (base.annualData.annoRiferimento !== 2027 || base.metadata?.snapshotStatus === 'CLOSED') {
     throw new Error('Selezionare un’annualità 2027 aperta per importare i dati.');
   }
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(buffer);
+  const workbook = await loadReadableWorkbook(buffer);
   const guide = workbook.getWorksheet(instructions);
-  if (!guide || guide.getCell('C1').value !== signature || guide.getCell('B3').value !== 2027) {
+  if (!guide || extractRichText(guide.getCell('C1').value) !== signature || guide.getCell('B3').value !== 2027) {
     throw new Error('Usare il tracciato Excel del Fondo 2027 scaricato dall’app.');
   }
-  const fileEntity = guide.getCell('B2').value;
-  if (!isBlank(fileEntity) && fileEntity !== entity) {
+  const fileEntity = extractRichText(guide.getCell('B2').value);
+  if (!isBlank(fileEntity) && (typeof fileEntity !== 'string' || !entityNamesMatch(fileEntity, entity))) {
     throw new Error('L’ente riportato nel file è diverso da quello della pratica aperta. Per un nuovo ente usare il modello vuoto.');
   }
   const full = buildFundWorkbook2027Catalog(normative);
@@ -240,14 +316,21 @@ export async function readFundWorkbook2027(buffer: ArrayBuffer, base: FundData, 
     const sheet = workbook.getWorksheet(table.name);
     const count = sheet?.getRow(2).cellCount;
     if (count === lean.tables[i].fields.length + 2) return lean.tables[i];
-    if (table.path === 'annualData.straordinario2027.specific' && count === table.fields.length + 1)
-      return { ...table, fields: table.fields.filter(field => !field.path.endsWith('.exclusionVerified')) };
+    if (sheet && count && count < table.fields.length + 2) {
+      const presentKeys = new Set(
+        (sheet.getRow(2).values as CellValue[]).slice(3).filter((item): item is string => typeof item === 'string'),
+      );
+      const matched = table.fields.filter(field => presentKeys.has(field.path));
+      if (matched.length > 0 && matched.length < table.fields.length) {
+        return { ...table, fields: matched };
+      }
+    }
     return table;
   });
   const data = structuredClone(base);
   const changes: WorkbookChange[] = [];
   const errors: string[] = [];
-  const update = (sheet: Worksheet, cell: Cell, current: DataObject | FundData, path: string, field: WorkbookField, rowLabel = '') => {
+  const update = (sheet: ReadableSheet, cell: ReadableCell, current: DataObject | FundData, path: string, field: WorkbookField, rowLabel = '') => {
     if (isBlank(cell.value)) return;
     try {
       const previous = read(current, path);
@@ -259,7 +342,7 @@ export async function readFundWorkbook2027(buffer: ArrayBuffer, base: FundData, 
       errors.push(`${sheet.name}, ${cell.address} (${field.label}) · ${error instanceof Error ? error.message : String(error)}`);
     }
   };
-  const verifySize = (sheet: Worksheet) => {
+  const verifySize = (sheet: ReadableSheet) => {
     if (sheet.rowCount > maxRows) throw new Error(`${sheet.name} supera il massimo di ${maxRows} righe.`);
   };
   const scalarKeys = new Set<string>();

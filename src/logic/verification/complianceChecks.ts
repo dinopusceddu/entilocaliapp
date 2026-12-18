@@ -1,3 +1,4 @@
+import Big from 'big.js';
 import { resolveAllocation2027 } from '../distribution/allocation2027';
 import { qualifyCcnl022AnnualAllocation } from '../wizard2026/ccnl2026Increments';
 import { resolve022LegacyValue } from '../calculation/canonicalFundLedger';
@@ -223,7 +224,11 @@ export const runAllComplianceChecks = (
 
   const guidedAllocation = annualData.annoRiferimento === 2027 && !!annualData.costituzione2027;
   if (guidedAllocation) {
-    const allocation = resolveAllocation2027({ annualData, distribuzioneRisorseData: distribuzione }, calculationResult);
+    const allocation = resolveAllocation2027({
+      annualData,
+      distribuzioneRisorseData: distribuzione,
+      personaleServizio: { dettagli: input.personaleDettaglio },
+    }, calculationResult);
     const addIssue = (id: string, title: string, message: string, rule: string) => checks.push({
       id, descrizione: title, isCompliant: false, messaggio: message,
       riferimentoNormativo: 'Art. 38, comma ' + rule + ', CCNL 28.10.2026',
@@ -391,7 +396,7 @@ export const runAllComplianceChecks = (
       }
 
       const budgetDisponibilePosRes = totaleFondoEQ;
-      const minimoRisultatoEQ = budgetDisponibilePosRes * 0.15;
+      const minimoRisultatoEQ = Number(new Big(budgetDisponibilePosRes).times(0.15).round(2, Big.roundUp).toString());
 
       if (risultatoStanziatoEQ < minimoRisultatoEQ && budgetDisponibilePosRes > 0) {
         checks.push({
@@ -401,9 +406,9 @@ export const runAllComplianceChecks = (
           valoreAttuale: formatCurrency(risultatoStanziatoEQ),
           limite: `≥ ${formatCurrency(minimoRisultatoEQ)}`,
           messaggio: "La quota destinata alla retribuzione di risultato è inferiore al 15% delle risorse destinate complessivamente a posizione e risultato.",
-          riferimentoNormativo: "CCNL Funzioni Locali 23.02.2026",
+          riferimentoNormativo: "Art. 20, comma 4, CCNL Funzioni Locali 28.10.2026",
           gravita: 'warning',
-          relatedPage: 'distribuzioneRisorse',
+          relatedPage: 'fondoEQ',
         });
       }
     }

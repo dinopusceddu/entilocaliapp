@@ -15,7 +15,7 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.join(__dirname, '../../');
-const OUT_DIR = process.env.NORMATIVA_DATA_DIR || path.join(ROOT_DIR, 'src/data/normativa');
+const OUT_DIR = path.join(ROOT_DIR, 'src/data/normativa');
 
 function loadJSON(filename) {
     const p = path.join(OUT_DIR, filename);
@@ -38,8 +38,8 @@ articoli.forEach(art => {
         id: art.id,
         type: 'articolo',
         title: art.label + (art.titolo ? ` — ${art.titolo}` : ''),
-        subtitle: art.fonte,
-        content: art.testoIntegrale ? art.testoIntegrale.substring(0, 2000) : '',
+        subtitle: [art.fonte, art.titoloSezione, art.capo].filter(Boolean).join(' · '),
+        content: art.testoIntegrale,
         meta: {
             titoloSezione: art.titoloSezione,
             capo: art.capo,
@@ -55,7 +55,7 @@ schede.forEach(scheda => {
         type: 'guida',
         title: scheda.titolo,
         subtitle: scheda.sezione,
-        content: scheda.testoCompleto ? scheda.testoCompleto.substring(0, 2000) : '',
+        content: scheda.testoCompleto ? scheda.testoCompleto : '',
         meta: {
             sezione: scheda.sezione,
             riferimentiNormativi: scheda.riferimentiNormativi
@@ -69,9 +69,9 @@ pareri.forEach(parere => {
     searchIndex.push({
         id: parere.id,
         type: 'aran',
-        title: `Parere ARAN #${parere.id}`,
+        title: [`Parere ARAN #${parere.id}`, ...(parere.codiciSecondari || [])].join(" · "),
         subtitle: parere.dataPubblicazione,
-        content: contentParts.join(' ').substring(0, 2000),
+        content: contentParts.join(' '),
         meta: {
             argomenti: parere.argomenti,
             hashTags: parere.hashTagsArgomento

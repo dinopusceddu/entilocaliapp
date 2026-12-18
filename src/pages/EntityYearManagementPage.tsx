@@ -198,16 +198,16 @@ export const EntityYearManagementPage: React.FC = () => {
     };
 
     return (
-        <div className="max-w-[1200px] mx-auto py-8 px-4 space-y-8 animate-fade-in">
-            <div className="border-b border-[#f3e7e8] pb-6">
-                <h1 className="text-3xl font-bold text-[#1b0e0e] tracking-tight">Creazione Enti e Gestione Anni</h1>
-                <p className="text-[#5f5252] mt-2 text-lg">
+        <div className="max-w-[1200px] mx-auto py-6 px-4 space-y-6 animate-fade-in">
+            <div className="border-b border-slate-200 pb-5">
+                <h1 className="text-xl font-bold text-slate-900 tracking-tight">Creazione Enti e Gestione Anni</h1>
+                <p className="text-slate-600 mt-1 text-sm">
                     Amministra i tuoi enti e le relative annualità in un unico posto.
                 </p>
             </div>
 
             {closedNavigation && !state.isLoading && !state.isYearSwitching && (
-                <div data-testid="post-close-navigation" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
+                <div data-testid="post-close-navigation" className="rounded-[8px] border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 space-y-2">
                     <p>L'esercizio {closedNavigation.closedYear} è chiuso e l'anno {closedNavigation.nextYear} è stato preparato.
                         Il passaggio all'anno successivo non è stato completato. Puoi riprovare senza ripetere la chiusura.</p>
                     <Button variant="secondary" size="sm" onClick={async () => {
@@ -216,13 +216,13 @@ export const EntityYearManagementPage: React.FC = () => {
                 </div>
             )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
                 {/* 1. Lista Enti */}
-                <div className="lg:col-span-1 space-y-6">
+                <div className="lg:col-span-1 space-y-4">
                     <div className="flex items-center justify-between">
-                        <h2 className="text-xl font-bold text-[#1b0e0e] flex items-center gap-2">
-                            <Building2 className="w-5 h-5 text-primary" />
+                        <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                            <Building2 className="w-4 h-4 text-[#C8102E]" />
                             {isAdmin && showAllEntities ? 'Tutti gli Enti' : 'I Tuoi Enti'}
                         </h2>
                         <Button variant="secondary" size="sm" onClick={() => setIsCreatingEntity(!isCreatingEntity)}>
@@ -232,10 +232,10 @@ export const EntityYearManagementPage: React.FC = () => {
 
                     {/* MOD-037C11: Banner + toggle visibilità enti — solo per ADMIN */}
                     {isAdmin && (
-                        <div className={`rounded-xl border px-4 py-3 text-sm flex items-start gap-3 ${
+                        <div className={`rounded-[8px] border px-4 py-3 text-sm flex items-start gap-3 ${
                             showAllEntities
-                                ? 'bg-amber-50 border-amber-200 text-amber-800'
-                                : 'bg-blue-50 border-blue-200 text-blue-800'
+                                ? 'bg-amber-50 border-amber-200 text-amber-900'
+                                : 'bg-slate-50 border-slate-200 text-slate-700'
                         }`}>
                             <div className="mt-0.5 shrink-0">
                                 {showAllEntities
@@ -297,21 +297,21 @@ export const EntityYearManagementPage: React.FC = () => {
 
                     {/* MOD-037C11-FIX0: Banner per ente selezionato ma non visibile */}
                     {currentEntity && !visibleEntities.find(e => e.id === currentEntity.id) && (
-                        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                        <div className="rounded-[8px] border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                             <p className="font-semibold mb-1">Ente selezionato non in elenco</p>
                             <p>L'ente attualmente attivo (<strong>{currentEntity.name}</strong>) appartiene a un altro utente. Attiva <strong>Tutti gli enti del sistema</strong> per visualizzarlo nell'elenco sottostante.</p>
                         </div>
                     )}
 
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                         {visibleEntities.map(entity => (
                             <div
                                 key={entity.id}
                                 data-testid={`entity-select-${entity.name}`}
                                 onClick={() => setSelectedEntityId(entity.id)}
-                                className={`p-4 rounded-xl border transition-all cursor-pointer group relative ${selectedEntityId === entity.id
-                                    ? 'border-primary bg-primary/5 shadow-sm'
-                                    : 'border-border-light bg-white hover:border-primary/30'
+                                className={`p-3.5 rounded-[8px] border transition-colors cursor-pointer group relative ${selectedEntityId === entity.id
+                                    ? 'border-[#C8102E] bg-[#FDF2F4]'
+                                    : 'border-slate-200 bg-white hover:border-slate-300'
                                     }`}
                             >
                                 {editingEntityId === entity.id ? (
@@ -326,14 +326,14 @@ export const EntityYearManagementPage: React.FC = () => {
                                 ) : (
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-3">
-                                            <div className={`p-2 rounded-lg ${selectedEntityId === entity.id ? 'bg-primary text-white' : 'bg-gray-100 text-gray-500'}`}>
+                                            <div className={`p-2 rounded-[6px] ${selectedEntityId === entity.id ? 'bg-[#C8102E] text-white' : 'bg-slate-100 text-slate-500'}`}>
                                                 <Building2 className="w-4 h-4" />
                                             </div>
                                             <div className="min-w-0">
-                                                <span className="font-semibold text-text-light truncate max-w-[150px] block">{entity.name}</span>
+                                                <span className="font-semibold text-sm text-slate-900 truncate max-w-[150px] block">{entity.name}</span>
                                                 {/* MOD-037C11: badge per enti di altri utenti in vista globale */}
                                                 {isAdmin && showAllEntities && entity.user_id !== currentUser?.id && (
-                                                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 mt-0.5">
+                                                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-[6px] px-2 py-0.5 mt-0.5">
                                                         <Globe className="w-2.5 h-2.5" /> Ente di altro utente
                                                     </span>
                                                 )}
@@ -342,13 +342,13 @@ export const EntityYearManagementPage: React.FC = () => {
                                         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
                                             <button
                                                 onClick={() => { setEditingEntityId(entity.id); setEditName(entity.name); }}
-                                                className="p-1 hover:text-primary"
+                                                className="p-1 text-slate-500 hover:text-[#C8102E]"
                                             >
                                                 <Edit3 className="w-4 h-4" />
                                             </button>
                                             <button
                                                 onClick={() => deleteEntity(entity.id)}
-                                                className="p-1 hover:text-red-500"
+                                                className="p-1 text-slate-500 hover:text-[#991B1B]"
                                             >
                                                 <Trash2 className="w-4 h-4" />
                                             </button>
@@ -356,7 +356,7 @@ export const EntityYearManagementPage: React.FC = () => {
                                     </div>
                                 )}
                                 {currentEntity?.id === entity.id && (
-                                    <span className="absolute -top-2 -right-2 bg-green-500 text-white text-[10px] px-2 py-0.5 rounded-full font-bold uppercase shadow-sm">
+                                    <span className="absolute -top-2 right-2 bg-emerald-700 text-white text-[10px] px-2 py-0.5 rounded-[6px] font-semibold uppercase">
                                         Attivo
                                     </span>
                                 )}
@@ -366,18 +366,19 @@ export const EntityYearManagementPage: React.FC = () => {
                 </div>
 
                 {/* 2. Lista Anni */}
-                <div className="lg:col-span-2 space-y-6">
+                <div className="lg:col-span-2 space-y-5">
                     {selectedEntityId ? (
                         <>
-                            <div className="flex items-center justify-between">
-                                <h2 className="text-xl font-bold text-[#1b0e0e] flex items-center gap-2">
-                                    <History className="w-5 h-5 text-primary" />
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                                    <History className="w-4 h-4 text-[#C8102E]" />
                                     Annualità per {entities.find(e => e.id === selectedEntityId)?.name}
                                 </h2>
                                 <div className="flex items-center gap-2">
                                     <Input
                                         type="number"
-                                        className="w-24 h-9"
+                                        containerClassName="mb-0"
+                                        inputClassName="w-24 h-9 fp-tabular"
                                         value={isNaN(newYear) ? '' : newYear}
                                         onChange={e => {
                                             const v = parseInt(e.target.value);
@@ -395,40 +396,40 @@ export const EntityYearManagementPage: React.FC = () => {
                             ) : (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     {entityYears.length === 0 && (
-                                        <div className="col-span-full py-12 text-center bg-gray-50 rounded-2xl border border-dashed border-gray-200">
-                                            <Calendar className="w-12 h-12 text-gray-300 mx-auto mb-2" />
-                                            <p className="text-gray-500">Nessun anno creato per questo ente.</p>
+                                        <div className="col-span-full py-12 text-center bg-[#F8F9FA] rounded-[8px] border border-dashed border-slate-300">
+                                            <Calendar className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+                                            <p className="text-sm text-slate-500">Nessun anno creato per questo ente.</p>
                                         </div>
                                     )}
                                     {entityYears.map(yearObj => (
                                         <div
                                             key={`${selectedEntityId}-${yearObj.year}`}
-                                            className={`p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between group transition-all gap-4 ${currentEntity?.id === selectedEntityId && currentYear === yearObj.year
-                                                ? 'border-green-200 bg-green-50/50'
-                                                : 'border-border-light bg-white hover:border-primary/20 shadow-sm'
+                                            className={`p-4 rounded-[8px] border flex flex-col sm:flex-row sm:items-center justify-between group transition-colors gap-4 ${currentEntity?.id === selectedEntityId && currentYear === yearObj.year
+                                                ? 'border-emerald-300 bg-emerald-50/40'
+                                                : 'border-slate-200 bg-white hover:border-slate-300'
                                                 }`}
                                         >
-                                            <div className="flex items-center gap-4">
-                                                <div className={`size-10 rounded-xl flex items-center justify-center ${currentEntity?.id === selectedEntityId && currentYear === yearObj.year
-                                                    ? 'bg-green-500 text-white'
-                                                    : 'bg-gray-100 text-gray-400'
+                                            <div className="flex items-center gap-3">
+                                                <div className={`size-9 rounded-[6px] flex items-center justify-center ${currentEntity?.id === selectedEntityId && currentYear === yearObj.year
+                                                    ? 'bg-emerald-700 text-white'
+                                                    : 'bg-slate-100 text-slate-500'
                                                     }`}>
-                                                    <Calendar className="w-5 h-5" />
+                                                    <Calendar className="w-4 h-4" />
                                                 </div>
                                                 <div>
                                                     <div className="flex items-center gap-2">
-                                                        <p className="text-xl font-bold text-[#1b0e0e]" data-testid={`year-title-${yearObj.year}`}>{yearObj.year}</p>
+                                                        <p className="text-lg font-bold text-slate-900 fp-tabular" data-testid={`year-title-${yearObj.year}`}>{yearObj.year}</p>
                                                         {yearObj.status === 'CLOSED' ? (
-                                                            <span data-testid={`status-badge-${yearObj.year}-closed`} className="flex items-center gap-1 bg-gray-100 text-gray-500 text-[10px] px-2 py-0.5 rounded-full font-bold uppercase border border-gray-200">
+                                                            <span data-testid={`status-badge-${yearObj.year}-closed`} className="flex items-center gap-1 bg-slate-100 text-slate-600 text-[10px] px-2 py-0.5 rounded-[6px] font-semibold uppercase border border-slate-200">
                                                                 <Lock className="w-3 h-3" /> Chiuso
                                                             </span>
                                                         ) : (
-                                                            <span data-testid={`status-badge-${yearObj.year}-open`} className="flex items-center gap-1 bg-green-100 text-green-600 text-[10px] px-2 py-0.5 rounded-full font-bold uppercase border border-green-200">
+                                                            <span data-testid={`status-badge-${yearObj.year}-open`} className="flex items-center gap-1 bg-emerald-50 text-emerald-800 text-[10px] px-2 py-0.5 rounded-[6px] font-semibold uppercase border border-emerald-200">
                                                                 <Unlock className="w-3 h-3" /> Aperto
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <p className="text-xs text-[#5f5252]">Fondo Salario Accessorio</p>
+                                                    <p className="text-xs text-slate-500">Fondo Salario Accessorio</p>
                                                 </div>
                                             </div>
 
