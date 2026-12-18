@@ -141,6 +141,7 @@ export function fundMessage(value: string): string {
 }
 
 const labels: Record<string, string> = {
+  AUDITOR: 'Revisore', REQUIRES_REVIEW: 'Da verificare',
   READY: 'Pronto per il riporto', CONTROL_ONLY: 'Solo per verifica', CONFLICT: 'Da riconciliare',
   UNINSTRUCTED: 'Istruttoria da completare', RESOLVED_ZERO: 'Nessuna somma da recuperare',
   NOT_TO_RECOVER: 'Recupero non disposto', RECOVER_PARTIAL: 'Recupero parziale', RECOVER_FULL: 'Recupero integrale',

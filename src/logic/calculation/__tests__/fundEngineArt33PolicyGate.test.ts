@@ -111,6 +111,7 @@ describe('Fund Engine — Art. 33 Application Policy Gate (Sections 31, 32, 33)'
       review2027: { initialLimit: 2165071, art33: incremento, limitReady: true },
     });
     expect(input.historicalData.manualPersonalFundLimit2016).toBe(2165071);
+    expect(result.compliance.art23Compliance?.showWarningStraordinario2016).toBe(false);
     expect(result.compliance.art23Compliance?.warnings?.join(' ')).not.toContain('Fondo straordinario 2016 storico non inserito');
   });
   describe('Section 31.A — Entità Canoniche', () => {

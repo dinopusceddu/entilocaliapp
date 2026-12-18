@@ -24,7 +24,8 @@ describe('Rilievi istruttori del Fondo', () => {
   it('mantiene inalterati i riferimenti agli atti e distingue gli esiti', () => {
     const text = 'Acquisire la determinazione n. 12/2027 e il relativo allegato A.';
     expect(fundMessage(text)).toBe(text);
-    expect(fundLabel('INVALID')).not.toBe(fundLabel('MISSING'));
+    expect(['VALID', 'INVALID', 'MISSING', 'UNDETERMINED', 'REQUIRES_REVIEW', 'AUDITOR'].map(fundLabel))
+      .toEqual(['Determinato', 'Dati da rettificare', 'Dato mancante', 'Da completare', 'Da verificare', 'Revisore']);
     expect(fundMessage('NEW_CODE_UNKNOWN')).not.toContain('_');
   });
 });

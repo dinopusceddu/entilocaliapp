@@ -52,6 +52,11 @@ function AdministrativeDetails({ value }: { value: unknown }) {
     return typeof amount === 'number' && Number.isFinite(amount)
       ? <p key={field}>{label} · {formatCurrency(amount)}</p> : null;
   })}
+  {typeof facts.act === 'string' && <p>Atto di riferimento · {facts.act}</p>}
+  {typeof facts.determination === 'string' && <p>Determinazione · {facts.determination}</p>}
+  {typeof facts.legalExclusion === 'string' && <p>Presupposto dell’esclusione · {facts.legalExclusion}</p>}
+  {typeof facts.qualifiedResidualReference === 'string' && <p>Atto relativo al residuo · {facts.qualifiedResidualReference}</p>}
+  {typeof facts.eqPerformanceClauseSource === 'string' && <p>Clausola sulla performance delle EQ · {facts.eqPerformanceClauseSource}</p>}
   {typeof facts.source === 'string' && <p>Fonte · {facts.source}</p>}
   {typeof facts.reason === 'string' && <p>{fundMessage(facts.reason)}</p>}
   {typeof facts.instructionStatus === 'string' && <p>Decisione sul recupero · {fundLabel(facts.instructionStatus)}</p>}
