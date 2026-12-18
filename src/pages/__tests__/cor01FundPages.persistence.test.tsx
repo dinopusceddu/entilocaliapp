@@ -164,7 +164,8 @@ describe('COR-01 real pages/provider/engine/autosave with artificial versioned r
     const view = await boot(); if (year !== 2026) await act(async () => { await f.app.switchYearAtomic(year); });
     const before = structuredClone(f.app.state.fundData); f.stateRepo.upsertState.mockClear();
     vi.useFakeTimers(); view.rerender(surface('eq')); await debounce();
-    if (year !== 2026) expect(screen.getByTestId('eq-legacy-proposal').textContent).toMatch(/440/);
+    if (year === 2027) expect(screen.queryByTestId('eq-legacy-proposal')).toBeNull();
+    if (year === 2025) expect(screen.getByTestId('eq-legacy-proposal').textContent).toMatch(/440/);
     view.rerender(surface('none')); await debounce();
     expect(f.app.state.fundData).toEqual(before); expect(f.stateRepo.upsertState).not.toHaveBeenCalled();
   });

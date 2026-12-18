@@ -1745,7 +1745,7 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
   // Constitutive edits invalidate the result and outstanding calculation requests.
   const calculationInputs = (data: FundData) => {
     const { metadata, distribuzioneRisorseData, annualData, ...inputs } = data;
-    const { riparto2027, utilizzi2027, ...constitutiveAnnualData } = annualData;
+    const { riparto2027, utilizzi2027, ...constitutiveAnnualData } = annualData ?? {};
     void metadata; void distribuzioneRisorseData; void riparto2027; void utilizzi2027;
     // Keep invalid numeric evidence distinct from null during freshness checks.
     return JSON.stringify({ ...inputs, annualData: constitutiveAnnualData }, (_key, value) => typeof value === 'number' && !Number.isFinite(value)

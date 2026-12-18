@@ -14,12 +14,12 @@ export const formatCurrencyIT = (value?: number, notApplicableText = TEXTS_UI.no
 
 export const formatCurrency = (value?: number, notApplicableText = TEXTS_UI.notApplicable): string => {
   if (value === undefined || value === null || isNaN(value)) return notApplicableText;
-  return `€\u00a0${euroAmount.format(value)}`;
+  return `€ ${euroAmount.format(value)}`;
 };
 
 export const formatNumber = (value?: number, digits = 2, notApplicableText = TEXTS_UI.notApplicable): string => {
     if (value === undefined || value === null || isNaN(value)) return notApplicableText;
-    return value.toLocaleString('it-IT', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    return value.toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: digits, maximumFractionDigits: digits });
 };
 
 export const formatBoolean = (value?: boolean, notApplicableText = TEXTS_UI.notApplicable): string => {

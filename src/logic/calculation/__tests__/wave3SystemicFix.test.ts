@@ -85,7 +85,7 @@ describe('Wave 3 Systemic Fix Suite (S1 - S21)', () => {
     expect(detTxt).toContain('DI DARE ATTO, in sede istruttoria');
 
     const relTxt = generateRelazioneTecnicaTXT(vm);
-    expect(relTxt).not.toContain('TOTALE GENERALE: Euro € 3400,00');
+    expect(relTxt).not.toContain('TOTALE GENERALE: Euro € 3.400,00');
     expect(relTxt).toContain('TOTALE COMPLESSIVO DEL FONDO: NON ANCORA DETERMINABILE');
 
     const propTxt = buildProspettoContrattazione(vm);
@@ -111,13 +111,13 @@ describe('Wave 3 Systemic Fix Suite (S1 - S21)', () => {
     const vm = createDocumentViewModel(validResult, 'Comune Test', { name: 'Op', role: 'U' });
     const detTxt = buildDeterminaV2(vm);
     expect(detTxt).toContain('DI COSTITUIRE');
-    expect(detTxt).toContain('3400,00');
+    expect(detTxt).toContain('3.400,00');
 
     const relTxt = generateRelazioneTecnicaTXT(vm);
-    expect(relTxt).toContain('TOTALE GENERALE: Euro € 3400,00');
+    expect(relTxt).toContain('TOTALE GENERALE: Euro € 3.400,00');
 
     const propTxt = buildProspettoContrattazione(vm);
-    expect(propTxt).toContain('Totale Disponibile Fondo Dipendenti: € 3400,00');
+    expect(propTxt).toContain('Totale Disponibile Fondo Dipendenti: € 3.400,00');
 
     const tab = mapToTabella15(validResult, mockNormative);
     expect(tab.grandTotal).toBe(3400);

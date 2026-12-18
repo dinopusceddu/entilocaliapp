@@ -168,11 +168,11 @@ describe('Wave 3 - Document & Export Consistency Suite (D1 - D14)', () => {
     const vm = createDocumentViewModel(result, 'Comune Astra', { name: 'Operatore', role: 'UTENTE' });
     const txt = generateRelazioneTecnicaTXT(vm);
 
-    expect(txt).toContain('Parte Stabile: Euro € 3400,00');
+    expect(txt).toContain('Parte Stabile: Euro € 3.400,00');
     expect(txt).toContain('Parte Variabile: Euro € 0,00');
-    expect(txt).toContain('SUBTOTALE DELLE RISORSE VERIFICATE: Euro € 3400,00');
+    expect(txt).toContain('SUBTOTALE DELLE RISORSE VERIFICATE: Euro € 3.400,00');
     expect(txt).toContain('TOTALE COMPLESSIVO DEL FONDO: NON ANCORA DETERMINABILE');
-    expect(txt).not.toContain('TOTALE GENERALE: Euro € 3400,00');
+    expect(txt).not.toContain('TOTALE GENERALE: Euro € 3.400,00');
     expect(vm.fondi.dipendente.sezioni.stabiliSoggette.total + vm.fondi.dipendente.sezioni.stabiliNonSoggette.total).toBe(3400);
   });
 
@@ -194,10 +194,10 @@ describe('Wave 3 - Document & Export Consistency Suite (D1 - D14)', () => {
     const vm = createDocumentViewModel(result, 'Comune Astra', { name: 'Operatore', role: 'UTENTE' });
     const prospetto = buildProspettoContrattazione(vm);
 
-    expect(prospetto).toContain('Subtotale Risorse Verificate: € 3400,00');
+    expect(prospetto).toContain('Subtotale Risorse Verificate: € 3.400,00');
     expect(prospetto).toContain('Totale Complessivo Fondo: NON ANCORA DETERMINABILE');
-    expect(prospetto).not.toContain('Totale Disponibile Fondo Dipendenti: € 3400,00');
-    expect(prospetto).toContain('- Stabili: € 3400,00');
+    expect(prospetto).not.toContain('Totale Disponibile Fondo Dipendenti: € 3.400,00');
+    expect(prospetto).toContain('- Stabili: € 3.400,00');
     expect(prospetto).toContain('- Variabili: € 0,00');
     expect(prospetto).toContain('[BOZZA NON DEFINITIVA - IN ISTRUTTORIA]');
   });
@@ -210,7 +210,7 @@ describe('Wave 3 - Document & Export Consistency Suite (D1 - D14)', () => {
 
     expect(txt).not.toContain("Per l'anno 2025 deve essere applicato l'art. 60 del CCNL 23/02/2026");
     expect(txt).not.toContain('conglobamento di parte');
-    expect(txt).toContain('- Parte Stabile: Euro € 3400,00;');
+    expect(txt).toContain('- Parte Stabile: Euro € 3.400,00;');
     expect(txt).not.toContain('al netto della riduzione di Euro € 127,44');
   });
 
@@ -385,7 +385,7 @@ describe('Wave 3 Hardening — Specific Defect Tests (H1 - H20)', () => {
     expect(res.canonicalFund.verifiedTotal).toBe(3400);
     expect(proj.verifiedSubtotal).toBe(3400);
     expect(proj.formattedFinalTotal).toBe('NON ANCORA DETERMINABILE');
-    expect(proj.formattedVerifiedSubtotal).toContain('3400');
+    expect(proj.formattedVerifiedSubtotal).toContain('3.400,00');
   });
 
   it('H3 — Determina con totale null non costituisce €3.400 come totale finale', () => {
@@ -394,16 +394,16 @@ describe('Wave 3 Hardening — Specific Defect Tests (H1 - H20)', () => {
     const det = buildDeterminaV2(vm);
     expect(det).not.toContain("DI COSTITUIRE, per le motivazioni espresse in premessa, il fondo per le risorse decentrate per il personale non dirigente per l’anno 2025 nell'importo complessivo");
     expect(det).toContain("DI DARE ATTO, in sede istruttoria, della quantificazione del subtotale delle risorse verificate per l'anno 2025");
-    expect(det).toContain("3400");
+    expect(det).toContain('3.400,00');
   });
 
   it('H4 — Relazione non usa "totale generale/certificato" per €3.400 parziali', () => {
     const res = calculateFundCompletely(createInputA2025(), mockNormative);
     const vm = createDocumentViewModel(res, 'Comune Astra', { name: 'Operatore', role: 'UTENTE' });
     const rel = generateRelazioneTecnicaTXT(vm);
-    expect(rel).not.toContain("TOTALE GENERALE: Euro € 3400,00");
+    expect(rel).not.toContain("TOTALE GENERALE: Euro € 3.400,00");
     expect(rel).not.toContain("ESCLUSE DAL TOTALE CERTIFICATO");
-    expect(rel).toContain("SUBTOTALE DELLE RISORSE VERIFICATE: Euro € 3400,00");
+    expect(rel).toContain("SUBTOTALE DELLE RISORSE VERIFICATE: Euro € 3.400,00");
     expect(rel).toContain("TOTALE COMPLESSIVO DEL FONDO: NON ANCORA DETERMINABILE");
   });
 
@@ -411,8 +411,8 @@ describe('Wave 3 Hardening — Specific Defect Tests (H1 - H20)', () => {
     const res = calculateFundCompletely(createInputA2025(), mockNormative);
     const vm = createDocumentViewModel(res, 'Comune Astra', { name: 'Operatore', role: 'UTENTE' });
     const prosp = buildProspettoContrattazione(vm);
-    expect(prosp).not.toContain("Totale Disponibile Fondo Dipendenti: € 3400,00");
-    expect(prosp).toContain("Subtotale Risorse Verificate: € 3400,00");
+    expect(prosp).not.toContain("Totale Disponibile Fondo Dipendenti: € 3.400,00");
+    expect(prosp).toContain("Subtotale Risorse Verificate: € 3.400,00");
     expect(prosp).toContain("Totale Complessivo Fondo: NON ANCORA DETERMINABILE");
   });
 

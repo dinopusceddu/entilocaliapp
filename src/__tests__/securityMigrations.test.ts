@@ -279,9 +279,9 @@ const registrationSequence = 'public.registrazioni_calcolo_fondo_id_registrazion
 const aclSource = (sql: string) => withoutComments(sql.replace(/\/\*[\s\S]*?\*\//g, ''));
 const aclStatements = (sql: string) => aclSource(sql).split(';').map(s => s.trim()).filter(Boolean);
 const revokeContracts = (sql: string) => aclStatements(sql).flatMap(statement => {
-  const match = statement.match(/^REVOKE\s+([\w,\s]+)\s+ON\s+(TABLE|SEQUENCE)\s+([\w.,\s]+)\s+FROM\s+([\w,\s]+)$/i);
+  const match = statement.match(/^REVOKE\s+([\w,\s]+)\s+ON\s+(?:(TABLE|SEQUENCE)\s+)?([\w.,\s]+)\s+FROM\s+([\w,\s]+)$/i);
   return match ? [{
-    kind: match[2].toUpperCase(),
+    kind: (match[2] ?? 'TABLE').toUpperCase(),
     privileges: match[1].toUpperCase().split(',').map(s => s.trim()),
     targets: match[3].toLowerCase().split(',').map(s => s.trim()),
     roles: match[4].toLowerCase().split(',').map(s => s.trim()),
@@ -301,18 +301,22 @@ const futureClientAclViolations = (sql: string): string[] => {
   for (const kind of ['TABLE', 'SEQUENCE'] as const) {
     const creates = source.match(new RegExp('\\bCREATE\\s+(?:(?:UNLOGGED|TEMPORARY|TEMP)\\s+)?' + kind + '\\b', 'gi')) ?? [];
     const names = Array.from(source.matchAll(new RegExp(
-      '\\bCREATE\\s+(?:(?:UNLOGGED|TEMPORARY|TEMP)\\s+)?' + kind + '\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?((?:public\\.)?[a-z_][a-z_0-9]*)\\s*(?=\\(|;|\\bAS\\b|\\bSTART\\b|\\bINCREMENT\\b)', 'gi',
+      '\\bCREATE\\s+(?:(?:UNLOGGED|TEMPORARY|TEMP)\\s+)?' + kind + '\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?((?:[a-z_][a-z_0-9]*\\.)?[a-z_][a-z_0-9]*)\\s*(?=\\(|;|\\bAS\\b|\\bSTART\\b|\\bINCREMENT\\b)', 'gi',
     )), m => m[1].includes('.') ? m[1].toLowerCase() : 'public.' + m[1].toLowerCase());
     if (names.length !== creates.length) violations.push('Unsupported CREATE ' + kind + ' requires reviewed ACL contract');
     const required = kind === 'TABLE' ? ['TRUNCATE', 'TRIGGER', 'REFERENCES'] : ['SELECT', 'UPDATE', 'USAGE'];
     for (const name of names) for (const role of ['anon', 'authenticated']) {
       if (!revokes.some(r => r.kind === kind && r.targets.includes(name) && r.roles.includes(role)
-        && required.every(p => r.privileges.includes(p)))) {
+        && (r.privileges.includes('ALL') || required.every(p => r.privileges.includes(p))))) {
         violations.push('Missing explicit ' + kind + ' ACL for ' + name + '/' + role);
       }
     }
   }
-  if (/\b(?:SMALLSERIAL|SERIAL|BIGSERIAL|IDENTITY)\b/i.test(source)) {
+  // These two identity columns have explicit sequence revokes in the ARAN migration.
+  const reviewed = source.replace(/CREATE TABLE public\.(aran_events|aran_jobs)\s*\(\s*id bigint generated always as identity primary key/gi,
+    (ddl, table) => revokes.some(r => r.kind === 'SEQUENCE' && r.targets.includes('public.' + table.toLowerCase() + '_id_seq')
+      && r.privileges.includes('ALL') && ['public', 'anon', 'authenticated'].every(role => r.roles.includes(role))) ? '' : ddl);
+  if (/\b(?:SMALLSERIAL|SERIAL|BIGSERIAL|IDENTITY)\b/i.test(reviewed)) {
     violations.push('Implicit sequence requires reviewed ACL contract');
   }
   return violations;
@@ -386,7 +390,10 @@ describe('POST-ASTRA client special ACL hardening (static contracts)', () => {
     // No exemptions. A future exception must change this reviewed test contract.
     for (const name of readdirSync(resolve(process.cwd(), 'supabase/migrations'))
       .filter(name => name.endsWith('.sql') && name.split('_')[0] >= '20261009000000')) {
-      expect(futureClientAclViolations(migration(name)), name).toEqual([]);
+      const sql = name === '20261216130000_aran_editorial.sql'
+        ? migration(name) + '\n' + migration('20261218090000_aran_permissions.sql')
+        : migration(name);
+      expect(futureClientAclViolations(sql), name).toEqual([]);
     }
   });
 

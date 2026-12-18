@@ -273,11 +273,11 @@ describe('Phase 11 — Real Artifact Generation for Scenarios A-G', () => {
     expect(pdfBuffer.subarray(0, 5).toString('ascii')).toBe('%PDF-');
 
     // Strict semantic assertions: NO unconditional DI COSTITUIRE, NO TOTALE GENERALE
-    expect(detTxt).not.toContain('DI COSTITUIRE l\'importo complessivo di Euro € 3400,00');
+    expect(detTxt).not.toContain('DI COSTITUIRE l\'importo complessivo di Euro € 3.400,00');
     expect(detTxt).toContain('DI DARE ATTO, in sede istruttoria, della quantificazione del subtotale delle risorse verificate');
-    expect(relTxt).toContain('SUBTOTALE DELLE RISORSE VERIFICATE: Euro € 3400,00');
+    expect(relTxt).toContain('SUBTOTALE DELLE RISORSE VERIFICATE: Euro € 3.400,00');
     expect(relTxt).toContain('TOTALE COMPLESSIVO DEL FONDO: NON ANCORA DETERMINABILE');
-    expect(propTxt).toContain('Subtotale Risorse Verificate: € 3400,00');
+    expect(propTxt).toContain('Subtotale Risorse Verificate: € 3.400,00');
     expect(propTxt).toContain('Totale Complessivo Fondo: NON ANCORA DETERMINABILE');
 
     const wb = new ExcelJS.Workbook();
