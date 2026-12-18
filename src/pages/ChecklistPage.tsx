@@ -10,8 +10,6 @@ import {
   ChevronUp,
   Copy,
   ExternalLink,
-  Eye,
-  EyeOff,
   KeyRound,
   RefreshCw,
   RotateCcw,
@@ -22,11 +20,7 @@ import { useAppContext } from '../contexts/AppContext';
 import { LoadingSpinner } from '../components/shared/LoadingSpinner';
 import {
   checkChatbotApiStatus,
-  clearStoredChatApiKey,
-  getStoredChatApiConfig,
-  saveStoredChatApiConfig,
   sendMessageToChatbot,
-  testChatbotApiConnection,
 } from '../services/chatbotService';
 import { buildFundChatContext } from '../services/fundChatContext';
 import type { ChatApiStatus, ChatHistoryEntry, ChatModelPreference, ChatSource } from '../types/chat';
@@ -69,14 +63,9 @@ export const ChecklistPage: React.FC = () => {
   const [quickOpen, setQuickOpen] = useState(true);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
-  const initialConfig = getStoredChatApiConfig();
-  const [apiSettingsOpen, setApiSettingsOpen] = useState(false);
-  const [customApiKey, setCustomApiKey] = useState(initialConfig.apiKey);
-  const [showApiKey, setShowApiKey] = useState(false);
-  const [modelPref, setModelPref] = useState<ChatModelPreference>(initialConfig.model);
+  const [modelPref, setModelPref] = useState<ChatModelPreference>('flash');
   const [apiStatus, setApiStatus] = useState<ChatApiStatus | null>(null);
   const [isCheckingApi, setIsCheckingApi] = useState(false);
-  const [testFeedback, setTestFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [notebookCopied, setNotebookCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
@@ -92,10 +81,10 @@ export const ChecklistPage: React.FC = () => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const refreshStatus = async (keyOverride?: string) => {
+  const refreshStatus = async () => {
     setIsCheckingApi(true);
     try {
-      const status = await checkChatbotApiStatus(keyOverride !== undefined ? keyOverride : customApiKey);
+      const status = await checkChatbotApiStatus();
       setApiStatus(status);
     } finally {
       setIsCheckingApi(false);
@@ -103,50 +92,9 @@ export const ChecklistPage: React.FC = () => {
   };
 
   useEffect(() => {
-    void refreshStatus(initialConfig.apiKey);
+    void refreshStatus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const handleSaveApiConfig = async () => {
-    saveStoredChatApiConfig({ apiKey: customApiKey, model: modelPref });
-    setTestFeedback({
-      ok: true,
-      text: customApiKey.trim()
-        ? 'Chiave API personale e modello salvati nel browser.'
-        : 'Impostazioni salvate (verrà usata la chiave del server Supabase).',
-    });
-    await refreshStatus(customApiKey);
-  };
-
-  const handleUseServerKey = async () => {
-    clearStoredChatApiKey();
-    setCustomApiKey('');
-    setTestFeedback({
-      ok: true,
-      text: 'Chiave personale rimossa: ripristinata la chiave configurata sul server Supabase.',
-    });
-    await refreshStatus('');
-  };
-
-  const handleTestConnection = async () => {
-    setIsCheckingApi(true);
-    setTestFeedback(null);
-    try {
-      const res = await testChatbotApiConnection(customApiKey, modelPref);
-      setApiStatus(res);
-      if (res.ok) {
-        saveStoredChatApiConfig({ apiKey: customApiKey, model: modelPref });
-        setTestFeedback({
-          ok: true,
-          text: `Connessione riuscita (${res.keySource === 'custom' ? 'chiave personale' : `chiave server ${res.serverKeyName ?? ''}`.trim()} · ${res.model ?? modelPref}).`,
-        });
-      } else {
-        setTestFeedback({ ok: false, text: res.error || 'Connessione non riuscita.' });
-      }
-    } finally {
-      setIsCheckingApi(false);
-    }
-  };
 
   const handleSendMessage = async (overrideText?: string) => {
     const trimmed = (overrideText ?? userInput).trim();
@@ -182,7 +130,6 @@ export const ChecklistPage: React.FC = () => {
 
       const response = await sendMessageToChatbot(trimmed, context, {
         history,
-        customApiKey: customApiKey.trim() || undefined,
         model: modelPref,
       });
 
@@ -261,10 +208,7 @@ export const ChecklistPage: React.FC = () => {
     if (apiStatus?.ok) {
       return (
         <span className="inline-flex h-7 items-center gap-1.5 rounded-[6px] border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-900">
-          <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-700" strokeWidth={1.75} />
-          {apiStatus.keySource === 'custom'
-            ? `Chiave API personale attiva (${modelPref === 'pro' ? 'Gemini 2.5 Pro' : 'Gemini 2.5 Flash'})`
-            : `Chiave API server Supabase attiva (${apiStatus.serverKeyName || 'Gemini'})`}
+          <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-700" strokeWidth={1.75} />Servizio centralizzato attivo
         </span>
       );
     }
@@ -306,107 +250,23 @@ export const ChecklistPage: React.FC = () => {
               <RefreshCw className={`w-3.5 h-3.5 ${isCheckingApi ? 'animate-spin' : ''}`} strokeWidth={1.75} />
               Aggiorna stato
             </button>
-            <button
-              type="button"
-              onClick={() => setApiSettingsOpen(prev => !prev)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-[#C8102E] hover:bg-[#9E0B22] px-3 text-xs font-semibold text-white transition-colors"
-            >
-              <KeyRound className="w-3.5 h-3.5" strokeWidth={1.75} />
-              {apiSettingsOpen ? 'Chiudi' : 'Modifica chiave API'}
-            </button>
           </div>
         </div>
 
-        {apiSettingsOpen && (
-          <div className="border-t border-slate-200 pt-3.5 space-y-3 text-sm">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="gemini-chat-api-key">
-                  Chiave API Gemini personale (opzionale — sovrascrive la chiave del server)
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    id="gemini-chat-api-key"
-                    type={showApiKey ? 'text' : 'password'}
-                    className="flex-1 h-9 rounded-[6px] border border-slate-300 px-3 text-[13.5px] text-slate-900 bg-white focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/15"
-                    placeholder="AIza... (lascia vuoto per usare la chiave del server Supabase)"
-                    value={customApiKey}
-                    onChange={e => setCustomApiKey(e.target.value)}
-                    autoComplete="off"
-                  />
-                  <button
-                    type="button"
-                    aria-label={showApiKey ? 'Nascondi chiave API' : 'Mostra chiave API'}
-                    onClick={() => setShowApiKey(prev => !prev)}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
-                  >
-                    {showApiKey ? <EyeOff className="w-4 h-4" strokeWidth={1.75} /> : <Eye className="w-4 h-4" strokeWidth={1.75} />}
-                  </button>
-                </div>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Salvata localmente nel browser e inviata esclusivamente al momento della chiamata all&apos;assistente.
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="gemini-chat-model">
-                  Modello Gemini
-                </label>
-                <select
-                  id="gemini-chat-model"
-                  className="w-full h-9 rounded-[6px] border border-slate-300 px-3 text-[13.5px] text-slate-900 bg-white focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/15"
-                  value={modelPref}
-                  onChange={e => setModelPref(e.target.value === 'pro' ? 'pro' : 'flash')}
-                >
-                  <option value="flash">Gemini 2.5 Flash (Veloce)</option>
-                  <option value="pro">Gemini 2.5 Pro (Approfondito)</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => void handleSaveApiConfig()}
-                disabled={isCheckingApi}
-                className="inline-flex h-8 items-center rounded-[6px] bg-[#C8102E] px-3.5 text-xs font-semibold text-white hover:bg-[#9E0B22] transition-colors disabled:opacity-50"
-              >
-                Salva impostazioni
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleTestConnection()}
-                disabled={isCheckingApi}
-                className="inline-flex h-8 items-center rounded-[6px] border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50"
-              >
-                {isCheckingApi ? 'Verifica in corso...' : 'Testa connessione'}
-              </button>
-              {customApiKey.trim() && (
-                <button
-                  type="button"
-                  onClick={() => void handleUseServerKey()}
-                  disabled={isCheckingApi}
-                  className="inline-flex h-8 items-center px-2 text-xs font-semibold text-[#C8102E] underline hover:text-[#9E0B22]"
-                >
-                  Usa chiave del server
-                </button>
-              )}
-            </div>
-
-            {testFeedback && (
-              <p
-                role="status"
-                className={`rounded-[6px] px-3 py-2 text-xs font-medium ${
-                  testFeedback.ok
-                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
-                    : 'bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]'
-                }`}
-              >
-                {testFeedback.text}
-              </p>
-            )}
-          </div>
-        )}
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="gemini-chat-model">
+            Modello Gemini
+          </label>
+          <select
+            id="gemini-chat-model"
+            className="w-full h-9 rounded-[6px] border border-slate-300 px-3 text-[13.5px] text-slate-900 bg-white focus:border-[#C8102E] focus:outline-none focus:ring-2 focus:ring-[#C8102E]/15"
+            value={modelPref}
+            onChange={e => setModelPref(e.target.value === 'pro' ? 'pro' : 'flash')}
+          >
+            <option value="flash">Gemini 2.5 Flash (Veloce)</option>
+            <option value="pro">Gemini 2.5 Pro (Approfondito)</option>
+          </select>
+        </div>
       </div>
 
       {/* Fascia ponte Google NotebookLM (Opzione 1) */}

@@ -1,43 +1,6 @@
 import { supabase } from './supabase';
 import type { ChatApiStatus, ChatHistoryEntry, ChatModelPreference, ChatResponse, ChatSource } from '../types/chat';
 
-const STORAGE_API_KEY = 'fl_gemini_chat_api_key';
-const STORAGE_MODEL_KEY = 'fl_gemini_chat_model';
-
-function getStorage(): Storage | undefined {
-    try {
-        return typeof window !== 'undefined' ? window.localStorage : undefined;
-    } catch {
-        return undefined;
-    }
-}
-
-export function getStoredChatApiConfig(): { apiKey: string; model: ChatModelPreference } {
-    const storage = getStorage();
-    const apiKey = storage?.getItem(STORAGE_API_KEY)?.trim() ?? '';
-    const storedModel = storage?.getItem(STORAGE_MODEL_KEY);
-    const model: ChatModelPreference = storedModel === 'pro' ? 'pro' : 'flash';
-    return { apiKey, model };
-}
-
-export function saveStoredChatApiConfig(config: { apiKey?: string; model?: ChatModelPreference }): void {
-    const storage = getStorage();
-    if (!storage) return;
-    if (config.apiKey !== undefined) {
-        const clean = config.apiKey.trim();
-        if (clean) storage.setItem(STORAGE_API_KEY, clean);
-        else storage.removeItem(STORAGE_API_KEY);
-    }
-    if (config.model !== undefined) {
-        storage.setItem(STORAGE_MODEL_KEY, config.model);
-    }
-}
-
-export function clearStoredChatApiKey(): void {
-    const storage = getStorage();
-    storage?.removeItem(STORAGE_API_KEY);
-}
-
 async function extractEdgeFunctionErrorMessage(
     error: { message?: string; context?: unknown },
     fallback = 'Assistente non disponibile. Riprova più tardi.'
@@ -85,19 +48,17 @@ function normalizeSources(value: unknown): ChatSource[] {
     });
 }
 
-export async function checkChatbotApiStatus(customApiKey?: string): Promise<ChatApiStatus> {
+export async function checkChatbotApiStatus(): Promise<ChatApiStatus> {
     try {
-        const effectiveCustomKey = customApiKey !== undefined ? customApiKey.trim() : getStoredChatApiConfig().apiKey;
         const { data, error } = await supabase.functions.invoke('chat-rag', {
             body: {
                 action: 'status',
-                ...(effectiveCustomKey ? { customApiKey: effectiveCustomKey } : {}),
             },
         });
         if (error) {
             return {
                 ok: false,
-                keySource: effectiveCustomKey ? 'custom' : 'none',
+                keySource: 'none',
                 error: await extractEdgeFunctionErrorMessage(error, 'Impossibile verificare lo stato della chiave API.'),
             };
         }
@@ -118,65 +79,16 @@ export async function checkChatbotApiStatus(customApiKey?: string): Promise<Chat
     }
 }
 
-export async function testChatbotApiConnection(
-    customApiKey?: string,
-    model?: ChatModelPreference
-): Promise<ChatApiStatus> {
-    try {
-        const stored = getStoredChatApiConfig();
-        const effectiveCustomKey = customApiKey !== undefined ? customApiKey.trim() : stored.apiKey;
-        const effectiveModel = model ?? stored.model;
-        const { data, error } = await supabase.functions.invoke('chat-rag', {
-            body: {
-                action: 'test',
-                model: effectiveModel,
-                ...(effectiveCustomKey ? { customApiKey: effectiveCustomKey } : {}),
-            },
-        });
-        if (error) {
-            return {
-                ok: false,
-                keySource: effectiveCustomKey ? 'custom' : 'none',
-                error: await extractEdgeFunctionErrorMessage(error, 'Test connessione fallito.'),
-            };
-        }
-        if (data && data.ok === false) {
-            return {
-                ok: false,
-                keySource: data.keySource ?? 'none',
-                serverKeyName: data.serverKeyName ?? null,
-                error: typeof data.error === 'string' ? data.error : 'Test connessione non riuscito.',
-            };
-        }
-        return {
-            ok: Boolean(data?.ok),
-            keySource: data?.keySource ?? 'server',
-            serverKeyName: data?.serverKeyName ?? null,
-            model: typeof data?.model === 'string' ? data.model : undefined,
-        };
-    } catch (error: any) {
-        return {
-            ok: false,
-            keySource: 'none',
-            error: error?.message || 'Errore durante il test della chiave API.',
-        };
-    }
-}
-
 export const sendMessageToChatbot = async (
     message: string,
     contextData?: string,
     options?: {
         history?: ChatHistoryEntry[];
-        customApiKey?: string;
         model?: ChatModelPreference;
     }
 ): Promise<ChatResponse> => {
     try {
-        const stored = getStoredChatApiConfig();
-        const effectiveCustomKey =
-            options?.customApiKey !== undefined ? options.customApiKey.trim() : stored.apiKey;
-        const effectiveModel = options?.model ?? (stored.model === 'pro' ? 'pro' : undefined);
+        const effectiveModel = options?.model;
         const history = options?.history?.length ? options.history : undefined;
 
         const { data, error } = await supabase.functions.invoke('chat-rag', {
@@ -184,7 +96,6 @@ export const sendMessageToChatbot = async (
                 query: message,
                 contextData,
                 ...(history ? { history } : {}),
-                ...(effectiveCustomKey ? { customApiKey: effectiveCustomKey } : {}),
                 ...(effectiveModel ? { model: effectiveModel } : {}),
             },
         });

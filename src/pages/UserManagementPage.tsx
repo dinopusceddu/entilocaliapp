@@ -11,6 +11,41 @@ import { Button } from '../components/shared/Button';
 import { Input } from '../components/shared/Input';
 import { RagDocumentManager } from '../components/admin/RagDocumentManager';
 
+function ChatLimits({ users }: { users: {id: string; email?: string}[] }) {
+    const [limit, setLimit] = useState('');
+    const [usage, setUsage] = useState<Record<string, {today: number; month: number}>>({});
+    const [status, setStatus] = useState('');
+    const [busy, setBusy] = useState(false);
+    async function load(value?: number) {
+        setBusy(true);
+        try {
+            const { data, error } = await supabase.rpc('chat_admin', { p_limit: value ?? null });
+            if (error || !data) throw error;
+            setLimit(String(data.limit));
+            setUsage(data.usage);
+            setStatus(value == null ? '' : 'Limite salvato.');
+        } catch {
+            setStatus('Impossibile aggiornare le quote. Riprova.');
+        } finally { setBusy(false); }
+    }
+    useEffect(() => { void load(); }, []);
+    return <section className="rounded-lg border border-slate-200 bg-white p-4 space-y-3">
+        <h2 className="font-semibold">Consumi chat Gemini</h2>
+        <form className="flex flex-wrap gap-3 items-end" onSubmit={e => { e.preventDefault(); void load(Number(limit)); }}>
+            <label>Risposte al giorno per utente
+                <input className="block border rounded px-2 py-1" type="number" min={1} max={10000} required
+                    value={limit} disabled={busy} onChange={e => setLimit(e.target.value)} />
+            </label>
+            <button disabled={busy} className="bg-[#C8102E] text-white rounded px-3 py-2">Salva limite</button>
+            <button disabled={busy} type="button" onClick={() => void load()}>Aggiorna consumi</button>
+        </form>
+        <p role="status">{status}</p>
+        <p className="text-sm">Solo risposte completate. Il conteggio giornaliero riparte a mezzanotte, ora italiana.</p>
+        <ul className="text-sm">{Object.entries(usage).map(([id, counts]) =>
+            <li key={id}>{users.find(u => u.id === id)?.email ?? id} · Oggi {counts.today} · Mese {counts.month}</li>)}</ul>
+    </section>;
+}
+
 export const UserManagementPage: React.FC = () => {
     const { state, deleteEntity, deleteYear } = useAppContext();
     const [users, setUsers] = useState<any[]>([]);
@@ -236,6 +271,7 @@ export const UserManagementPage: React.FC = () => {
 
     return (
         <div className="space-y-6 relative min-w-0">
+            {isGlobalAdmin(state.currentUser) && <ChatLimits users={users} />}
             {/* Create User Modal */}
             {showCreateModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50">

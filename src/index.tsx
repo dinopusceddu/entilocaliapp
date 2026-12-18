@@ -4,6 +4,8 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.tsx';
 
+// Remove credentials saved by the former per-browser chat settings, even before login.
+try { window.localStorage.removeItem('fl_gemini_chat_api_key'); } catch { /* Storage disabled */ }
 restorePagesRoute();
 
 const rootElement = document.getElementById('root');

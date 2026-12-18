@@ -41,12 +41,7 @@ function extractSearchKeywords(query: string): string[] {
   return keywords;
 }
 
-function resolveGeminiKey(customApiKey?: unknown) {
-  const custom =
-    typeof customApiKey === "string" && customApiKey.trim()
-      ? customApiKey.trim()
-      : "";
-
+function resolveGeminiKey() {
   const candidates: Array<{ name: string; value: string }> = [
     { name: "GEMINI_CHAT_API_KEY", value: Deno.env.get("GEMINI_CHAT_API_KEY")?.trim() || "" },
     { name: "GEMINI_API_KEY", value: Deno.env.get("GEMINI_API_KEY")?.trim() || "" },
@@ -56,14 +51,6 @@ function resolveGeminiKey(customApiKey?: unknown) {
   const serverKey = serverHit?.value || "";
   const serverKeyName = serverHit?.name || null;
 
-  if (custom) {
-    return {
-      effectiveKey: custom,
-      keySource: "custom" as const,
-      serverKeyName,
-      hasServerKey: Boolean(serverKey),
-    };
-  }
   if (serverKey) {
     return {
       effectiveKey: serverKey,
@@ -229,11 +216,10 @@ Deno.serve(async (req) => {
 
   try {
     const body = (await req.json()) as {
-      action?: "status" | "test" | "chat";
+      action?: "status" | "chat";
       query?: string;
       contextData?: string;
       history?: Array<{ role?: string; content?: string }>;
-      customApiKey?: string;
       model?: string;
     };
 
@@ -254,7 +240,7 @@ Deno.serve(async (req) => {
     if (authError || !user) return json({ error: "Sessione non valida o scaduta." }, 401);
 
     const modelId = body.model === "pro" ? "gemini-2.5-pro" : "gemini-2.5-flash";
-    const keyInfo = resolveGeminiKey(body.customApiKey);
+    const keyInfo = resolveGeminiKey();
     const openaiKey = Deno.env.get("OPENAI_API_KEY")?.trim() || "";
 
     if (body.action === "status") {
@@ -268,46 +254,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (body.action === "test") {
-      if (!keyInfo.effectiveKey) {
-        return json(
-          {
-            ok: false,
-            keySource: "none",
-            serverKeyName: null,
-            error:
-              "Nessuna chiave Gemini API configurata (né personale né nei secrets Supabase).",
-          },
-          400
-        );
-      }
-      const ping = await callGemini({
-        apiKey: keyInfo.effectiveKey,
-        modelId,
-        contents: [{ role: "user", parts: [{ text: "Rispondi esattamente: OK" }] }],
-        maxOutputTokens: 16,
-        temperature: 0,
-        timeoutMs: 25_000,
-      });
-      if (!ping.ok) {
-        return json(
-          {
-            ok: false,
-            keySource: keyInfo.keySource,
-            serverKeyName: keyInfo.serverKeyName,
-            error: ping.message,
-          },
-          ping.status
-        );
-      }
-      return json({
-        ok: true,
-        keySource: keyInfo.keySource,
-        serverKeyName: keyInfo.serverKeyName,
-        model: modelId,
-      });
-    }
-
     const query = typeof body.query === "string" ? body.query.trim() : "";
     if (!query) return json({ error: "Domanda mancante." }, 400);
 
@@ -315,13 +261,19 @@ Deno.serve(async (req) => {
       return json(
         {
           error:
-            "Chiave API Gemini non configurata. Inserisci una chiave personale in «Modifica chiave API» oppure configura GEMINI_CHAT_API_KEY / GEMINI_PDF_API_KEY su Supabase.",
+            "Servizio AI non configurato. Contattare l’amministratore.",
         },
         503
       );
     }
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const { data: ticket, error: reserveError } = await supabase.rpc("chat_reserve", { p_user: user.id });
+    if (reserveError || !ticket) return json({ error: "Verifica quota non disponibile." }, 503);
+    if (ticket === "rate") return json({ error: "Troppi tentativi. Riprova tra un minuto." }, 429);
+    if (ticket === "daily") return json({ error: "Quota giornaliera esaurita o impegnata da richieste in corso." }, 429);
+    let completed = false;
+    try {
 
     interface CollectedChunk {
       content: string;
@@ -490,12 +442,18 @@ Deno.serve(async (req) => {
         : [];
     });
 
+    const { data: counted, error: finishError } = await supabase.rpc("chat_finish", { p_id: ticket, p_success: true });
+    if (finishError || !counted) return json({ error: "Conferma quota non disponibile." }, 503);
+    completed = true;
     return json({
       answer: aiRes.text,
       sources,
       keySource: keyInfo.keySource,
       model: modelId,
     });
+    } finally {
+      if (!completed) await supabase.rpc("chat_finish", { p_id: ticket, p_success: false });
+    }
   } catch (err) {
     console.error("chat-rag unexpected error:", err);
     return json({ error: "Assistente non disponibile. Riprova più tardi." }, 503);
