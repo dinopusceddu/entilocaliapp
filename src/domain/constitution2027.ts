@@ -924,5 +924,5 @@ export interface Constitution2027 {
   constitutiveAct?: string;
   adoption?: 'draft' | 'adopted';
   enactedTotal?: number;
-  revisionHistory?: { act: string; total: number; reason: string; openedAt: string }[];
+  revisionHistory?: { act: string; total: number; reason: string; openedAt: string; numeroDetermina?: string; dataDetermina?: string }[];
 }

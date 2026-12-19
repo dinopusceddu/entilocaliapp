@@ -447,7 +447,7 @@ export const runAllComplianceChecks = (
   const quotaEQ022 = fondi.eq?.va_incremento022_ms2021_eq ?? 0;
   const split022 = annualData.annoRiferimento === 2027 && annualData.costituzione2027 ? resolveSplit2027(annualData, 2021) : undefined;
   const totaleStanziato022 = split022 ? split022.amount : FinancialMath.addExact(quotaFondo022, quotaEQ022);
-  const cosfelPending2027 = split022 && (split022.amount ?? 0) > 0 && annualData.isEnteStrutturalmenteDeficitario === true;
+  const cosfelPending2027 = split022 && (split022.amount ?? 0) > 0 && annualData.isEnteStrutturalmenteDeficitario !== false;
   const annual022 = split022
     ? { status: split022.amount != null && split022.maximum != null && split022.amount > split022.maximum ? 'INVALID' : split022.qualified && !cosfelPending2027 ? 'VALID' : 'UNDETERMINED', maximum: split022.maximum, reason: undefined }
     : qualifyCcnl022AnnualAllocation({ annoRiferimento: annualData.annoRiferimento,
@@ -460,7 +460,7 @@ export const runAllComplianceChecks = (
     limite: annual022.maximum === undefined ? (zero022 ? 'Non applicabile' : 'Non determinabile') : formatCurrency(annual022.maximum),
     messaggio: split022
       ? zero022 ? 'Nessun incremento stanziato per il 2027 (importo zero confermato).'
-        : cosfelPending2027 ? 'Acquisisci gli atti relativi al regime COSFEL prima di qualificare lo stanziamento.'
+        : cosfelPending2027 ? (annualData.isEnteStrutturalmenteDeficitario == null ? 'Indica la condizione strutturalmente deficitaria dell’ente e verifica l’eventuale regime COSFEL.' : 'Acquisisci gli atti relativi al regime COSFEL prima di qualificare lo stanziamento.')
         : split022.qualified ? 'Stanziamento complessivo qualificato e ripartito tra Fondo ed EQ.'
         : split022.issue || 'Conferma lo stanziamento e il riparto tra Fondo ed EQ.'
       : annual022.status === 'UNDETERMINED'

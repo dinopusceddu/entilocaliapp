@@ -62,7 +62,7 @@ Usa soltanto la chiave pubblica `anon` nel frontend. Conserva le chiavi Gemini e
 
 ## Rilasci e documentazione
 
-La versione `v2.0.0` ha superato **2.764 test in 224 suite**. Il [rapporto di collaudo](docs/release/VERSIONE_2.1_COLLAUDO.md) descrive anche le verifiche nel browser, sui documenti e in staging.
+Per la versione `v2.1.0` sono stati verificati il caso Vallechiara, il recupero dei dati in staging e il download della relazione Word. Il [rapporto di collaudo](docs/release/VERSIONE_2.1_COLLAUDO.md) descrive anche le verifiche nel browser, sui documenti e in staging.
 
 - [Guida e note delle versioni precedenti](https://github.com/dinopusceddu/entilocaliapp/blob/backup-pre-v2.0/README.md)
 - [Registro del rilascio del 28 ottobre 2026](docs/release/B1_RBR7_20261028.md)

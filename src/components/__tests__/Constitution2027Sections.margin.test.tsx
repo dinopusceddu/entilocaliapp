@@ -596,6 +596,7 @@ describe('Rettifica di un atto di costituzione già registrato', () => {
     const initial = createEmptyFundData(2027, 'Comune sintetico');
     initial.metadata = { ...initial.metadata, snapshotStatus: 'OPEN' };
     initial.annualData.costituzione2027 = { adoption: 'adopted', enactedTotal: 100000 };
+    initial.annualData.documentMetadata = { numeroDetermina: '14', dataDetermina: '2027-04-15' };
     (boundary as any).saveState = vi.fn(async () => ({ success: true }));
     const Wrapper = () => {
       const [fund, setFund] = useState(initial);
@@ -613,6 +614,8 @@ describe('Rettifica di un atto di costituzione già registrato', () => {
     fireEvent.change(input, { target: { value: 'D' } });
     expect(input).toBeInTheDocument();
     fireEvent.change(input, { target: { value: 'Determina 14/2027' } });
+    fireEvent.change(within(section).getByLabelText('Motivazione della rettifica'), { target: { value: 'Riduzione stanziamento' } });
+    expect(within(section).getByText('Avvia rettifica')).toBeDisabled();
     fireEvent.click(within(section).getByText('Salva prospetto di costituzione'));
     await waitFor(() => expect(within(section).getByText(/Atto registrato: Determina 14/)).toBeInTheDocument());
     expect(within(section).getByLabelText('Stato dell’atto')).toBeDisabled();
@@ -620,7 +623,9 @@ describe('Rettifica di un atto di costituzione già registrato', () => {
     fireEvent.click(within(section).getByText('Avvia rettifica'));
     expect(within(section).getByLabelText('Stato dell’atto')).toHaveValue('draft');
     expect(boundary.state.fundData.annualData.costituzione2027.revisionHistory[0]).toMatchObject({
-      act: 'Determina 14/2027', total: 100000, reason: 'Riduzione stanziamento',
+      act: 'Determina 14/2027', total: 100000, reason: 'Riduzione stanziamento', numeroDetermina: '14', dataDetermina: '2027-04-15',
     });
+    expect(boundary.state.fundData.annualData.documentMetadata.numeroDetermina).toBeUndefined();
+    expect(within(section).getByText(/Rettifica avviata il/)).toBeInTheDocument();
   });
 });

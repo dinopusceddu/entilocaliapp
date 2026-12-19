@@ -329,9 +329,19 @@ describe('Determina di costituzione del Fondo 2027 — compilazione automatica e
     expect(unconfirmed.compliance.checks.find(c => c.id === 'limite_022_ms2021_complessivo')?.isCompliant).toBe(false);
   });
 
+  it.each([undefined, true, false])('requires explicit ordinary status for positive 2027 allocation (%s)', deficit => {
+    const fund = buildCantello2027Fixture();
+    fund.annualData.ccnl2024 = { monteSalari2021: 1000000 };
+    fund.annualData.ccnlRecovery = { fondoRisorseDecentrate2024: 180000, risorseEQ2024: 45000 };
+    fund.annualData.costituzione2027!.split2021 = { amount: 1000, confirmed: true };
+    fund.annualData.isEnteStrutturalmenteDeficitario = deficit;
+    const result = calculateFundCompletely(normalizeInput(fund), normative);
+    expect(result.compliance.checks.find(c => c.id === 'limite_022_ms2021_complessivo')?.isCompliant).toBe(deficit === false);
+  });
+
   it('preserves the adopted act in the revision history through schema parsing and input normalization', () => {
     const fund = buildCantello2027Fixture();
-    const previous = { act: 'Determina 14/2027', total: 80417.42, reason: 'Rettifica stanziamento', openedAt: '2027-05-01T10:00:00Z' };
+    const previous = { act: 'Determina 14/2027', total: 80417.42, reason: 'Rettifica stanziamento', openedAt: '2027-05-01T10:00:00Z', numeroDetermina: '14', dataDetermina: '2027-04-15' };
     fund.annualData.costituzione2027!.revisionHistory = [previous];
     const parsed = FundDataSchema.parse(JSON.parse(JSON.stringify(fund)));
     expect(parsed.annualData.costituzione2027?.revisionHistory).toEqual([previous]);

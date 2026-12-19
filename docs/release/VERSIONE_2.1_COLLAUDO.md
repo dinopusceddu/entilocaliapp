@@ -14,7 +14,7 @@ Ramo `codex/versione-2-1` derivato dalla revisione `7873a00` del Fondo 2027. Le 
 
 ## Verifiche
 
-La suite completa eseguita durante la realizzazione ha superato 2.781 test in 225 file. Le verifiche mirate successive hanno superato 24 test in 4 file e coprono la determina, il limite, il percorso di rettifica, la normalizzazione dello storico, la generazione del DOCX reale e il pulsante che avvia la generazione. Il typecheck e la build Vite finale della versione 2.1 sono stati completati in configurazione di staging. Vite segnala dimensioni elevate di alcuni bundle, una dipendenza PDF che usa eval e importazioni sia statiche sia dinamiche. I risultati numerici del caso Vallechiara sono stati riprodotti sul motore della versione candidata.
+La prima esecuzione locale ha superato 2.781 test in 225 file. La verifica GitHub ha poi rilevato una ripetizione degli avvisi nella Cabina di regia 2026. La correzione è coperta dal test S3-017. Per il risultato finale consultare i [controlli della PR 82](https://github.com/dinopusceddu/entilocaliapp/pull/82/checks). Le verifiche mirate successive hanno superato 24 test in 4 file e coprono la determina, il limite, il percorso di rettifica, la normalizzazione dello storico, la generazione del DOCX reale e il pulsante che avvia la generazione. Il typecheck e la build Vite finale della versione 2.1 sono stati completati in configurazione di staging. Vite segnala dimensioni elevate di alcuni bundle, una dipendenza PDF che usa eval e importazioni sia statiche sia dinamiche. I risultati numerici del caso Vallechiara sono stati riprodotti sul motore della versione candidata.
 
 | Prova | Risultato |
 | --- | --- |

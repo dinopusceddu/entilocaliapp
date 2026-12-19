@@ -134,7 +134,7 @@ export function Constitution2027Sections({
   const actComplete = adopted && Boolean(data.constitutiveAct?.trim()) && data.enactedTotal != null;
   const [recordedActLocked, setRecordedActLocked] = useState(actComplete);
   // Reopening another practice resets the guard against overwriting a recorded act.
-  useEffect(() => { setRecordedActLocked(actComplete); }, [state.hydratedSnapshotKey]);
+  useEffect(() => { setRecordedActLocked(actComplete); setRevisionReason(''); }, [state.hydratedSnapshotKey]);
   const adoptedActRecorded = recordedActLocked && actComplete;
   const comparison = data.enactedTotal == null ? 'Inserisci il totale della determina per calcolare lo scarto.'
     : direction ?? 'Inserisci gli importi del Fondo per calcolare lo scarto in bozza.';
@@ -1243,20 +1243,22 @@ export function Constitution2027Sections({
             <label className="block text-sm">Motivazione della rettifica
               <textarea className={input + ' w-full'} value={revisionReason} onChange={event => setRevisionReason(event.target.value)} />
             </label>
-            <button type="button" className={btn} disabled={!revisionReason.trim() || !data.constitutiveAct?.trim() || data.enactedTotal == null}
+            <button type="button" className={btn} disabled={!adoptedActRecorded || !revisionReason.trim()}
               onClick={() => {
-                if (!data.constitutiveAct || data.enactedTotal == null) return;
+                if (!adoptedActRecorded || !revisionReason.trim() || !data.constitutiveAct || data.enactedTotal == null) return;
                 dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { documentMetadata: { ...annual.documentMetadata, numeroDetermina: undefined, dataDetermina: undefined, numVerbaleRevisori: undefined, dataVerbaleRevisori: undefined, opinionOutcome: undefined, adoptionStatus: undefined, transmissionStatus: undefined }, costituzione2027: { ...data, adoption: 'draft', constitutiveAct: undefined, enactedTotal: undefined,
-                  revisionHistory: [...(data.revisionHistory ?? []), { act: data.constitutiveAct, total: data.enactedTotal, reason: revisionReason.trim(), openedAt: new Date().toISOString() }] } } });
+                  revisionHistory: [...(data.revisionHistory ?? []), { act: data.constitutiveAct, total: data.enactedTotal, reason: revisionReason.trim(), openedAt: new Date().toISOString(), numeroDetermina: annual.documentMetadata?.numeroDetermina, dataDetermina: annual.documentMetadata?.dataDetermina }] } } });
                 setRecordedActLocked(false);
                 setRevisionReason('');
               }}>Avvia rettifica</button>
-            {(!data.constitutiveAct?.trim() || data.enactedTotal == null) && <p className="text-xs">Prima registra gli estremi e il totale dell’atto originario.</p>}
+            {!adoptedActRecorded && <p className="text-xs">Prima registra e salva gli estremi e il totale dell’atto originario.</p>}
           </div>}
           {!!data.revisionHistory?.length && <div className="sm:col-span-2 space-y-2">
             <h4 className="text-sm font-semibold">Atti precedenti e motivazioni delle rettifiche</h4>
             {data.revisionHistory.map((revision, index) => <div key={index} className="rounded border border-slate-200 p-2 text-sm">
               <p>{revision.act} · {money(revision.total)}</p>
+              {(revision.numeroDetermina || revision.dataDetermina) && <p>Determina {revision.numeroDetermina || 'numero da acquisire'}{revision.dataDetermina ? ' del ' + revision.dataDetermina : ''}</p>}
+              <p>Rettifica avviata il {new Date(revision.openedAt).toLocaleDateString('it-IT')}</p>
               <p>{revision.reason}</p>
               {index === data.revisionHistory!.length - 1 && <p>Variazione rispetto al precedente atto: {money(constitution.total == null || constitution.stale ? undefined : sum(constitution.total, -revision.total))}</p>}
             </div>)}
