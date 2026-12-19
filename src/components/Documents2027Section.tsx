@@ -46,7 +46,7 @@ export function ReturnToDocument2027() {
 
 export function Documents2027Section({ dossier, download }: {
   dossier: FundDossier2027;
-  download: (kind: Document2027Kind | 'SUMMARY_PDF' | 'FAD_XLS', format: 'pdf' | 'txt' | 'doc' | 'xlsx') => Promise<void>;
+  download: (kind: Document2027Kind | 'SUMMARY_PDF' | 'FAD_XLS' | 'RELAZIONE_BOZZA', format: 'pdf' | 'txt' | 'doc' | 'xlsx' | 'docx') => Promise<void>;
 }) {
   const { state, setScopeAndTab } = useAppContext();
   const practice = state.hydratedSnapshotKey;
@@ -92,6 +92,8 @@ export function Documents2027Section({ dossier, download }: {
       </button>)}
     </div>
     <div className="flex flex-wrap gap-2">
+      <button type="button" disabled={busy} className={primaryButtonClass} onClick={() => void save('RELAZIONE_BOZZA', 'docx')}>Scarica bozza di relazione illustrativa e tecnico-finanziaria (Word)</button>
+      <p className="basis-full text-xs text-slate-600">La bozza riprende i dati disponibili della pratica. Completa i campi e le attestazioni in Word e scarica una nuova copia dopo eventuali modifiche del Fondo.</p>
       {det2027 && (
         <button type="button" disabled={busy} className={primaryButtonClass} onClick={() => void save(kind, 'doc')}>
           Scarica Word (.doc)

@@ -2,11 +2,13 @@
   <img src="./docs/LOGO_LOMBARDIA.png" alt="FP CGIL Lombardia" width="260" />
 </div>
 
-# Toolbox Funzioni Locali · Versione 2.0
+# Toolbox Funzioni Locali · Versione 2.1
 
 **Toolbox Funzioni Locali** aiuta uffici degli enti locali, delegati e RSU a costituire il Fondo risorse decentrate, verificare gli importi e preparare il riparto e i documenti per la contrattazione integrativa. È sviluppata per **FP CGIL Lombardia**.
 
-**[Apri l’applicazione](https://entilocaliapp.fpcgillombardia.workers.dev)** · [Codice della versione 2.0](https://github.com/dinopusceddu/entilocaliapp/tree/v2.0.0) · [Rapporto di collaudo](docs/release/VERSIONE_2.0_COLLAUDO.md)
+**Novità della versione 2.1.** La nuova bozza Word della relazione illustrativa e tecnico-finanziaria completa i moduli RGS e riprende i dati disponibili del Fondo 2027, lasciando modificabili i campi da acquisire.
+
+**[Apri l’applicazione](https://entilocaliapp.fpcgillombardia.workers.dev)** · [Codice della versione 2.1](https://github.com/dinopusceddu/entilocaliapp/tree/v2.1.0) · [Rapporto di collaudo](docs/release/VERSIONE_2.1_COLLAUDO.md)
 
 ## Come iniziare con il Fondo 2027
 
@@ -60,7 +62,7 @@ Usa soltanto la chiave pubblica `anon` nel frontend. Conserva le chiavi Gemini e
 
 ## Rilasci e documentazione
 
-La versione `v2.0.0` ha superato **2.764 test in 224 suite**. Il [rapporto di collaudo](docs/release/VERSIONE_2.0_COLLAUDO.md) descrive anche le verifiche nel browser, sui documenti e in staging.
+La versione `v2.0.0` ha superato **2.764 test in 224 suite**. Il [rapporto di collaudo](docs/release/VERSIONE_2.1_COLLAUDO.md) descrive anche le verifiche nel browser, sui documenti e in staging.
 
 - [Guida e note delle versioni precedenti](https://github.com/dinopusceddu/entilocaliapp/blob/backup-pre-v2.0/README.md)
 - [Registro del rilascio del 28 ottobre 2026](docs/release/B1_RBR7_20261028.md)

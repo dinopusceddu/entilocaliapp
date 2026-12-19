@@ -876,15 +876,14 @@ export function buildDeterminaCostituzione2027(
     );
   }
 
-  // Trasferimenti di personale o funzioni in entrata (stabile row e)
+  // RIA e assegni ad personam dei cessati (art. 37, comma 3, lettera e)
   const stableRowE = stableModel.rows.find(r => r.letter === 'e');
-  const transferInAmount =
+  const cessationAmount =
     !stableRowE?.absent && (stableRowE?.newAmount ?? 0) > 0 ? stableRowE?.newAmount ?? 0 : 0;
-  if (transferInAmount > 0) {
-    const transferTitle = textOr(annual.risorseStabili2027?.rows?.e?.source, '[TITOLO GIURIDICO]');
+  if (cessationAmount > 0) {
     p(
       'DATO ATTO CHE,',
-      `in conseguenza del trasferimento di personale o funzioni da parte di [ENTE], disposto ai sensi di ${transferTitle}, sono trasferite risorse destinate al trattamento economico accessorio per complessivi euro ${euroVal(transferInAmount)}, distintamente contabilizzate secondo la natura e il regime originari;`
+      `ai sensi dell’art. 37, comma 3, lett. e), del CCNL 28 ottobre 2026 confluiscono nella parte stabile le quote di RIA e assegni ad personam del personale cessato nel 2026, comprensive della tredicesima, per euro ${euroVal(cessationAmount)};`
     );
   }
 
@@ -921,7 +920,7 @@ export function buildDeterminaCostituzione2027(
   const outsourceCut = cutsByCode('D.06');
   const recoveryCut = cutsByCode('D.09', 'D.10');
   const dl25CedeCut = cutsByCode('D.11');
-  const otherCut = cutsByCode('D.15');
+  const otherCut = sum(cutsByCode('D.15'), ...reductions.filter(r => !r.code).map(netCut));
   const anyExplicitCut =
     historicalCut +
     capCut +
@@ -1029,7 +1028,7 @@ export function buildDeterminaCostituzione2027(
     }
     if (otherCut > 0) {
       const otherTitle = textOr(
-        uniqueJoined(reductions.filter(r => r.code === 'D.15').map(r => r.reason || r.title || r.act)),
+        uniqueJoined(reductions.filter(r => !r.code || r.code === 'D.15').map(r => r.reason || r.title || r.act)),
         '[TITOLO GIURIDICO E MOTIVAZIONE]'
       );
       p(
@@ -1195,7 +1194,9 @@ export function buildDeterminaCostituzione2027(
   const totalFund = partitions?.total ?? partitions?.verifiedEconomicTotal;
   const quotaSoggetta =
     partitions?.ledger != null && !partitions.subjectPending ? partitions.knownSubject : undefined;
-  const quotaEsclusa = ledger?.verifiedArt23Excluded;
+  const quotaEsclusa = ledger?.art23Excluded ?? undefined;
+  const quotaFigurativa = ledger?.entries.find(row => row.id === 'ART60_ART23_FIGURATIVE' && row.status === 'VALID')?.amount;
+  const quotaEconomica = quotaSoggetta != null && quotaFigurativa != null ? sum(quotaSoggetta, -quotaFigurativa) : quotaSoggetta;
 
   p(
     'VISTO',
@@ -1211,8 +1212,10 @@ export function buildDeterminaCostituzione2027(
     `ulteriori risorse residue legittimamente riportabili, se non già ricomprese nella componente variabile: euro ${euroVal(extraResidues)};`,
     `risorse variabili nette: euro ${euroVal(variableNet)};`,
     `Fondo risorse decentrate complessivamente costituito: euro ${euroVal(totalFund)};`,
-    `quota soggetta al limite del trattamento economico accessorio: euro ${euroVal(quotaSoggetta)};`,
+    `quota economica soggetta al limite del trattamento economico accessorio: euro ${euroVal(quotaEconomica)};`,
     `quota esclusa dal limite del trattamento economico accessorio: euro ${euroVal(quotaEsclusa)};`,
+    `computo figurativo per il limite, esterno alle risorse economiche del Fondo: euro ${euroVal(quotaFigurativa)};`,
+    `totale rilevante del comparto per il limite: euro ${euroVal(quotaSoggetta)};`,
   ]);
   p(
     'PRECISATO CHE',
@@ -1310,7 +1313,7 @@ export function buildDeterminaCostituzione2027(
   );
   p(
     'DI DARE ATTO',
-    `che la quota del Fondo risorse decentrate soggetta al limite previsto dall'art. 23, comma 2, del D.Lgs. n. 75/2017 ammonta a euro ${euroVal(quotaSoggetta)} e che la quota esclusa dal predetto limite ammonta a euro ${euroVal(quotaEsclusa)};`
+    `che la parte economica del Fondo soggetta al limite previsto dall'art. 23, comma 2, del D.Lgs. n. 75/2017 ammonta a euro ${euroVal(quotaEconomica)}, la quota esclusa a euro ${euroVal(quotaEsclusa)} e il computo figurativo, separato dalle risorse economiche, a euro ${euroVal(quotaFigurativa)}. Il totale rilevante del comparto è pari a euro ${euroVal(quotaSoggetta)};`
   );
   p(
     'DI DARE ATTO',

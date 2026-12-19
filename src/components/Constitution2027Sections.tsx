@@ -1,6 +1,6 @@
 import { fundMessage } from '../domain/fundMessages';
 import { confirmationAfterEdit } from '../domain/documentReferences2027';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { type Current2027Evidence } from '../domain/current2027';
 import { reconcileCompartmentOpening } from '../domain/compartmentOpening2027';
 import { constitutionAdoptionLabel, isAdoptedConstitution, isDocumentedConstitution } from '../logic/distribution/uses2027';
@@ -73,6 +73,7 @@ export function Constitution2027Sections({
 } = {}) {
   const { state, dispatch, saveState, setScopeAndTab } = useAppContext();
   const [notice, setNotice] = useState('');
+  const [revisionReason, setRevisionReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [userToggledPerimeterSource, setUserToggledPerimeterSource] = useState<boolean | null>(null);
   const [docSourcesOpen, setDocSourcesOpen] = useState<Record<string, boolean>>({});
@@ -130,6 +131,11 @@ export function Constitution2027Sections({
     compareConstitution2027(constitution, data.enactedTotal);
   const constituted = isDocumentedConstitution(annual, ledger);
   const adopted = isAdoptedConstitution(annual);
+  const actComplete = adopted && Boolean(data.constitutiveAct?.trim()) && data.enactedTotal != null;
+  const [recordedActLocked, setRecordedActLocked] = useState(actComplete);
+  // Reopening another practice resets the guard against overwriting a recorded act.
+  useEffect(() => { setRecordedActLocked(actComplete); }, [state.hydratedSnapshotKey]);
+  const adoptedActRecorded = recordedActLocked && actComplete;
   const comparison = data.enactedTotal == null ? 'Inserisci il totale della determina per calcolare lo scarto.'
     : direction ?? 'Inserisci gli importi del Fondo per calcolare lo scarto in bozza.';
   const calculation = state.calculationResult?.compliance.art23c2;
@@ -211,6 +217,7 @@ export function Constitution2027Sections({
     setNotice('');
     try {
       const result = await saveState();
+      if (result.success) setRecordedActLocked(actComplete);
       setNotice(result.success ? 'Prospetto salvato nella pratica 2027.' : result.error ?? 'Salvataggio da verificare.');
     } finally { setSaving(false); }
   }
@@ -1221,13 +1228,39 @@ export function Constitution2027Sections({
         <summary className="cursor-pointer font-semibold">Modifica i dati della determina</summary>
         <fieldset className="grid gap-2 sm:grid-cols-2" disabled={!editable}>
           <legend className="sr-only">Atto di costituzione 2027</legend>
-          <label>Stato dell’atto<select className={input} value={data.adoption ?? ''}
+          <label>Stato dell’atto<select className={input} disabled={adoptedActRecorded} value={data.adoption ?? ''}
             onChange={event => update({ adoption: event.target.value === 'adopted' ? 'adopted' : event.target.value === 'draft' ? 'draft' : undefined })}>
             <option value="">Da verificare</option><option value="draft">In preparazione</option><option value="adopted">Adottato</option>
           </select></label>
-          <DocumentReference2027 label="Estremi dell’atto di costituzione" value={data.constitutiveAct}
+          {adoptedActRecorded ? <p className="text-sm">Atto registrato: {data.constitutiveAct} · {money(data.enactedTotal)}. Per una rettifica usa il comando sottostante.</p> : <>
+            <DocumentReference2027 label="Estremi dell’atto di costituzione" value={data.constitutiveAct}
             onChange={constitutiveAct => update({ constitutiveAct })} />
           {amount('Totale netto indicato nell’atto', data.enactedTotal, path + 'enactedTotal', enactedTotal => update({ enactedTotal }))}
+          </>}
+          {adopted && <div className="sm:col-span-2 space-y-2 rounded-[6px] border border-amber-200 bg-amber-50 p-3">
+            <p className="text-sm font-medium">Rettifica di un atto adottato</p>
+            <p className="text-xs">Registra la motivazione prima di avviare la nuova bozza. Gli estremi e il totale dell’atto precedente resteranno consultabili. Verifica nuovamente costituzione, riparto, coperture e documenti.</p>
+            <label className="block text-sm">Motivazione della rettifica
+              <textarea className={input + ' w-full'} value={revisionReason} onChange={event => setRevisionReason(event.target.value)} />
+            </label>
+            <button type="button" className={btn} disabled={!revisionReason.trim() || !data.constitutiveAct?.trim() || data.enactedTotal == null}
+              onClick={() => {
+                if (!data.constitutiveAct || data.enactedTotal == null) return;
+                dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: { documentMetadata: { ...annual.documentMetadata, numeroDetermina: undefined, dataDetermina: undefined, numVerbaleRevisori: undefined, dataVerbaleRevisori: undefined, opinionOutcome: undefined, adoptionStatus: undefined, transmissionStatus: undefined }, costituzione2027: { ...data, adoption: 'draft', constitutiveAct: undefined, enactedTotal: undefined,
+                  revisionHistory: [...(data.revisionHistory ?? []), { act: data.constitutiveAct, total: data.enactedTotal, reason: revisionReason.trim(), openedAt: new Date().toISOString() }] } } });
+                setRecordedActLocked(false);
+                setRevisionReason('');
+              }}>Avvia rettifica</button>
+            {(!data.constitutiveAct?.trim() || data.enactedTotal == null) && <p className="text-xs">Prima registra gli estremi e il totale dell’atto originario.</p>}
+          </div>}
+          {!!data.revisionHistory?.length && <div className="sm:col-span-2 space-y-2">
+            <h4 className="text-sm font-semibold">Atti precedenti e motivazioni delle rettifiche</h4>
+            {data.revisionHistory.map((revision, index) => <div key={index} className="rounded border border-slate-200 p-2 text-sm">
+              <p>{revision.act} · {money(revision.total)}</p>
+              <p>{revision.reason}</p>
+              {index === data.revisionHistory!.length - 1 && <p>Variazione rispetto al precedente atto: {money(constitution.total == null || constitution.stale ? undefined : sum(constitution.total, -revision.total))}</p>}
+            </div>)}
+          </div>}
           <button type="button" className={btn} onClick={save}>Salva prospetto di costituzione</button>
         </fieldset>
         </details>

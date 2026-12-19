@@ -36,6 +36,12 @@ export const ReportsPage: React.FC = () => {
     ? presentFundDossier2027(fundData, calculationResult, state.currentEntity?.name) : undefined;
   const download2027: React.ComponentProps<typeof Documents2027Section>['download'] = async (kind, format) => {
     if (!dossier) return;
+    if (kind === 'RELAZIONE_BOZZA') {
+      const { buildRelazioneIllustrativa2027 } = await import('../services/documents/relazioneIllustrativa2027');
+      const blob = await buildRelazioneIllustrativa2027(fundData, calculationResult, dossier.DETERMINA.entity);
+      saveAs(blob, document2027Filename(dossier.RELAZIONE, 'Bozza_Relazione_illustrativa_tecnico_finanziaria', 'docx', true));
+      return;
+    }
     if (kind === 'SUMMARY_PDF') {
       if (calculationResult && currentUser) return generateFullSummaryPDF(calculationResult, dossier.DETERMINA.entity, currentUser, { dossier2027: dossier });
       buildDocuments2027Pdf(Object.values(dossier)).save(document2027Filename(dossier.DETERMINA, 'Riepilogo_Fondo', 'pdf', true));

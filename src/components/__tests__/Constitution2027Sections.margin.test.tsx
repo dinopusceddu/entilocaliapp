@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FundLedgerEntry } from '../../domain';
 import { createEmptyFundData } from '../../domain/emptyFund';
@@ -587,5 +587,40 @@ describe('Maschera Decurtazioni 2027 inline (fattispecie D.01-D.15 senza campi s
     const listbox = within(panel).getByRole('listbox', { name: 'Tipologia di decurtazione' });
     fireEvent.click(within(listbox).getByRole('option', { name: /D\.08 · Decurtazione per incremento delle risorse destinate alle EQ/i }));
     expect(within(panel).getByTestId('panel-d08-duplication-alert')).toHaveTextContent('10.000,00');
+  });
+});
+
+
+describe('Rettifica di un atto di costituzione già registrato', () => {
+  it('allows complete input before save then keeps the previous act in a justified revision', async () => {
+    const initial = createEmptyFundData(2027, 'Comune sintetico');
+    initial.metadata = { ...initial.metadata, snapshotStatus: 'OPEN' };
+    initial.annualData.costituzione2027 = { adoption: 'adopted', enactedTotal: 100000 };
+    (boundary as any).saveState = vi.fn(async () => ({ success: true }));
+    const Wrapper = () => {
+      const [fund, setFund] = useState(initial);
+      boundary.state = { fundData: fund, calculationResult: undefined, hydratedSnapshotKey: 'test:2027' };
+      boundary.dispatch = (action: any) => {
+        if (action.type === 'UPDATE_ANNUAL_DATA') setFund(prev => ({ ...prev, annualData: { ...prev.annualData, ...action.payload } }));
+      };
+      return <Constitution2027Sections sectionMode="prospectus" defaultOpen />;
+    };
+    render(<Wrapper />);
+    const section = document.getElementById('atto-costituzione-2027')!;
+    fireEvent.click(within(section).getByText('Modifica i dati della determina'));
+    fireEvent.click(within(section).getByText(/Aggiungi riferimento documentale.*Estremi dell/));
+    const input = within(section).getByLabelText(/Estremi dell’atto di costituzione/);
+    fireEvent.change(input, { target: { value: 'D' } });
+    expect(input).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: 'Determina 14/2027' } });
+    fireEvent.click(within(section).getByText('Salva prospetto di costituzione'));
+    await waitFor(() => expect(within(section).getByText(/Atto registrato: Determina 14/)).toBeInTheDocument());
+    expect(within(section).getByLabelText('Stato dell’atto')).toBeDisabled();
+    fireEvent.change(within(section).getByLabelText('Motivazione della rettifica'), { target: { value: 'Riduzione stanziamento' } });
+    fireEvent.click(within(section).getByText('Avvia rettifica'));
+    expect(within(section).getByLabelText('Stato dell’atto')).toHaveValue('draft');
+    expect(boundary.state.fundData.annualData.costituzione2027.revisionHistory[0]).toMatchObject({
+      act: 'Determina 14/2027', total: 100000, reason: 'Riduzione stanziamento',
+    });
   });
 });

@@ -341,6 +341,7 @@ export const CabinaDiRegiaPage: React.FC = () => {
   );
   const warningIssues = viewModel.issues.filter(issue => issue.severity === 'WARNING');
   const issueRows = buildIssueRows(viewModel.issues);
+  const nextIssue = blockingIssues[0] ?? missingPrerequisites[0] ?? warningIssues[0];
   const resolveTargetAvailability = (target?: string): TargetAvailability => {
     if (!target) {
       return {
@@ -662,6 +663,7 @@ export const CabinaDiRegiaPage: React.FC = () => {
             <h3 className="text-lg font-bold text-slate-900">{startOpening2027 ? 'Apertura del Fondo 2027' : statusPresentation.phaseName}</h3>
             <p className="text-slate-600 text-[13.5px] leading-relaxed">{startOpening2027
               ? 'Riporta la parte stabile certificata 2026 per iniziare la costituzione.' : statusPresentation.description}</p>
+            {!startOpening2027 && nextIssue && <p className="text-sm text-slate-800"><strong>Da verificare:</strong> {nextIssue.userMessage || nextIssue.message}</p>}
           </div>
           <div className="w-full sm:w-auto flex flex-col sm:flex-row gap-2.5 shrink-0">
             <button
