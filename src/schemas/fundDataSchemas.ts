@@ -355,6 +355,7 @@ export const AnnualDataSchema = z.object({
     })).optional(),
     perimeterAct: z.string().optional(), constitutiveAct: z.string().optional(), enactedTotal: MonetarySchema,
     adoption: z.enum(['draft', 'adopted']).optional(),
+    revisionHistory: z.array(z.object({ act: z.string().min(1), total: z.number(), reason: z.string().min(1), openedAt: z.string(), numeroDetermina: z.string().optional(), dataDetermina: z.string().optional() })).optional(),
   }).optional(),
   risorseStabili2027: z.object({
     baseSubject: MonetarySchema,

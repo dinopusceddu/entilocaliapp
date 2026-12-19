@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs';
+import JSZip from 'jszip';
+import { buildRelazioneIllustrativa2027 } from '../../documents/relazioneIllustrativa2027';
 import { describe, expect, it } from 'vitest';
 import { normalizeInput } from '../../../application/input/inputNormalizer';
-import type { NormativeData } from '../../../domain';
+import type { FundData, NormativeData } from '../../../domain';
 import { createEmptyFundData } from '../../../domain/emptyFund';
+import { FundDataSchema } from '../../../schemas/fundDataSchemas';
 import { TipologiaEnte } from '../../../domain/enums';
 import { overtimeFadKeys } from '../../../domain/overtime2027';
 import { calculateFundCompletely } from '../../../logic/calculation/fundEngine';
@@ -306,6 +309,64 @@ describe('Determina di costituzione del Fondo 2027 — compilazione automatica e
     expect(text).toContain('lavoro straordinario dell\'anno 2026 ammontano a euro 1.200,00');
     expect(text).toContain('opere'.replace('opere', 'operare una decurtazione delle risorse soggette al limite'));
     expect(text).toContain('Dott. Mario Rossi');
+  });
+
+  it('distinguishes RIA, additional reductions and the figurative quota', () => {
+    const fund = buildCantello2027Fixture();
+    fund.annualData.risorseStabili2027!.rows!.e = { included: 0, confirmed: true };
+    fund.annualData.risorseStabili2027!.cessations = [{ id: 'test', reference: 'Cessazione', year: 2026, ria: 100, personal: 0, thirteenth: 100 }];
+    fund.annualData.costituzione2027!.reductions!.push({ id: 'cut-var', target: 'ART37_VAR:c-12', amount: 1000, absorbed: 0, title: 'Rettifica', reason: 'Riduzione stanziamento', confirmed: true });
+    const result = calculateFundCompletely(normalizeInput(fund), normative);
+    const text = renderDetermina2027Text(buildDeterminaCostituzione2027(fund, result, 'Comune di Cantello'));
+    expect(text).toContain('quote di RIA e assegni ad personam del personale cessato nel 2026');
+    expect(text).not.toContain('in conseguenza del trasferimento di personale o funzioni da parte di [ENTE]');
+    expect(text).toContain('Riduzione stanziamento');
+    expect(text).not.toContain('non ricorrono ulteriori fattispecie di decurtazione');
+    expect(text).toContain('computo figurativo per il limite, esterno alle risorse economiche del Fondo');
+    expect(result.compliance.checks.find(c => c.id === 'limite_022_ms2021_complessivo')?.isCompliant).toBe(true);
+    fund.annualData.costituzione2027!.split2021 = { amount: 0, confirmed: false };
+    const unconfirmed = calculateFundCompletely(normalizeInput(fund), normative);
+    expect(unconfirmed.compliance.checks.find(c => c.id === 'limite_022_ms2021_complessivo')?.isCompliant).toBe(false);
+  });
+
+  it.each([undefined, true, false])('requires explicit ordinary status for positive 2027 allocation (%s)', deficit => {
+    const fund = buildCantello2027Fixture();
+    fund.annualData.ccnl2024 = { monteSalari2021: 1000000 };
+    fund.annualData.ccnlRecovery = { fondoRisorseDecentrate2024: 180000, risorseEQ2024: 45000 };
+    fund.annualData.costituzione2027!.split2021 = { amount: 1000, confirmed: true };
+    fund.annualData.isEnteStrutturalmenteDeficitario = deficit;
+    const result = calculateFundCompletely(normalizeInput(fund), normative);
+    expect(result.compliance.checks.find(c => c.id === 'limite_022_ms2021_complessivo')?.isCompliant).toBe(deficit === false);
+  });
+
+  it('preserves the adopted act in the revision history through schema parsing and input normalization', () => {
+    const fund = buildCantello2027Fixture();
+    const previous = { act: 'Determina 14/2027', total: 80417.42, reason: 'Rettifica stanziamento', openedAt: '2027-05-01T10:00:00Z', numeroDetermina: '14', dataDetermina: '2027-04-15' };
+    fund.annualData.costituzione2027!.revisionHistory = [previous];
+    const parsed = FundDataSchema.parse(JSON.parse(JSON.stringify(fund)));
+    expect(parsed.annualData.costituzione2027?.revisionHistory).toEqual([previous]);
+    expect(normalizeInput(parsed as FundData).annualData.costituzione2027?.revisionHistory).toEqual([previous]);
+  });
+
+  it('builds the editable RGS draft even with incomplete data and removes all template tokens', async () => {
+    const fund = createEmptyFundData(2027, 'Comune di Test');
+    const template = readFileSync('src/services/templates/relazioneIllustrativa2027.docx');
+    const data = template.buffer.slice(template.byteOffset, template.byteOffset + template.byteLength) as ArrayBuffer;
+    const blob = await buildRelazioneIllustrativa2027(fund, null, 'Comune di Test', data);
+    const bytes = typeof blob.arrayBuffer === 'function' ? await blob.arrayBuffer() : await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = reject;
+      reader.readAsArrayBuffer(blob);
+    });
+    const zip = await JSZip.loadAsync(new Uint8Array(bytes));
+    const xml = await zip.file('word/document.xml')!.async('string');
+    expect(xml).toContain('Comune di Test');
+    expect(xml).toContain('BOZZA DA COMPLETARE');
+    expect(xml).toContain('Modulo III');
+    expect(xml).toContain('Modulo IV');
+    expect(xml).toContain('[DA ACQUISIRE]');
+    expect(xml).not.toMatch(/{{[A-Z0-9_]+}}/);
   });
 
   it('genera output coerenti per TXT, Word HTML e PDF su Unione di Comuni senza ulteriori decurtazioni', () => {

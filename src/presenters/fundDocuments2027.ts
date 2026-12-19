@@ -143,6 +143,7 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
     ['Determinazione 2027', joined(metadata?.numeroDetermina, metadata?.dataDetermina)],
     ['Riferimento all’atto di costituzione 2027', annual.costituzione2027?.constitutiveAct],
     ['Stato di adozione', constitutionAdoptionLabel(annual)],
+    ...(annual.costituzione2027?.revisionHistory ?? []).map(row => ['Atto precedente e motivazione della rettifica', joined(row.act, row.numeroDetermina && 'Determina n. ' + row.numeroDetermina, row.dataDetermina && 'del ' + row.dataDetermina, formatCurrency(row.total), row.reason, 'Rettifica avviata il ' + new Date(row.openedAt).toLocaleDateString('it-IT'))]),
     ['Delibera Giunta 2027', joined(metadata?.numDeliberaGc, metadata?.dataDeliberaGc)],
     ['Verbale revisori 2027', joined(metadata?.numVerbaleRevisori, metadata?.dataVerbaleRevisori)],
     ['Esito del parere 2027', metadata?.opinionOutcome === 'FAVORABLE' ? 'Favorevole documentato'

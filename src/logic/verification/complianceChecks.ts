@@ -1,4 +1,5 @@
 import Big from 'big.js';
+import { resolveSplit2027 } from '../calculation/constitution2027';
 import { resolveAllocation2027 } from '../distribution/allocation2027';
 import { qualifyCcnl022AnnualAllocation } from '../wizard2026/ccnl2026Increments';
 import { resolve022LegacyValue } from '../calculation/canonicalFundLedger';
@@ -444,25 +445,35 @@ export const runAllComplianceChecks = (
   // 4. Verifica Incremento Art. 58 c. 2 CCNL 23.02.2026 (0,22% MS 2021)
   const quotaFondo022 = resolve022LegacyValue(fondi.dipendente ?? {}).amount;
   const quotaEQ022 = fondi.eq?.va_incremento022_ms2021_eq ?? 0;
-  const totaleStanziato022 = FinancialMath.addExact(quotaFondo022, quotaEQ022);
-  const annual022 = qualifyCcnl022AnnualAllocation({ annoRiferimento: annualData.annoRiferimento,
-    monteSalari2021: annualData.ccnl2024?.monteSalari2021, amount: totaleStanziato022, isStrutturalmenteDeficitario: annualData.isEnteStrutturalmenteDeficitario });
+  const split022 = annualData.annoRiferimento === 2027 && annualData.costituzione2027 ? resolveSplit2027(annualData, 2021) : undefined;
+  const totaleStanziato022 = split022 ? split022.amount : FinancialMath.addExact(quotaFondo022, quotaEQ022);
+  const cosfelPending2027 = split022 && (split022.amount ?? 0) > 0 && annualData.isEnteStrutturalmenteDeficitario !== false;
+  const annual022 = split022
+    ? { status: split022.amount != null && split022.maximum != null && split022.amount > split022.maximum ? 'INVALID' : split022.qualified && !cosfelPending2027 ? 'VALID' : 'UNDETERMINED', maximum: split022.maximum, reason: undefined }
+    : qualifyCcnl022AnnualAllocation({ annoRiferimento: annualData.annoRiferimento,
+      monteSalari2021: annualData.ccnl2024?.monteSalari2021, amount: totaleStanziato022, isStrutturalmenteDeficitario: annualData.isEnteStrutturalmenteDeficitario });
+  const zero022 = split022?.qualified && split022.amount === 0;
   checks.push({ id: 'limite_022_ms2021_complessivo',
-    descrizione: 'Verifica incremento art. 58, comma 2, CCNL 23.02.2026 — massimo annuale Fondo + EQ',
+    descrizione: split022 ? 'Verifica incremento art. 37, comma 4, lett. c), CCNL 28.10.2026 — Fondo ed EQ' : 'Verifica incremento art. 58, comma 2, CCNL 23.02.2026 — massimo annuale Fondo + EQ',
     isCompliant: annual022.status === 'VALID',
-    valoreAttuale: annual022.status === 'UNDETERMINED' ? 'NON DETERMINABILE' : formatCurrency(totaleStanziato022),
-    limite: annual022.maximum === undefined ? 'Non determinabile' : formatCurrency(annual022.maximum),
-    messaggio: annual022.status === 'UNDETERMINED'
-      ? annual022.reason === 'CCNL2026-022-COSFEL-UNDETERMINED'
-        ? 'NON DETERMINABILE: regime e atti COSFEL da qualificare. Dato non rappresentato nel modello canonico; LEGAL_REVIEW_REQUIRED. Nessuna attestazione complessiva.'
-        : 'NON DETERMINABILE: completare il Monte Salari 2021. Nessun esito conforme attribuito.'
-      : 'Incremento corrente Fondo + EQ: ' + formatCurrency(totaleStanziato022)
-        + '; massimo annuale 0,22%: ' + formatCurrency(annual022.maximum)
-        + '. Recuperi delle annualità precedenti verificati separatamente. Esito: '
-        + (annual022.status === 'VALID' ? 'conforme.' : 'non valido o superato.'),
-    riferimentoNormativo: 'Art. 58 c. 2 CCNL 23.02.2026',
+    valoreAttuale: !split022 && annual022.status === 'UNDETERMINED' ? 'NON DETERMINABILE' : totaleStanziato022 == null ? 'Da acquisire' : formatCurrency(totaleStanziato022),
+    limite: annual022.maximum === undefined ? (zero022 ? 'Non applicabile' : 'Non determinabile') : formatCurrency(annual022.maximum),
+    messaggio: split022
+      ? zero022 ? 'Nessun incremento stanziato per il 2027 (importo zero confermato).'
+        : cosfelPending2027 ? (annualData.isEnteStrutturalmenteDeficitario == null ? 'Indica la condizione strutturalmente deficitaria dell’ente e verifica l’eventuale regime COSFEL.' : 'Acquisisci gli atti relativi al regime COSFEL prima di qualificare lo stanziamento.')
+        : split022.qualified ? 'Stanziamento complessivo qualificato e ripartito tra Fondo ed EQ.'
+        : split022.issue || 'Conferma lo stanziamento e il riparto tra Fondo ed EQ.'
+      : annual022.status === 'UNDETERMINED'
+        ? annual022.reason === 'CCNL2026-022-COSFEL-UNDETERMINED'
+          ? 'NON DETERMINABILE: regime e atti COSFEL da qualificare. Dato non rappresentato nel modello canonico; LEGAL_REVIEW_REQUIRED. Nessuna attestazione complessiva.'
+          : 'NON DETERMINABILE: completare il Monte Salari 2021. Nessun esito conforme attribuito.'
+        : 'Incremento corrente Fondo + EQ: ' + formatCurrency(totaleStanziato022)
+          + '; massimo annuale 0,22%: ' + formatCurrency(annual022.maximum)
+          + '. Recuperi delle annualità precedenti verificati separatamente. Esito: '
+          + (annual022.status === 'VALID' ? 'conforme.' : 'non valido o superato.'),
+    riferimentoNormativo: split022 ? 'Art. 37 c. 4 lett. c) CCNL 28.10.2026' : 'Art. 58 c. 2 CCNL 23.02.2026',
     gravita: annual022.status === 'VALID' ? 'info' : annual022.status === 'UNDETERMINED' ? 'warning' : 'error',
-    relatedPage: 'wizard2026Preview' });
+    relatedPage: split022 ? 'fondoDipendenti' : 'wizard2026Preview' });
   const maxIncrementoSimulatore = annualData.simulatoreRisultati?.fase5_incrementoNettoEffettivoFondo;
   if (maxIncrementoSimulatore !== undefined && maxIncrementoSimulatore > 0) {
     const incrementoInserito = resolveDL25IncrementValue(fondi.dipendente || {});

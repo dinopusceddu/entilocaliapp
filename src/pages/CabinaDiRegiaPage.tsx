@@ -341,6 +341,8 @@ export const CabinaDiRegiaPage: React.FC = () => {
   );
   const warningIssues = viewModel.issues.filter(issue => issue.severity === 'WARNING');
   const issueRows = buildIssueRows(viewModel.issues);
+  const nextIssue = blockingIssues[0] ?? missingPrerequisites[0] ?? warningIssues[0];
+  const nextIssueIndex = issueRows.findIndex(({ issue }) => issue === nextIssue);
   const resolveTargetAvailability = (target?: string): TargetAvailability => {
     if (!target) {
       return {
@@ -662,6 +664,7 @@ export const CabinaDiRegiaPage: React.FC = () => {
             <h3 className="text-lg font-bold text-slate-900">{startOpening2027 ? 'Apertura del Fondo 2027' : statusPresentation.phaseName}</h3>
             <p className="text-slate-600 text-[13.5px] leading-relaxed">{startOpening2027
               ? 'Riporta la parte stabile certificata 2026 per iniziare la costituzione.' : statusPresentation.description}</p>
+            {Number(currentYear) === 2027 && !startOpening2027 && nextIssueIndex >= 0 && <p className="text-sm text-slate-800"><strong>Da verificare:</strong> <a className="underline text-[#9E0B22]" href={`#cabina-issue-${nextIssueIndex}`}>vai alla prima segnalazione da risolvere</a></p>}
           </div>
           <div className="w-full sm:w-auto flex flex-col sm:flex-row gap-2.5 shrink-0">
             <button
@@ -727,7 +730,7 @@ export const CabinaDiRegiaPage: React.FC = () => {
                   )}
                 </div>
                 <ul className="space-y-2.5" aria-label="Checklist operativa" data-testid="cabina-issues-list">
-                  {issueRows.map(({ issue, key }) => {
+                  {issueRows.map(({ issue, key }, index) => {
                     const presentation = ISSUE_PRESENTATION[issue.severity];
                     const availability = resolveTargetAvailability(issue.target);
                     const toneClasses = {
@@ -744,6 +747,7 @@ export const CabinaDiRegiaPage: React.FC = () => {
                     return (
                       <li
                         key={key}
+                        id={`cabina-issue-${index}`}
                         className={`min-w-0 rounded-[8px] border p-3.5 ${toneClasses}`}
                         data-testid="cabina-issue"
                         data-severity={issue.severity}
