@@ -1,4 +1,5 @@
 // src/schemas/fundDataSchemas.ts
+import { ccdiSchema } from '../ccdi/model';
 import { z } from 'zod';
 import { allocationKeys } from '../domain/allocation2027';
 import { reductionCodeValues, statutoryLawSelectionValues } from '../domain/constitution2027';
@@ -298,6 +299,7 @@ const allowanceAllocationSchema = z.object({
   applicable: z.boolean().optional(), daily: MonetarySchema, days: z.number().int().nonnegative().optional(), act: z.string().optional(),
 });
 export const AnnualDataSchema = z.object({
+  ccdi2027: ccdiSchema.optional(),
   riparto2027: z.object({
     phase: z.enum(['planning', 'distribution']).optional(),
     zeroParticipantsReason: z.string().optional(),

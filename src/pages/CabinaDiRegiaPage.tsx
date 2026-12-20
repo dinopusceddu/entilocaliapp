@@ -113,7 +113,7 @@ const ISSUE_PRESENTATION: Record<
   WARNING: { label: 'Avvertenza', tone: 'amber' },
 };
 
-const CLOSED_CONSULTATIVE_TARGETS = new Set(['fundDetails', 'distribuzioneRisorse']);
+const CLOSED_CONSULTATIVE_TARGETS = new Set(['fundDetails', 'distribuzioneRisorse', 'ccdi2027']);
 
 function buildIssueRows(issues: readonly CabinaIssue[]) {
   const occurrences = new Map<string, number>();
@@ -572,6 +572,11 @@ export const CabinaDiRegiaPage: React.FC = () => {
         </div>
       </section>}
 
+      {currentYear === 2027 && <section className="rounded-lg border bg-white p-4 text-sm">
+        <h3 className="font-bold">Contrattazione integrativa</h3>
+        <p>{fundData.annualData.ccdi2027 ? 'Accordo ' + fundData.annualData.ccdi2027.active + ' · revisioni archiviate ' + (fundData.annualData.ccdi2027[fundData.annualData.ccdi2027.active]?.history.length ?? 0) : 'Predisponi il CCDI dopo aver salvato la proposta di riparto.'}</p>
+        <button className="underline text-[#9E0B22]" onClick={() => goToTab('ccdi2027')}>{fundData.annualData.ccdi2027 ? 'Riprendi' : 'Apri'} il questionario</button>
+      </section>}
       {currentYear === 2027 && <section data-testid="cabina-art23-2027" className="rounded-[8px] border border-slate-200 bg-white p-4 space-y-2 text-[13.5px] text-slate-900">
         <h2 className="font-semibold text-slate-900">Limite al trattamento accessorio</h2>
         <p className="text-slate-700 fp-tabular">{art23.outcome}{art23.forecast && ' · Previsionale'}</p>

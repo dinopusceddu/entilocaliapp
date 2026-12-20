@@ -286,6 +286,7 @@ export interface AnnualData {
   aperturaFondo2027?: import('./fundOpening2027').FundOpening2027;
   costituzione2027?: Constitution2027;
   utilizzi2027?: Uses2027;
+  ccdi2027?: import('../ccdi/model').Archive;
   riparto2027?: import('./allocation2027').Allocation2027;
   risorseStabili2027?: import('./stable2027').Stable2027Evidence;
   ccnlRecovery?: import('./ccnlRecovery').CcnlRecoveryState;

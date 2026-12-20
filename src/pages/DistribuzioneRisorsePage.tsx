@@ -682,6 +682,7 @@ export const DistribuzioneRisorsePage: React.FC = () => {
           legacyLabels={Object.fromEntries(distribuzioneFieldDefinitions.map(field => [field.key, field.description]))}
         />
 
+        <button className={fund2027LinkBtn} onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'ccdi2027')}>Prosegui alla contrattazione integrativa</button>
         {/* 6 · Voci esterne da NON distribuire nel Fondo ordinario (sostituisce il duplicato EQ) */}
         <section id="voci-esterne-2027" tabIndex={-1} className={fund2027Surface} data-testid="distribution-external-non-fund">
           <details>
