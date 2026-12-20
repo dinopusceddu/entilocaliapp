@@ -31,6 +31,7 @@ import { FondoElevateQualificazioniPage } from '../../pages/FondoElevateQualific
 import { FondoSegretarioComunalePage } from '../../pages/FondoSegretarioComunalePage';
 import { FondoDirigenzaPage } from '../../pages/FondoDirigenzaPage';
 import { PersonaleServizioPage } from '../../pages/PersonaleServizioPage';
+import { CcdiPage } from '../../pages/CcdiPage';
 import { DistribuzioneRisorsePage } from '../../pages/DistribuzioneRisorsePage';
 import { FundDetailsPage } from '../../pages/FundDetailsPage';
 import { CompliancePage } from '../../pages/CompliancePage';
@@ -279,6 +280,10 @@ const ALL_MODULES: AppModule[] = [
     adminOnly: false 
   },
   { 
+    id: 'ccdi2027', name: 'Contrattazione integrativa', title: 'Contrattazione integrativa',
+    component: CcdiPage, scope: NavigationScope.FONDO, icon: TrendingUp, adminOnly: false
+  },
+  {
     id: 'reports', 
     name: 'Stampe e Report', 
     component: ReportsPage, 

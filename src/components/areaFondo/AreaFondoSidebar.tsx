@@ -254,6 +254,10 @@ export const AreaFondoSidebar: React.FC<AreaFondoSidebarProps> = ({
           <span>Distribuzione</span>
         </button>
 
+        {Number(currentYear) === 2027 && <button onClick={() => handleNav('ccdi2027')} className={itemClass(activeTab === 'ccdi2027')}>
+          <FileSpreadsheet className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+          <span>Contrattazione integrativa</span>
+        </button>}
         {/* 6. Documenti */}
         <button
           onClick={() => handleNav('reports')}

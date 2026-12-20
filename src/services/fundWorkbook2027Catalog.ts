@@ -215,7 +215,7 @@ export function buildFundWorkbook2027Catalog(normativeData: NormativeData): Work
     if (fields.length) sections.push({ name, fields });
   }
   const { aperturaFondo2027, risorseStabili2027, costituzione2027, straordinario2027, dirigenza2027, segretario2027,
-    quadroRisorse2027, dl25, ccnlRecovery, utilizzi2027, riparto2027, documentMetadata,
+    quadroRisorse2027, dl25, ccnlRecovery, utilizzi2027, riparto2027, ccdi2027, documentMetadata,
     simulatoreInput, ccnl2024, ...ente } = AnnualDataSchema.shape;
   section('Dati generali e vincoli', 'annualData', ente);
   section('Parte stabile 2026', 'annualData', { aperturaFondo2027 });

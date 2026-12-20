@@ -1,0 +1,201 @@
+import { originalLayout } from './original';
+import { constitutionReport2027 } from '../logic/calculation/constitutionReport2027';
+import type { CalculationResult, FundData } from '../domain';
+import { allocationInstitutes } from '../domain/allocation2027';
+import { resolveAllocation2027 } from '../logic/distribution/allocation2027';
+import { resolveEq2027Analysis } from '../logic/calculation/eq2027';
+import { resolveOvertime2027 } from '../logic/calculation/overtime2027';
+import { clauses } from './clauses';
+import type { Answers, Archive, Contract, Phase, Question } from './model';
+
+const euro=(n?:number|null)=>n==null?'Da verificare':n.toLocaleString('it-IT',{useGrouping:false,minimumFractionDigits:2,maximumFractionDigits:2}).replace(/\B(?=(\d{3})+,)/g,'.');
+const date=(s:string)=>s.split('-').reverse().join('/');
+const safe=(s:string)=>s.replace(/[^\p{L}\d-]+/gu,'_');
+export function prepare(fund:FundData,result:CalculationResult|null|undefined,mode:Archive['active'],answers:Answers,stage:Phase){
+  const annual=mode==='annuale', draft=stage==='Bozza', final=stage==='Definitivo';
+  const data=fund.annualData, entity=data.denominazioneEnte?.trim()||'';
+  const report=constitutionReport2027(result);
+  const detail=(component:string)=>report.report.rows.filter(row=>row.amount && row.status==='VALID' &&
+    (component==='DEDUCTION'?row.operation==='DEDUCTION':row.operation==='ADDITION' && row.component===component))
+    .map(row=>[row.description,euro(row.amount)]);
+  const allocation=resolveAllocation2027(fund,result);
+  const {uses,rows}=allocation, check=draft?allocation.proposal:allocation.agreed;
+  const eq=resolveEq2027Analysis(data,fund.fondoElevateQualificazioniData||{},fund.fondoAccessorioDipendenteData||{});
+  const overtime=resolveOvertime2027(data,fund.fondoAccessorioDipendenteData||{});
+  const limit=result?.compliance.art23c2;
+  const errors:string[]=[], blockers:string[]=[], questions:Question[]=[];
+  const ask=(q:Question)=>{
+    questions.push(q);
+    const value=answers[q.key]?.trim()||'';
+    const valid=value && (q.type!=='time'||/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) && (q.type!=='date'||(/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value)) && (!q.options||q.options.includes(value)) && !/(?:…|_{2,}|\.{3}|\[da compilare\])/i.test(value);
+    if(!valid&&!q.optional)errors.push(q.label);
+    return valid?value:q.optional?'':'[da compilare]';
+  };
+  if(Number(data.annoRiferimento)!==2027 || !entity)blockers.push('Selezionare un ente e il Fondo 2027.');
+  if(data.hasDirigenza==null)blockers.push('Indicare se l’ente ha personale dirigente nei dati dell’ente.');
+  if(!data.riparto2027 || !rows.some(r=>(r.proposed??0)>0))blockers.push('Inserire e salvare la proposta in Distribuzione.');
+  const period=ask({key:'period',label:'Triennio normativo del CCDI',options:['2026-2028','2027-2029']});
+  const edition=data.hasDirigenza?'lunga':ask({key:'edition',label:'Testo di riferimento',options:['breve','lunga']});
+  if(period.startsWith('[')||edition.startsWith('['))blockers.push('Completare la scelta del triennio e del modello.');
+  const model=edition==='breve'?'breve':'lunga';
+  const title=annual?'Accordo economico annuale 2027':'Contratto collettivo decentrato integrativo '+period;
+  const opening=['Personale non dirigente · Comparto Funzioni Locali','CCDI '+period+' · Utilizzo del Fondo risorse decentrate 2027'];
+  if(annual){
+    const ref=ask({key:'reference',label:'Estremi del CCDI vigente e relativi articoli sul riparto'});
+    const signed=ask({key:'signed',type:'date',label:'Data di sottoscrizione del CCDI vigente'});
+    opening.push('In attuazione del CCDI '+period+' sottoscritto il '+date(signed)+' ('+ref+'), le parti definiscono le sole destinazioni economiche del 2027. Restano ferme le disposizioni normative vigenti.');
+  }
+  const act=data.costituzione2027?.constitutiveAct?.trim()||[answers.atto11,answers.atto12].filter(Boolean).join(' / ');
+  const place=ask({key:'place',label:'Sede della delegazione trattante'});
+  const day=ask({key:final?'finalDay':'day',label:final?'Data della sottoscrizione definitiva':'Data della seduta negoziale',type:'date'});
+  const time=ask({key:final?'finalHour':'hour',label:'Ora della seduta',type:'time'});
+  if(annual && answers.signed>day)errors.push('Verificare la data del CCDI vigente.');
+  const signatures:string[]=[];
+  const names:string[][]=[];
+  for(const [role,name] of Object.entries({president:'Presidente della delegazione di parte pubblica',members:'Altri componenti di parte pubblica',rsu:'RSU',union:'Organizzazioni sindacali'})){
+    const group:string[]=[];
+    names.push(group);
+    const count=Math.max(1,Math.min(50,Number(answers[(final?'firma_':'')+role+'Count'])||1));
+    for(let i=0;i<count;i++){
+      const key=(final?'firma_':'')+role+i;
+      const who=ask({key,label:name+' · nominativo'+(role==='union'?' e sigla':'')+(role==='members'?' (se presente)':''),optional:role==='members'});
+      if(!who)continue;
+      const presence=ask({key:key+'status',label:name+' · partecipazione',options:['Presente e firmatario','Presente senza firma','Assente']});
+      group.push(who);
+      opening.push(name+' · '+who+' — '+presence);
+      if(presence==='Presente e firmatario')signatures.push(name+' · '+who);
+    }
+  }
+  if(!signatures.some(s=>s.startsWith('Presidente'))||!signatures.some(s=>/^(RSU|Organizzazioni)/.test(s)))errors.push('Individuare i firmatari di entrambe le delegazioni.');
+  opening.splice(2,0,'Seduta del '+date(day)+' alle ore '+time+' presso '+place+'.');
+  if(report.stale || limit?.review2027?.forecast || allocation.simulation || !uses.constituted || !limit?.isCompliant || !limit.comparisonReady || result?.canonicalFund?.status!=='VALID')
+    errors.push('Completare la costituzione e la verifica del limite in Controllo dei limiti.');
+  if(!draft && (!allocation.hasAgreement || rows.some(r=>r.agreed==null && (r.proposed??0)>0)))errors.push('Indicare il concordato su ciascuna proposta, anche quando è pari a zero.');
+  if(check.freeBalance!==0 || check.over.length || check.restrictions.some(x=>x.unassigned!==0) ||
+    check.allocated!==Math.round((uses.available??0)*100) || check.majorityGap || check.performanceGap)
+    errors.push('Verificare quadratura, destinazioni vincolate e quote minime in Distribuzione.');
+  errors.push(...allocation.issues.filter(i=>!/(liquidazion|acquisire l’economia|^Proposta ·)/i.test(i.message)).map(i=>i.message));
+  const amounts:Record<string,number>={};
+  const split:string[][]=[];
+  for(const row of rows){
+    const amount=draft?row.proposed:row.agreed;
+    if(amount==null || amount===0)continue;
+    if(amount<0 || !Number.isFinite(amount))errors.push('Correggere gli importi in Distribuzione.');
+    const key=row.institute||'legacy';
+    amounts[key]=(amounts[key]||0)+amount;
+    split.push([allocationInstitutes[key].title,allocation.sources.find(s=>s.id===row.source)?.name||'Da identificare',euro(amount)]);
+  }
+  const perf=(amounts.individual||0)+(amounts.individualPremium||0)+(amounts.organisational||0);
+  const org=perf?Math.round((amounts.organisational||0)*10000/perf)/100:0;
+  const percent=(n:number)=>String(n).replace('.',',');
+  const auto:Answers={B12_0:entity,L17_0:entity,B20_0:euro(overtime.total),B71_0:euro(eq.risultato),
+    L359_0:euro(eq.risultato),L397_0:euro(eq.netTotal),B17_0:euro(amounts.cdsPrevidenza||0),B17_1:euro(amounts.cdsWelfare||0),B17_2:euro(amounts.cdsProjects||0)};
+  if(perf){
+    auto.B238_0=auto.L803_0=percent(org);
+    auto.B239_0=auto.L804_0=percent(Math.round((100-org)*100)/100);
+    if(allocation.basis)auto.B236_0=auto.L800_0=percent(Math.round(check.performance*10000/allocation.basis)/100);
+    const criteria=fund.distribuzioneRisorseData;
+    if(criteria.criteri_percMaggiorazionePremio)auto.B251_0=auto.L810_0=percent(criteria.criteri_percMaggiorazionePremio);
+    if(criteria.criteri_percDipendentiBonus)auto.B250_0=auto.L809_0=percent(criteria.criteri_percDipendentiBonus);
+  }
+
+  const articles:Contract['articles']=annual?[]:clauses(model,false,period,!!data.hasDirigenza,answers,amounts,auto,ask,errors);
+  if(perf && !annual && allocation.art48Applicable){
+    const percentValue=(k:string)=>Number((auto[k]||answers[k]||'').replace(',','.'));
+    const rate=percentValue(model==='breve'?'B251_0':'L810_0');
+    const share=percentValue(model==='breve'?'B250_0':'L809_0');
+    const conditional=model==='breve'?answers.Bopt256==='B':answers.goals==='Sì';
+    if(rate<(conditional?20:(allocation.personnelCount??0)>10?30:25)||rate>100||!(share>0&&share<100))
+      errors.push('Performance · Verificare la misura della maggiorazione e la quota limitata dei beneficiari.');
+  }
+  if(annual)articles.push({title:'Oggetto e durata',lines:['Il presente accordo disciplina il riparto delle risorse disponibili per l’esercizio 2027 secondo l’Allegato A, parte integrante dell’accordo.']});
+  for(const [key,value] of Object.entries(amounts)){
+    const spec=allocationInstitutes[key as keyof typeof allocationInstitutes];
+    if(!annual)continue;
+    const criteria=ask({key:'annual'+key,label:spec.title+' · criteri di attribuzione per il 2027',hint:spec.normativeRef+' · € '+euro(value)});
+    const lines=[spec.normativeRef+'. Per il 2027 le parti destinano euro '+euro(value)+'.',criteria];
+    if(annual && model==='lunga'){
+      lines.push('Destinatari e condizioni di accesso · '+ask({key:'recipients'+key,label:spec.title+' · destinatari e requisiti'}));
+      lines.push('Modalità di verifica e liquidazione · '+ask({key:'verification'+key,label:spec.title+' · verifica e liquidazione'}));
+    }
+    articles.push({title:spec.title,lines});
+  }
+  if(final){
+    const pre=ask({key:'pre',type:'date',label:'Sottoscrizione dell’ipotesi'});
+    const sent=ask({key:'sent',type:'date',label:'Trasmissione all’organo di revisione'});
+    const outcome=ask({key:'outcome',label:'Controllo dell’organo di revisione',options:['Parere favorevole','Decorso di 15 giorni senza rilievi','Rilievi da risolvere']});
+    const opinion=outcome==='Parere favorevole'?ask({key:'opinion',label:'Estremi del parere favorevole'}):'';
+    const reviewed=opinion?ask({key:'reviewed',label:'Data del parere',type:'date'}):sent;
+    const auth=ask({key:'auth',label:'Estremi della deliberazione di autorizzazione alla firma'});
+    const authorized=ask({key:'authorized',label:'Data della deliberazione',type:'date'});
+    if(outcome==='Rilievi da risolvere' || answers.day>pre || pre>sent || sent>reviewed || reviewed>authorized || authorized>day ||
+      (outcome.startsWith('Decorso') && Date.parse(authorized)-Date.parse(sent)<15*86400000))errors.push('Controllare la sequenza degli atti e risolvere gli eventuali rilievi.');
+    if(ask({key:'unchanged',label:'Confermare la conformità del testo all’ipotesi sottoposta a controllo',options:['Confermo','Da verificare']})!=='Confermo')errors.push('Verificare la conformità all’ipotesi.');
+    opening.push('Ipotesi del '+date(pre)+', trasmessa il '+date(sent)+'. '+outcome+(opinion?' · '+opinion+' del '+date(reviewed):'')+'. Autorizzazione alla sottoscrizione definitiva · '+auth+' del '+date(authorized)+'.');
+  }
+  const annex=[
+    {title:'Oggetto e fonti',rows:[['Destinazione del Fondo 2027','Artt. 37 e 38 CCNL 28.10.2026']]},
+    {title:'Costituzione annuale',rows:[['Determinazione',act]]},
+    {title:'Risorse stabili',rows:[...detail('STABLE'),['Parte stabile lorda',euro(report.stable)],['Parte stabile netta',euro(uses.stable)]]},
+    {title:'Risorse variabili',rows:[...detail('VARIABLE'),['Parte variabile lorda',euro(report.variable)],['Parte variabile netta',euro(uses.variable)]]},
+    {title:'Riduzioni',rows:[...detail('DEDUCTION'),['Totale decurtazioni già applicate',euro(report.reductionAmount)]]},
+    {title:'Fondo costituito',rows:[['Totale',euro(uses.total)],['Residui',euro(uses.residueTotal)]]},
+    {title:'Disponibilità e riparto 2027',rows:[...uses.rows.filter(r=>r.effective).map(r=>[r.title,euro(r.effective)]),
+      ['Totale utilizzi fissi',euro(uses.fixed)],['Disponibile',euro(uses.available)],['Di cui vincolato',euro(uses.restricted)],
+      ['Istituto','Fonte',draft?'Proposta (€)':'Concordato (€)'],...split,['Totale ripartito',euro(check.allocated/100)],
+      ['Partecipanti alla distribuzione',String(data.riparto2027?.performanceParticipants??'Da indicare')]]},
+    {title:'Elevate qualificazioni e poste esterne al Fondo',rows:[['Posizione',euro(eq.posizione)],['Risultato',euro(eq.risultato)],['Straordinario',euro(overtime.total)]]},
+    {title:'Verifica del limite dell’art. 23, comma 2, D.Lgs. 75/2017',rows:[['Limite adeguato',euro(limit?.limite)],['Trattamento accessorio soggetto',euro(limit?.valoreSoggetto)]]}
+  ];
+  const filename=(annual?'Accordo_Economico_':'CCDI_')+safe(entity)+(annual?'_2027_CCDI_':'_')+period+'_'+stage.toUpperCase()+'.docx';
+  const document:Contract={title,entity,period,edition:model,stage,annual,opening,articles,annex,signatures,filename};
+  const fixed=(kind:string)=>euro(uses.rows.find(row=>row.kind===kind)?.effective??0);
+  const review=limit?.review2027?.rows??[];
+  const subject=(id:string)=>euro(review.find(row=>row.id===id)?.subject);
+  const values:Record<number,string>={
+    26:'2027',47:'2027',43:euro(report.reductionAmount),48:euro(report.stable),49:euro(report.variable),
+    50:euro(report.expenses),51:euro(report.reductionAmount),52:euro(uses.total),63:euro(uses.total),
+    64:fixed('progression'),65:fixed('allowance'),66:fixed('nursery'),67:fixed('formerVIII'),68:fixed('school'),
+    69:euro(uses.available),74:euro(eq.posizione),75:euro(eq.risultato),76:euro(eq.risultato),78:euro(eq.netTotal),
+    82:subject('dipendente'),83:subject('eq'),84:subject('straordinario'),85:subject('segretario'),
+    86:subject('dirigenza'),87:euro(review.reduce((sum,row)=>sum+(row.excluded??0),0)),
+    88:euro(limit?.valoreSoggetto),89:euro(limit?.limite),90:euro(limit?.delta)
+  };
+  if(report.reductionAmount===0)for(const i of [39,40,41,42])values[i]=euro(0);
+  const external=[0,overtime.ordinary??0,Math.max(0,(overtime.total??0)-(overtime.ordinary??0)),eq.netTotal??0,0];
+  const layout=originalLayout(document,amounts,values,external,split,euro,ask);
+  const schedule=(component:'STABLE'|'VARIABLE',total:number|undefined)=>{
+    const rows=report.report.rows.filter(row=>row.component===component&&row.operation==='ADDITION'
+      &&row.status==='VALID'&&row.amount!=null&&row.amount!==0);
+    const table=rows.map(row=>{
+      const entry=report.ledger?.entries.find(item=>item.id===row.id);
+      const origin=entry?.provenance;
+      const title=origin&&typeof origin==='object'&&'title' in origin?String(origin.title??''):'';
+      const description=[...new Set([row.description,title,row.normativeRef].filter(Boolean))].join(' · ');
+      return [description,'€ '+euro(row.amount)];
+    });
+    const kind=component==='STABLE'?'stabili':'variabili';
+    table.push(['Totale risorse '+kind+' prima delle riduzioni',total==null?'Da verificare':'€ '+euro(total)]);
+    return table;
+  };
+  layout.tables[2]=schedule('STABLE',report.stable);
+  layout.tables[3]=schedule('VARIABLE',report.variable);
+  layout.paragraphs[61]+=' Residui utilizzabili per il 2027: € '+euro(uses.residueTotal)+'.';
+  layout.paragraphs[68]+='. Totale impieghi fissi: € '+euro(uses.fixed)+'.';
+  layout.paragraphs[69]+='. Di cui risorse vincolate: € '+euro(uses.restricted)+'.';
+  const figurative=report.ledger?.entries.find(row=>row.id==='ART60_ART23_FIGURATIVE'&&row.status==='VALID')?.amount;
+  if(figurative && !report.subjectPending && report.total!=null){
+    layout.paragraphs[82]+='. Di cui € '+euro(report.knownSubject-figurative)+
+      ' per risorse economiche e € '+euro(figurative)+
+      ' per la quota figurativa di cui all’art. 60, comma 2, del CCNL 23.2.2026, computata esclusivamente ai fini del limite.';
+  }
+  const adjustments=detail('DEDUCTION').map(([label,n])=>label+' (€ '+n+')');
+  if(adjustments.length)layout.paragraphs[43]+='. Dettaglio delle riduzioni: '+adjustments.join(', ')+'.';
+  if(report.reductionAmount && [39,40,41,42].reduce((sum,i)=>sum+Math.round(Number(answers['allegato'+i])*100),0)!==Math.round(report.reductionAmount*100))
+    errors.push('Allegato A · Le quattro riduzioni devono corrispondere al totale di € '+euro(report.reductionAmount)+'.');
+  document.original={...layout,names,place,day:date(day),hour:time,authorization:final?answers.auth||'':'',
+    authorized:final?date(answers.authorized||''):'',silent:final&&!!answers.outcome?.startsWith('Decorso')};
+  if(/\[da compilare\]|"Da verificare"|"Da indicare"|"Da identificare"|…|\.{3}|_{2,}/i.test(JSON.stringify([articles,opening,layout.paragraphs,annex])))
+    errors.push('Completare i dati mancanti indicati nell’anteprima.');
+  return {document,questions,errors:[...new Set(errors)],blockers,allocation};
+}
