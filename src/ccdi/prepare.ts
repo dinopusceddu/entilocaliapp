@@ -34,7 +34,7 @@ export function prepare(fund:FundData,result:CalculationResult|null|undefined,mo
   if(Number(data.annoRiferimento)!==2027 || !entity)blockers.push('Selezionare un ente e il Fondo 2027.');
   if(data.hasDirigenza==null)blockers.push('Indicare se l’ente ha personale dirigente nei dati dell’ente.');
   if(!data.riparto2027 || !rows.some(r=>(r.proposed??0)>0))blockers.push('Inserire e salvare la proposta in Distribuzione.');
-  const period=ask({key:'period',label:'Triennio normativo del CCDI',options:['2026-2028','2027-2029']});
+  const period=ask({key:'period',label:annual?'Triennio del CCDI vigente':'Triennio normativo del CCDI',options:['2026-2028','2027-2029']});
   const edition=data.hasDirigenza?'lunga':ask({key:'edition',label:'Testo di riferimento',options:['breve','lunga']});
   if(period.startsWith('[')||edition.startsWith('['))blockers.push('Completare la scelta del triennio e del modello.');
   const model=edition==='breve'?'breve':'lunga';
@@ -82,6 +82,10 @@ export function prepare(fund:FundData,result:CalculationResult|null|undefined,mo
     if(amount==null || amount===0)continue;
     if(amount<0 || !Number.isFinite(amount))errors.push('Correggere gli importi in Distribuzione.');
     const key=row.institute||'legacy';
+    if(key==='legacy'||!Object.prototype.hasOwnProperty.call(allocationInstitutes,key)){
+      blockers.push('Classificare la voce di riparto in Distribuzione prima di predisporre il contratto.');
+      continue;
+    }
     amounts[key]=(amounts[key]||0)+amount;
     split.push([allocationInstitutes[key].title,allocation.sources.find(s=>s.id===row.source)?.name||'Da identificare',euro(amount)]);
   }

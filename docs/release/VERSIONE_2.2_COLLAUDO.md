@@ -4,7 +4,7 @@ Ramo locale `codex/versione-2-2` a partire da `13be0c8`. [Guida operativa](../CC
 
 ## Verifiche svolte
 
-- Dopo il ripristino delle bozze originali sono passate le 34 prove del modulo con `npx vitest run src/ccdi` e la compilazione. Le 126 prove precedenti riguardavano la prima implementazione.
+- Dopo il ripristino delle bozze originali sono passate le 36 prove del modulo con `npx vitest run src/ccdi` e la compilazione. Le 126 prove precedenti riguardavano la prima implementazione.
 - Verificati i rinvii con ogni singola esclusione facoltativa e con esclusioni cumulative nei due modelli. Controllati direttamente nel Word i numeri, i titoli, i collegamenti dell’indice e i segnalibri dopo la rimozione di uno e di undici articoli, con integrazione delle ferie nella breve.
 - Caso dimostrativo Vallechiara con Fondo di 413.000 euro e disponibilità di 158.000 euro. Il [confronto dei testi e dei prospetti](CONFRONTO_CCDI_2027.md) copre 20 triennali e 12 accordi economici. Le tabelle degli articoli 3 e 4 dell’Allegato A riportano le effettive voci di costituzione del Fondo 2027.
 - Microsoft Word ha aperto tre campioni e riconosciuto quattro tabelle in ciascuno. In Edge, con contesto simulato, sono stati provati l’esclusione di un articolo, la selezione di un’alternativa, la compilazione nel testo e lo scaricamento della bozza.

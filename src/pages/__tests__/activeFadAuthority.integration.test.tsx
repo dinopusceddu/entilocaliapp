@@ -107,7 +107,7 @@ describe('ARCH01 active FAD modules and issue navigation', () => {
     expect(boundary.dispatch).toHaveBeenCalledWith({ type: 'SET_ACTIVE_TAB', payload: 'wizard2026Preview' });
     expect(getModuleById('wizard2026Preview')).toBeDefined();
     expect(readFileSync('src/logic/verification/complianceChecks.ts', 'utf8')).toContain("relatedPage: 'fundDetails'");
-    expect(readFileSync('src/pages/CabinaDiRegiaPage.tsx', 'utf8')).toContain("['fundDetails', 'distribuzioneRisorse']");
+    expect(readFileSync('src/pages/CabinaDiRegiaPage.tsx', 'utf8')).toContain("['fundDetails', 'distribuzioneRisorse', 'ccdi2027']");
   });
   it('C1 CLOSED snapshot remains read-only and no projection is persisted', () => {
     const fund = engineFund(); fund.metadata = { snapshotStatus: 'CLOSED' } as FundData['metadata'];

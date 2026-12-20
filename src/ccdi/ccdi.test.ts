@@ -20,6 +20,17 @@ function setup(){
 }
 describe('Contrattazione 2027',()=>{
   for(const edition of ['breve','lunga'] as const){
+    it(edition+' · il riparto annuale distingue i due articoli sul lavoro festivo',()=>{
+      const f=setup();
+      f.annualData.riparto2027!.rows=[
+        {id:'a',institute:'holidays',source:'stable',proposed:7000},
+        {id:'b',institute:'ordinaryNightHoliday',source:'variable',proposed:1000}
+      ];
+      const d=prepare(f,null,'annuale',{edition,period:'2027-2029'},'Bozza').document;
+      const rows=d.original!.tables[0];
+      expect(rows.find(r=>r[2]==='€ 7.000,00')?.[0]).toBe('2');
+      expect(rows.find(r=>r[2]==='€ 1.000,00')?.[0]).toBe('3');
+    });
     it(edition+' · ogni esclusione singola e rimozione cumulativa',()=>{
       const make=(answers:Answers)=>clauses(edition,false,'2027-2029',false,answers,{},{},q=>answers[q.key]??'',[]);
       const full=make({});

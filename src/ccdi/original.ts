@@ -56,8 +56,11 @@ export function originalLayout(doc:Contract, amounts:Record<string,number>, valu
   const article=(id:number)=>doc.articles.findIndex(a=>a.source===id)+1;
   const ref=(s:string)=>s.split(/[-/]/).map(n=>article(short?shortArticles[Number(n)-1]?.id:Number(n))).filter(Boolean).join('/')||'—';
   const costs={...amounts};
-  costs.holidays=(costs.holidays||0)+(costs.ordinaryNightHoliday||0);
-  delete costs.ordinaryNightHoliday;
+  // Annual agreements assign a distinct article to each financed institute.
+  if(!doc.annual){
+    costs.holidays=(costs.holidays||0)+(costs.ordinaryNightHoliday||0);
+    delete costs.ordinaryNightHoliday;
+  }
   if(!short){
     for(const [name,source,n] of split){
       if(name!==allocationInstitutes.statutory.title)continue;
