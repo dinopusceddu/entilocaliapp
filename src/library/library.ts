@@ -152,3 +152,15 @@ export async function extractPreview(blob: Blob, format: string) {
     )
   ).join('\n\n');
 }
+
+export function originalIssue(i: Card) {
+  if (!i.file) return 'Collegamento al PDF assente o discordante tra indice e registro.';
+  if (!i.version) return 'Impronta del PDF assente nel registro o acquisizione non associata.';
+  if (!/^[a-f0-9]{64}$/.test(i.version)) return 'Impronta del PDF incompleta o non valida nel registro.';
+  return '';
+}
+export function uniquePdfs(cards: Card[]) {
+  const files = new Map<string, Card>();
+  for (const i of cards) if (!i.main && !originalIssue(i) && !files.has(i.file)) files.set(i.file,i);
+  return [...files.values()];
+}

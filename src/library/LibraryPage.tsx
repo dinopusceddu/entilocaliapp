@@ -10,6 +10,8 @@ import {
   date,
   extractPreview,
   getFile,
+  originalIssue,
+  uniquePdfs,
   ordered,
   pageNumber,
   score,
@@ -263,6 +265,8 @@ export function LibraryPage() {
     [reason, explain] = useState(''),
     [section, tab] = useState(0);
   const [preview, show] = useState<{ url?: string; text?: string; name: string } | null>(null);
+  const bulkDialog = useRef<HTMLDialogElement>(null);
+  const [bulkReason, setBulkReason] = useState('');
   const drag = useRef('');
   useEffect(() => {
     sessionStorage.removeItem(key);
@@ -365,6 +369,7 @@ export function LibraryPage() {
       className={field}
       value={filters[k] || ''}
       onChange={(e) => {
+        pick([]);
         filter({ ...filters, [k]: e.target.value });
         more(16);
       }}
@@ -394,16 +399,24 @@ export function LibraryPage() {
     ids.splice(to, 0, ids.splice(ids.indexOf(id), 1)[0]);
     post('order', { id, ids });
   };
-  const decision = (allowed: boolean, source = false) =>
+  const rights = manage && section === 3;
+  const eligible = rights ? uniquePdfs(results) : [];
+  const selected = eligible.filter(i => batch.includes(i.file));
+  const affected = rights ? archive.filter(i => batch.includes(i.file)) : [];
+  const excluded = rights ? results.filter(i => originalIssue(i)).length : 0;
+  const pending = eligible.filter(i => !i.available);
+  const targets = pending.slice(0, 500);
+  const targetFiles = new Set(targets.map(i => i.file));
+  const linked = rights ? archive.filter(i => targetFiles.has(i.file)) : [];
+  const decision = (allowed: boolean, source = false, pdfs = selected, motivation = reason) =>
     post('permission', {
       allowed,
       source,
-      reason,
-      ids: batch,
-      versions: Object.fromEntries(items.filter((i) => batch.includes(i.id)).map((i) => [i.id, i.version])),
+      reason: motivation.trim(),
+      ids: pdfs.map(i => i.id),
+      versions: Object.fromEntries(pdfs.map((i) => [i.id, i.version])),
     });
   const all = manage && [0, 4].includes(section);
-  const rights = manage && section === 3;
   return (
     <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 text-sm text-slate-900">
       <button
@@ -625,6 +638,7 @@ export function LibraryPage() {
                 placeholder="Titolo, autore, testata, argomento o articolo del CCNL"
                 value={term}
                 onChange={(e) => {
+                  pick([]);
                   search(e.target.value);
                   more(16);
                 }}
@@ -685,12 +699,58 @@ export function LibraryPage() {
           {rights && (
             <fieldset className={panel} disabled={busy}>
               <legend className="font-bold">Gestione dei PDF completi</legend>
+              <button type="button" className={action} disabled={loading || !targets.length}
+                onClick={() => {
+                  setBulkReason('');
+                  bulkDialog.current?.showModal();
+                }}>
+                Autorizzazione massiva ({targets.length} PDF)
+              </button>
+              <p>Include i PDF ancora da autorizzare in tutte le pagine dei risultati filtrati.
+                {pending.length > 500 && ' Si procede in gruppi di 500 PDF. Ripeti dopo il salvataggio.'}
+              </p>
+              <dialog ref={bulkDialog} aria-labelledby="bulk-heading"
+                className="w-[92vw] max-w-lg rounded-xl p-5 text-slate-900 backdrop:bg-slate-900/50">
+                <form className="space-y-4" onSubmit={event => {
+                  event.preventDefault();
+                  if (!bulkReason.trim() || !targets.length || busy || !rights) return;
+                  bulkDialog.current?.close();
+                  decision(true, false, targets, bulkReason);
+                }}>
+                  <h2 id="bulk-heading" className="text-lg font-bold">Autorizzazione massiva</h2>
+                  <p>Stai autorizzando il download di <strong>{targets.length} PDF completi</strong> per tutti gli utenti autenticati.
+                    Sono coinvolte {linked.length} schede, anche fuori dai filtri. La selezione manuale viene ignorata.</p>
+                  <p>Verifica i diritti di diffusione dell’intero contenuto dei fascicoli prima di confermare.</p>
+                  {targets.some(i => i.decision?.allowed === false || i.rule?.allowed === false) &&
+                    <p className="font-semibold text-red-800">Sono inclusi PDF con revoche o regole di esclusione. La nuova autorizzazione prevale.</p>}
+                  <label className="block font-semibold" htmlFor="bulk-reason">Motivazione della diffusione (obbligatoria)</label>
+                  <textarea id="bulk-reason" required maxLength={500} className={field}
+                    value={bulkReason} onChange={event => setBulkReason(event.target.value)} />
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <button type="button" className={button} onClick={() => bulkDialog.current?.close()}>Annulla</button>
+                    <button className={action} type="submit" disabled={!bulkReason.trim() || !targets.length}>
+                      Conferma autorizzazione ({targets.length} PDF)
+                    </button>
+                  </div>
+                </form>
+              </dialog>
+              <h3 className="border-t pt-3 font-semibold">Selezione manuale</h3>
               <p>
                 Seleziona uno o più articoli. L’autorizzazione riguarda il fascicolo completo, anche le pagine
                 di altre materie. Verifica prima i diritti di diffusione. La decisione sul file prevale sulle
                 regole per autore o ente.
               </p>
-              <input
+              <div className="flex flex-wrap gap-2">
+                <button className={button} disabled={!eligible.length} onClick={() => pick(eligible.slice(0,500).map(i => i.file))}>
+                  {eligible.length > 500 ? 'Seleziona i primi 500 PDF' : 'Seleziona tutti i PDF filtrati (' + eligible.length + ')'}
+                </button>
+                <button className={button} disabled={!batch.length} onClick={() => pick([])}>Deseleziona tutti</button>
+              </div>
+              <p aria-live="polite">PDF selezionati <strong>{selected.length}</strong> · Schede coinvolte nell’intero archivio <strong>{affected.length}</strong></p>
+              {excluded > 0 && <p>Schede escluse dalla selezione per dati da verificare nel registro delle acquisizioni · {excluded}</p>}
+              <p>La selezione comprende anche le pagine successive e si azzera cambiando i filtri.</p>
+              <label className="block font-semibold" htmlFor="library-reason">Motivazione obbligatoria per tutti i PDF selezionati</label>
+              <input id="library-reason" required maxLength={500}
                 className={field}
                 placeholder="Motivo della decisione o titolo che consente la diffusione"
                 aria-label="Motivazione"
@@ -698,23 +758,27 @@ export function LibraryPage() {
                 onChange={(e) => explain(e.target.value)}
               />
               <div className="flex flex-wrap gap-2">
+                {!reason.trim() && <p className="w-full text-amber-900">Inserisci la motivazione per abilitare i pulsanti.</p>}
+                {!selected.length && <p className="w-full">Seleziona almeno un PDF.</p>}
                 {[true, false].map((flag) => (
                   <button
                     key={String(flag)}
-                    disabled={!batch.length || !reason.trim()}
-                    className={button}
-                    onClick={() => decision(flag)}
+                    disabled={!selected.length || !reason.trim()}
+                    className={flag ? action : button}
+                    onClick={() => {
+                      if (window.confirm((flag ? 'Autorizzare il download di ' : 'Revocare il download di ') + selected.length + ' PDF completi? La decisione riguarda ' + affected.length + ' schede, anche fuori dai filtri, e prevale sulle precedenti autorizzazioni e revoche.')) decision(flag);
+                    }}
                   >
-                    {flag ? 'Autorizza' : 'Revoca'} PDF ({batch.length})
+                    {flag ? 'Autorizza' : 'Revoca'} PDF ({selected.length})
                   </button>
                 ))}
                 {[true, false].map((flag) => (
                   <button
                     key={'rule' + flag}
                     className={button}
-                    disabled={batch.length !== 1 || !reason.trim()}
+                    disabled={selected.length !== 1 || !selected[0]?.publisher || !reason.trim()}
                     onClick={() => {
-                      const s = archive.find((a) => a.id === batch[0])?.publisher;
+                      const s = selected[0]?.publisher;
                       if (
                         s &&
                         window.confirm(
@@ -805,7 +869,7 @@ export function LibraryPage() {
                         </button>
                       </>
                     ) : (
-                      <span>Download non disponibile</span>
+                      <span>{manage && originalIssue(i) ? 'Download sospeso' : manage && i.decision && i.decision.version === i.version && !i.decision.allowed ? 'Download revocato' : manage ? 'Download da autorizzare' : 'Download non abilitato per questo documento'}</span>
                     )}
                     {i.url && (
                       <a className="underline" target="_blank" rel="noopener noreferrer" href={i.url}>
@@ -838,16 +902,16 @@ export function LibraryPage() {
                         <label>
                           <input
                             type="checkbox"
-                            checked={batch.includes(i.id)}
+                            checked={batch.includes(i.file)} disabled={batch.length >= 500 && !batch.includes(i.file)}
                             onChange={(e) =>
-                              pick(e.target.checked ? [...batch, i.id] : batch.filter((v) => v !== i.id))
+                              pick(e.target.checked ? [...batch, i.file] : batch.filter((v) => v !== i.file))
                             }
                           />{' '}
                           Seleziona {i.id} · {archive.filter((a) => a.file === i.file).length} schede
                           associate
                         </label>
                       ) : (
-                        <p>Originale o impronta da verificare.</p>
+                        <p>{originalIssue(i)}</p>
                       )}
                       {i.individualOnly && (
                         <p>Fascicolo con esiti diversi. Occorre una decisione sul PDF completo.</p>

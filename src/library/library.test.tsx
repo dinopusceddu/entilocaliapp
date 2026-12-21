@@ -106,6 +106,62 @@ describe('Biblioteca documentale', () => {
     expect(score(item as Card, 'INDENNITA turno')).toBeGreaterThan(0);
     expect(score(item as Card, 'turno assenze')).toBe(0);
   });
+  it('seleziona tutti i PDF filtrati oltre la prima pagina e richiede una motivazione', async () => {
+    mocks.role = 'ADMIN';
+    const extra = Array.from({ length: 17 }, (_, n) => ({
+      ...item, id: 'extra' + n, file: file + n, title: 'Altro ' + n,
+    }));
+    mocks.invoke.mockResolvedValue({ data: { items: [...list, ...extra, { ...item, id: 'bad', version: '' }] } });
+    render(<LibraryPage />);
+    fireEvent.click(screen.getByText('Archivio approfondimenti'));
+    await screen.findByText('Altro 1');
+    fireEvent.click(screen.getByText('Gestione biblioteca e fonti'));
+    await screen.findByText(/20 articoli/);
+    fireEvent.click(screen.getByText('Autorizzazioni'));
+    fireEvent.click(screen.getByText('Seleziona tutti i PDF filtrati (18)'));
+    const button = screen.getByText('Autorizza PDF (18)') as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Motivazione'), { target: { value: 'Prova' } });
+    expect(button.disabled).toBe(false);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    try {
+      const count = mocks.invoke.mock.calls.length;
+      fireEvent.click(button);
+      expect(mocks.invoke.mock.calls.length).toBe(count);
+      fireEvent.change(screen.getByPlaceholderText(/Titolo, autore/), { target: { value: 'KB-0000' } });
+      expect((screen.getByText('Autorizza PDF (0)') as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.click(screen.getByText('Seleziona tutti i PDF filtrati (1)'));
+      fireEvent.click(screen.getByText('Autorizza PDF (1)'));
+      await screen.findByText("Operazione registrata.");
+      expect(mocks.invoke).toHaveBeenCalledWith('library', { body: expect.objectContaining({
+        action: 'permission', allowed: true, reason: 'Prova', ids: [expect.any(String)],
+      }) });
+    } finally { confirm.mockRestore(); }
+  });
+  it('autorizza i PDF filtrati senza selezione manuale, una sola volta per fascicolo', async () => {
+    mocks.role = 'ADMIN';
+    mocks.invoke.mockResolvedValue({data:{items:[
+      ...list, {...item, id:'other', file:'other', available:true}, {...item,id:'bad',version:''}
+    ]}});
+    render(<LibraryPage />);
+    fireEvent.click(screen.getByText('Archivio approfondimenti'));
+    await screen.findByText(list[1].title);
+    fireEvent.click(screen.getByText('Gestione biblioteca e fonti'));
+    await screen.findByText(/4 articoli/);
+    fireEvent.click(screen.getByText('Autorizzazioni'));
+    const dialog = screen.getByText('Autorizzazione massiva').closest('dialog')!;
+    dialog.showModal = () => dialog.setAttribute('open','');
+    dialog.close = () => dialog.removeAttribute('open');
+    fireEvent.click(screen.getByText('Autorizzazione massiva (1 PDF)'));
+    const submit = screen.getByText('Conferma autorizzazione (1 PDF)') as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/Motivazione della diffusione/),{target:{value:'Prova massiva'}});
+    fireEvent.click(submit);
+    await screen.findByText('Operazione registrata.');
+    expect(mocks.invoke).toHaveBeenCalledWith('library',{body:expect.objectContaining({
+      action:'permission', allowed:true, reason:'Prova massiva', ids:[item.id], source:false
+    })});
+  });
   it('blocca la navigazione forzata verso la wiki e le azioni sui PDF', async () => {
     sessionStorage.setItem('library.open', '{"mode":4}');
     render(<LibraryPage />);
@@ -114,6 +170,7 @@ describe('Biblioteca documentale', () => {
     await screen.findByText(item.title);
     expect(screen.queryByText('Scarica PDF completo')).toBeNull();
     expect(screen.queryByText('Gestione biblioteca e fonti')).toBeNull();
+    expect(screen.queryByText(/Autorizzazione massiva/)).toBeNull();
   });
   it('offre cinque voci dimostrative solo agli amministratori', async () => {
     mocks.role = 'ADMIN';
