@@ -2,15 +2,17 @@
   <img src="./docs/LOGO_LOMBARDIA.png" alt="FP CGIL Lombardia" width="260" />
 </div>
 
-# Toolbox Funzioni Locali · Versione 2.2
+# Toolbox Funzioni Locali · Versione 2.3 in collaudo
 
 **Toolbox Funzioni Locali** aiuta uffici degli enti locali, delegati e RSU a costituire il Fondo risorse decentrate, verificare gli importi e preparare il riparto e i documenti per la contrattazione integrativa. È sviluppata per **FP CGIL Lombardia**.
+
+**Versione 2.3 in collaudo.** In Normativa, la biblioteca riunisce i documenti principali e gli approfondimenti per materia. Il prototipo della wiki è riservato agli amministratori. [Configurazione e collaudo della biblioteca](docs/BIBLIOTECA_23.md).
 
 **Versione 2.2.** Dal riparto del Fondo 2027 puoi preparare il CCDI triennale o il solo accordo economico annuale con Allegato A in Word. Consulta la [guida alla contrattazione integrativa](docs/CCDI_2027.md).
 
 **Novità della versione 2.1.** La nuova bozza Word della relazione illustrativa e tecnico-finanziaria completa i moduli RGS e riprende i dati disponibili del Fondo 2027, lasciando modificabili i campi da acquisire.
 
-**[Apri l’applicazione](https://entilocaliapp.fpcgillombardia.workers.dev)** · [Codice della versione 2.1](https://github.com/dinopusceddu/entilocaliapp/tree/v2.1.0) · [Rapporto di collaudo](docs/release/VERSIONE_2.1_COLLAUDO.md)
+**[Apri l’applicazione](https://entilocaliapp.fpcgillombardia.workers.dev)** · [Codice della versione 2.2](https://github.com/dinopusceddu/entilocaliapp/tree/v2.2.0) · [Rapporto di collaudo](docs/release/VERSIONE_2.2_COLLAUDO.md)
 
 ## Come iniziare con il Fondo 2027
 

@@ -1,3 +1,4 @@
+import { LibraryLinks } from '../../library/LibraryPage';
 import React, { useState } from 'react';
 import {
   BookOpen,
@@ -170,6 +171,7 @@ export const NormativaHomePage: React.FC = () => {
         </div>
       </section>
 
+      <LibraryLinks />
       {/* Grid Menu */}
       <section className="space-y-3">
         <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
