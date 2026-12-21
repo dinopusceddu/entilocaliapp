@@ -45,7 +45,7 @@ export function CcdiPage(){
   const [articleIndex,setArticleIndex]=useState(0);
   const back=()=>void setScopeAndTab(NavigationScope.FONDO,'distribuzioneRisorse');
   if(state.currentYear!==2027)return <p>Il questionario è disponibile per il Fondo 2027.</p>;
-  const {document:doc,blockers,errors,questions,allocation}=prepare(fund,state.calculationResult,mode,answers,stage);
+  const {document:doc,blockers,errors,questions,allocation,amounts}=prepare(fund,state.calculationResult,mode,answers,stage);
   const last=[...history].reverse().find(r=>r.document.stage==='Ipotesi');
   if(stage==='Definitivo'){
     const hypothesis=prepare(fund,state.calculationResult,mode,answers,'Ipotesi').document;
@@ -108,7 +108,7 @@ export function CcdiPage(){
     const i=item.article.positions!.indexOf(position);
     let next=0;
     return <div key={position} className="space-y-2">
-      {related.filter(q=>q.options).map(q=>q.choices?
+      {related.filter(q=>!q.inline).map(q=>q.choices?
         <fieldset key={q.key} className="space-y-2">
           <legend className="font-semibold">Seleziona il testo da mantenere</legend>
           {q.options!.map((option,j)=><label key={option} className={'flex gap-3 p-3 rounded-lg border cursor-pointer '+(answers[q.key]===option?'border-[#c8102e] bg-rose-50':'border-slate-200')}>
@@ -129,6 +129,16 @@ export function CcdiPage(){
   return <main id="ccdi-start" className="mx-auto max-w-4xl scroll-mt-32 space-y-4 pb-10 text-sm text-slate-900">
     <h1 className="text-xl font-bold">Contrattazione integrativa · Fondo 2027</h1>
     <p>{doc.entity} · Proposta € {(allocation.proposal.allocated/100).toLocaleString('it-IT')} · Concordato € {(allocation.agreed.allocated/100).toLocaleString('it-IT')} <button className="underline text-[#9e0b22]" onClick={back}>Apri Distribuzione</button></p>
+    <details className={panel}>
+      <summary className="cursor-pointer font-semibold">Importi acquisiti dalla costituzione e dal riparto · {stage==='Bozza'?'Proposta':'Concordato'}</summary>
+      <p>Per correggere gli importi apri la sezione di origine. Le modifiche aggiornano il contratto in preparazione.</p>
+      {doc.annex.slice(2,7).map(section=><div key={section.title}>
+        <h3 className="font-semibold">{section.title}</h3>
+        {section.rows.map((row,k)=><p key={k} className="flex flex-wrap justify-between gap-2 border-b py-1">
+          <span>{row.slice(0,-1).join(' · ')}</span><strong>{row[row.length-1]}</strong>
+        </p>)}
+      </div>)}
+    </details>
     <nav aria-label="Fasi della contrattazione" className="flex flex-wrap border-b gap-1">
       {steps.map((s,i)=><button key={s} onClick={()=>go(i)} disabled={!enabled&&i!==0} aria-current={current===i?'step':undefined}
         className={'px-3 py-2 font-semibold disabled:opacity-50 '+(current===i?'border-b-2 border-[#c8102e] text-[#c8102e]':'text-slate-600')}>{s}</button>)}
@@ -166,6 +176,10 @@ export function CcdiPage(){
         </label>
         <progress className="w-full accent-[#c8102e]" max={work.length} value={work.filter(w=>!w.fields.some(pending)).length}/>
         <h2 className="font-bold text-base">Art. {item.index+1} – {item.article.title}</h2>
+        {item.article.source===21&&<p className="rounded border bg-slate-50 p-3">
+          Specifiche responsabilità · {stage==='Bozza'?'Proposta':'Concordato'} € {(amounts.responsibilities??0).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})}.
+          Lo stanziamento complessivo è già nell’Allegato A. Gli importi per singolo incarico sono distinti dal totale.
+        </p>}
         {Array.from(new Set(item.fields.map(q=>q.position!))).map(line)}
         <details><summary className="cursor-pointer font-semibold">Leggi l’articolo completo</summary>{item.article.lines.map((s,i)=><p key={i} className="mt-2">{s}</p>)}</details>
       </>}
