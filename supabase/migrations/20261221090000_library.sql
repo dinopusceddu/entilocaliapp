@@ -12,7 +12,7 @@ create table public.library_permissions (
  id text primary key, value jsonb not null, actor uuid not null, updated timestamptz not null default now()
 );
 create table public.library_events (
- id bigint generated always as identity primary key, happened timestamptz not null default now(),
+ id uuid primary key default gen_random_uuid(), happened timestamptz not null default now(),
  action text not null, actor uuid, detail jsonb not null
 );
 alter table public.library_catalog enable row level security;

@@ -12,7 +12,7 @@ export type Card = Entry &
   };
 export interface Catalog {
   items: Card[];
-  events?: { id: number; action: string; detail: Record<string, unknown>; happened: string }[];
+  events?: { id: string; action: string; detail: Record<string, unknown>; happened: string }[];
   sections?: { section: string; refreshed: string; unmatched: string[] }[];
   configured?: boolean;
   folder?: boolean;

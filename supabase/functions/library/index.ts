@@ -140,7 +140,7 @@ Deno.serve(async (req) => {
       const { data: events, error } = await db
         .from('library_events')
         .select('*')
-        .order('id', { ascending: false })
+        .order('happened', { ascending: false })
         .limit(40);
       if (error) throw error;
       return reply({
