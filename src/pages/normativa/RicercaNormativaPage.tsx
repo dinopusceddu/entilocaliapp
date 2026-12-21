@@ -1,3 +1,4 @@
+import { LibraryLinks } from '../../library/LibraryPage';
 import React, { useEffect, useMemo, useState } from 'react';
 import { NormativaSearchBar, NormativaSearchType } from '../../components/normativa/NormativaSearchBar';
 import searchIndexRaw from '../../data/normativa/normativa.searchIndex.json';
@@ -274,6 +275,7 @@ export const RicercaNormativaPage: React.FC = () => {
           </select>
         </div>
 
+        {showResults && type === 'all' && query.trim() && <LibraryLinks query={query} />}
         {showResults && (
           <div className="mt-4 pt-3.5 border-t border-slate-200 flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mr-1">

@@ -63,6 +63,7 @@ const MODULE_ICONS: Record<string, string> = {
   notifications: 'notifications',
   feedback: 'feedback',
   feedbackAdmin: 'analytics',
+  biblioteca: 'collections_bookmark',
   normativaHome: 'library_books',
   raccoltaSistematica: 'menu_book',
   guidaContratto: 'description',

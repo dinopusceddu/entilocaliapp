@@ -1,4 +1,5 @@
 import React from 'react';
+import { LibraryPage } from '../../library/LibraryPage';
 import { 
   BarChart3, 
   Calculator, 
@@ -332,6 +333,9 @@ const ALL_MODULES: AppModule[] = [
     adminOnly: false 
   },
   { 
+    id: 'biblioteca', name: 'Biblioteca', component: LibraryPage, scope: NavigationScope.NORMATIVA, icon: Library, adminOnly: false
+  },
+  {
     id: 'ricercaNormativa', 
     name: 'Ricerca', 
     component: RicercaNormativaPage, 
