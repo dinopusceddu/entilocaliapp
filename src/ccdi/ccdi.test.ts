@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import JSZip from 'jszip';
 import { createEmptyFundData } from '../domain/emptyFund';
 import { FundDataSchema } from '../schemas/fundDataSchemas';
+import { deriveCanonicalFundResult } from '../logic/calculation/canonicalFundLedger';
+import type { CalculationResult } from '../domain';
 import { prepare } from './prepare';
 import { word } from './word';
 import { clauses } from './clauses';
@@ -20,6 +22,26 @@ function setup(){
 }
 describe('Contrattazione 2027',()=>{
   for(const edition of ['breve','lunga'] as const){
+    for (const mode of ['triennale','annuale'] as const) {
+      it(edition+' · '+mode+' · N09 nel Word per proposta e concordato', async()=>{
+        const f=setup();
+        f.annualData.riparto2027!.rows=[
+          {id:'a',institute:'responsibilities',source:'stable',proposed:7000,agreed:6000},
+          {id:'b',institute:'responsibilities',source:'variable',proposed:3000,agreed:2500},
+        ];
+        for (const phase of ['Bozza','Ipotesi','Definitivo'] as const) {
+          const expected=phase==='Bozza'?'10.000,00':'8.500,00';
+          const {document:d}=prepare(f,null,mode,{edition,period:'2027-2029'},phase);
+          const zip=await JSZip.loadAsync(await word(d,readFileSync('src/ccdi/'+edition+'.docx')));
+          const xml=await zip.file('word/document.xml')!.async('string');
+          const rows=(xml.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g)||[]).map(r=>r.replace(/<[^>]+>/g,''));
+          const row=rows.find(r=>/specifiche responsabilità/i.test(r));
+          expect(row).toContain(expected);
+          expect(row).toContain('100,00');
+          if(mode==='annuale')expect(xml.replace(/<[^>]+>/g,'')).toContain('euro '+expected);
+        }
+      },20000);
+    }
     it(edition+' · il riparto annuale distingue i due articoli sul lavoro festivo',()=>{
       const f=setup();
       f.annualData.riparto2027!.rows=[
@@ -113,6 +135,70 @@ describe('Contrattazione 2027',()=>{
     const v=prepare(f,null,'triennale',{edition:'breve',period:'2026-2028'},'Ipotesi');
     expect(v.document.edition).toBe('lunga');
     expect(v.errors.join(' ')).toContain('ciascuna proposta');
+  });
+  it('calcola il residuo N09 senza ripetere lo stanziamento e lo ricalcola a ogni fase',()=>{
+    const f=setup();
+    f.annualData.riparto2027!.rows=[{id:'a',institute:'responsibilities',source:'stable',proposed:10000,agreed:8500}];
+    const answers={edition:'lunga',period:'2027-2029',responsibilitiesFixed:'600',L524_0:'123'};
+    const residual=(phase:'Bozza'|'Ipotesi')=>{
+      const view=prepare(f,null,'triennale',answers,phase);
+      expect(view.questions.some(q=>q.key==='L524_0')).toBe(false);
+      return view.document.articles.find(a=>a.source===21)!.lines.find(l=>l.startsWith('La quota residua'));
+    };
+    expect(residual('Bozza')).toContain('9.400,00');
+    expect(residual('Ipotesi')).toContain('7.900,00');
+    answers.responsibilitiesFixed='0';
+    expect(residual('Bozza')).toContain('10.000,00');
+    answers.responsibilitiesFixed='10001';
+    expect(residual('Bozza')).toContain('[da compilare]');
+  });
+  it('riprende incremento e riduzione per straordinario confermati, anche con vecchie risposte discordanti',()=>{
+    const f=setup();
+    Object.assign(f.annualData,{fondoLavoroStraordinario:15000,incrementoFondoStraordinario:1200,
+      straordinario2027:{increment:{ordinaryIncludes:false,agreementVerified:true,confirmed:true}}});
+    f.fondoAccessorioDipendenteData.st_riduzioneFondoStraordinario=700;
+    for(const edition of ['breve','lunga']){
+      const v=prepare(f,null,'triennale',{edition,period:'2027-2029',Bopt22:'A',Lopt74:'A',cut:'No'},'Bozza');
+      const text=v.document.articles.find(a=>a.source===4)!.lines.join(' ');
+      expect(text).toContain('1.200,00');
+      expect(text).toContain('700,00');
+      expect(v.questions.filter(q=>['Bopt22','Lopt74','cut','Lopt78','B23_0','L75_0','L79_0'].includes(q.key))).toHaveLength(0);
+    }
+  });
+  it('riporta le quattro decurtazioni della costituzione e il totale senza doppia imputazione',()=>{
+    const base={source:'MANUAL',component:'STABLE',art23Treatment:'SUBJECT',status:'VALID',competenceYear:2027} as const;
+    const canonicalFund=deriveCanonicalFundResult([
+      {...base,id:'base',operation:'ADDITION',amount:20000},
+      ...['D.03','D.08','D.04','D.05','D.09'].map((code,i)=>({
+        ...base,id:'ART37_CUT:'+i,operation:'DEDUCTION' as const,amount:100*(i+1)+0.01,
+        provenance:{code,description:code+' · Test'}
+      }))
+    ]);
+    for(const edition of ['breve','lunga']){
+      const v=prepare(setup(),{canonicalFund,compliance:{}} as CalculationResult,'triennale',{edition,period:'2027-2029',allegato39:'999'},'Bozza');
+      const lines=v.document.original!.paragraphs;
+      ['100,01','200,01','700,02','500,01','1.500,05'].forEach((amount,i)=>expect(lines[39+i]).toContain(amount));
+      expect(v.questions.some(q=>/^allegato(39|4[012])$/.test(q.key))).toBe(false);
+    }
+  });
+  it('riusa atto, interim, previdenza e stanziamento welfare',()=>{
+    const f=setup();
+    f.annualData.costituzione2027={constitutiveAct:'Determina n. 12 del 03/03/2027'};
+    f.fondoElevateQualificazioniData.va_art16c5_CCNL2026_maggiorazioneInterim=321;
+    f.annualData.riparto2027!.rows=[
+      {id:'w',institute:'welfare',source:'stable',proposed:1000},
+      {id:'p',institute:'cdsPrevidenza',source:'variable',proposed:3500},
+    ];
+    for(const edition of ['breve','lunga']){
+      const v=prepare(f,null,'triennale',{edition,period:'2027-2029',attoUnico:'Sì',B230_2:'250'},'Bozza');
+      const keys=v.questions.map(q=>q.key);
+      expect(keys).not.toContain('atto11');
+      expect(keys).not.toContain('allegato77');
+      expect(v.document.original!.paragraphs[11]).toContain('Determina n. 12 del 03/03/2027');
+      expect(v.document.original!.paragraphs[77]).toContain('321,00');
+      if(edition==='lunga')expect(v.document.articles.find(a=>a.source===3)!.lines.join(' ')).toContain('3.500,00');
+      else expect(v.document.articles.find(a=>a.source===32)!.lines.join(' ')).toContain('1.250,00');
+    }
   });
   it('integra le ferie nella breve e non richiede una doppia disciplina',()=>{
     const answers:Answers={};

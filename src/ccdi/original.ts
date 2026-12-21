@@ -43,6 +43,7 @@ export function originalLayout(doc:Contract, amounts:Record<string,number>, valu
     let text=current[i]??line.replace(/(anno|annualità|Fondo) 2026/g,'$1 2027');
     if([53,54].includes(i))text=text.replace('Art. 59 del CCNL 23.2.2026','Art. 38 del CCNL 28.10.2026');
     if(i===11||i===12){
+      if(values[i])return values[i]+text.slice(text.indexOf(' per la '));
       const what=i===11?'risorse stabili':'risorse variabili';
       const number=ask({key:'atto'+i,label:'Numero dell’atto relativo alle '+what});
       const day=ask({key:'data'+i,type:'date',label:'Data dell’atto relativo alle '+what});

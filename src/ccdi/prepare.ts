@@ -45,7 +45,11 @@ export function prepare(fund:FundData,result:CalculationResult|null|undefined,mo
     const signed=ask({key:'signed',type:'date',label:'Data di sottoscrizione del CCDI vigente'});
     opening.push('In attuazione del CCDI '+period+' sottoscritto il '+date(signed)+' ('+ref+'), le parti definiscono le sole destinazioni economiche del 2027. Restano ferme le disposizioni normative vigenti.');
   }
-  const act=data.costituzione2027?.constitutiveAct?.trim()||[answers.atto11,answers.atto12].filter(Boolean).join(' / ');
+  const meta=data.documentMetadata;
+  const number=meta?.numeroDetermina?.trim(), issued=meta?.dataDetermina;
+  const savedAct=data.costituzione2027?.constitutiveAct?.trim() ||
+    (number && issued ? 'Determinazione n. '+number+' del '+date(issued) : '');
+  const act=savedAct||[answers.atto11,answers.atto12].filter(Boolean).join(' / ');
   const place=ask({key:'place',label:'Sede della delegazione trattante'});
   const day=ask({key:final?'finalDay':'day',label:final?'Data della sottoscrizione definitiva':'Data della seduta negoziale',type:'date'});
   const time=ask({key:final?'finalHour':'hour',label:'Ora della seduta',type:'time'});
@@ -94,6 +98,26 @@ export function prepare(fund:FundData,result:CalculationResult|null|undefined,mo
   const percent=(n:number)=>String(n).replace('.',',');
   const auto:Answers={B12_0:entity,L17_0:entity,B20_0:euro(overtime.total),B71_0:euro(eq.risultato),
     L359_0:euro(eq.risultato),L397_0:euro(eq.netTotal),B17_0:euro(amounts.cdsPrevidenza||0),B17_1:euro(amounts.cdsWelfare||0),B17_2:euro(amounts.cdsProjects||0)};
+  // The financial decisions are read afresh for every phase and never copied into saved answers.
+  if(amounts.welfare>0)auto.Bopt229='B';
+  auto.L61_0=auto.B17_0;
+  auto.L72_0=auto.B20_0;
+  const increase=data.incrementoFondoStraordinario;
+  if(increase!=null && !overtime.incrementIssue && data.straordinario2027?.increment?.confirmed){
+    auto.Bopt22=auto.Lopt74=increase>0?'B':'A';
+    auto.B23_0=auto.L75_0=euro(increase);
+    auto.cut=overtime.fundDeduction>0?'Sì':'No';
+    auto.Lopt78=overtime.fundDeduction>0?'B':'A';
+    auto.B23_1=auto.L79_0=euro(overtime.fundDeduction);
+  }
+  const eqCut=fund.fondoElevateQualificazioniData?.ris_incrementoConRiduzioneFondoDipendenti;
+  const verifiedEqCuts=report.report.rows.filter(row=>row.operation==='DEDUCTION' && row.status==='VALID'
+    && row.description.startsWith('D.08 ')).reduce((sum,row)=>sum+Math.round((row.amount??0)*100),0)/100;
+  const eqTransfer=eq.d08FrdAmount>0 ? (verifiedEqCuts>0 && !eqCut ? verifiedEqCuts : undefined) : eqCut;
+  if(eqTransfer!=null){
+    auto.Bopt76=eqTransfer>0?'B':'A';
+    auto.B77_0=auto.B77_1=euro(eqTransfer);
+  }
   if(perf){
     auto.B238_0=auto.L803_0=percent(org);
     auto.B239_0=auto.L804_0=percent(Math.round((100-org)*100)/100);
@@ -165,7 +189,25 @@ export function prepare(fund:FundData,result:CalculationResult|null|undefined,mo
     86:subject('dirigenza'),87:euro(review.reduce((sum,row)=>sum+(row.excluded??0),0)),
     88:euro(limit?.valoreSoggetto),89:euro(limit?.limite),90:euro(limit?.delta)
   };
-  if(report.reductionAmount===0)for(const i of [39,40,41,42])values[i]=euro(0);
+  values[77]=euro(eq.compensoInterim);
+  const cuts=[0,0,0,0];
+  for(const row of report.report.rows){
+    if(row.operation!=='DEDUCTION'||row.status!=='VALID'||row.amount==null) continue;
+    const code=row.description.match(/^D[.]\d{2}\b/)?.[0];
+    const group=code==='D.03'?0:code==='D.08'||code==='D.12'||/st_riduzionePerIncrementoEQ|st_art67c1_decurtazionePO_AP_EntiDirigenza/.test(row.id)?1:
+      code==='D.04'||code==='D.05'?2:3;
+    cuts[group]+=Math.round(row.amount*100);
+  }
+  cuts.forEach((c,i)=>values[39+i]=euro(report.reductionAmount==null ? undefined : c/100));
+  if(report.reductionAmount!=null && cuts.reduce((s,n)=>s+n,0)!==Math.round(report.reductionAmount*100))
+    errors.push('Allegato A · Verificare le decurtazioni nella costituzione del Fondo.');
+  if(savedAct){
+    const same=ask({key:'attoUnico',label:'L’atto di costituzione comprende sia le risorse stabili sia quelle variabili?',
+      hint:savedAct,options:['Sì','No, gli atti sono distinti']});
+    if(same!=='No, gli atti sono distinti'){
+      values[11]=values[12]=savedAct;
+    }
+  }
   const external=[0,overtime.ordinary??0,Math.max(0,(overtime.total??0)-(overtime.ordinary??0)),eq.netTotal??0,0];
   const layout=originalLayout(document,amounts,values,external,split,euro,ask);
   const schedule=(component:'STABLE'|'VARIABLE',total:number|undefined)=>{
@@ -195,11 +237,10 @@ export function prepare(fund:FundData,result:CalculationResult|null|undefined,mo
   }
   const adjustments=detail('DEDUCTION').map(([label,n])=>label+' (€ '+n+')');
   if(adjustments.length)layout.paragraphs[43]+='. Dettaglio delle riduzioni: '+adjustments.join(', ')+'.';
-  if(report.reductionAmount && [39,40,41,42].reduce((sum,i)=>sum+Math.round(Number(answers['allegato'+i])*100),0)!==Math.round(report.reductionAmount*100))
-    errors.push('Allegato A · Le quattro riduzioni devono corrispondere al totale di € '+euro(report.reductionAmount)+'.');
+
   document.original={...layout,names,place,day:date(day),hour:time,authorization:final?answers.auth||'':'',
     authorized:final?date(answers.authorized||''):'',silent:final&&!!answers.outcome?.startsWith('Decorso')};
   if(/\[da compilare\]|"Da verificare"|"Da indicare"|"Da identificare"|…|\.{3}|_{2,}/i.test(JSON.stringify([articles,opening,layout.paragraphs,annex])))
     errors.push('Completare i dati mancanti indicati nell’anteprima.');
-  return {document,questions,errors:[...new Set(errors)],blockers,allocation};
+  return {document,questions,errors:[...new Set(errors)],blockers,allocation,amounts};
 }
