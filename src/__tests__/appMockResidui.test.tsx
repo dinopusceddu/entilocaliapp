@@ -20,9 +20,11 @@ let mockContextState = {
   pendingDraftMetadata: { updatedAt: 'oggi', entityName: 'Ente 1', entityId: 'e1', year: 2026 },
 };
 
+// The persistence tests start after the privacy checkpoint.
+vi.mock('../hub/Access',()=>({isLink:false,PrivacyGate:({children}:React.PropsWithChildren)=>children}))
 // Mock dependencies
 vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 'user1', email: 'test@example.com' }, session: {} }),
+  useAuth: () => ({ user: { id: 'user1', email: 'test@example.com' }, session: {user:{id:'user1'}} }),
   AuthProvider: ({ children }: React.PropsWithChildren) => <div>{children}</div>
 }));
 

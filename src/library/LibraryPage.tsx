@@ -263,7 +263,8 @@ export function LibraryPage() {
     [notice, say] = useState('');
   const [batch, pick] = useState<string[]>([]),
     [reason, explain] = useState(''),
-    [section, tab] = useState(0);
+    [section, tab] = useState<number>(initial.section||0);
+  const [queue,setQueue]=useState<string>(initial.queue||'');
   const [preview, show] = useState<{ url?: string; text?: string; name: string } | null>(null);
   const bulkDialog = useRef<HTMLDialogElement>(null);
   const [bulkReason, setBulkReason] = useState('');
@@ -335,7 +336,8 @@ export function LibraryPage() {
     archive = items.filter((i) => !i.main);
   const library = mode === 0 || (manage && section === 1);
   const wiki = mode === 4 && admin;
-  const source = library ? principals : mode === 2 ? items : archive;
+  const queued=manage&&['documents','pdf','missing'].includes(queue);
+  const source = queued?items.filter(i=>!i.hidden&&(queue==='documents'?!i.visible:!i.main&&(queue==='missing'?!!originalIssue(i):!originalIssue(i)&&!i.available&&i.decision?.version!==i.version))):library ? principals : mode === 2 ? items : archive;
   const results = source.filter(
     (i) =>
       (!focus || i.id === focus) &&
@@ -404,7 +406,7 @@ export function LibraryPage() {
   const selected = eligible.filter(i => batch.includes(i.file));
   const affected = rights ? archive.filter(i => batch.includes(i.file)) : [];
   const excluded = rights ? results.filter(i => originalIssue(i)).length : 0;
-  const pending = eligible.filter(i => !i.available);
+  const pending = eligible.filter(i => !i.available && i.decision?.version!==i.version);
   const targets = pending.slice(0, 500);
   const targetFiles = new Set(targets.map(i => i.file));
   const linked = rights ? archive.filter(i => targetFiles.has(i.file)) : [];
@@ -456,7 +458,7 @@ export function LibraryPage() {
               className={section === i ? action : button}
               onClick={() => {
                 reset();
-                tab(i);
+                setQueue('');tab(i);
               }}
             >
               {m}
@@ -464,6 +466,7 @@ export function LibraryPage() {
           ))}
         </div>
       )}
+      {queued&&<div className="flex flex-wrap gap-3"><strong>{queue==='documents'?'Schede da pubblicare':queue==='missing'?'Originali da verificare':'PDF da autorizzare'}</strong><button className={button} onClick={()=>setQueue('')}>Rimuovi filtro</button></div>}
       {loading && <p role="status">Lettura del catalogo…</p>}
       {error && (
         <p role="alert">

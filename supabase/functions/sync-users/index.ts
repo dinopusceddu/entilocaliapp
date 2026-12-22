@@ -18,6 +18,10 @@ serve(async (req) => {
             Deno.env.get('SERVICE_ROLE_KEY') ?? ''
         )
 
+        const token=req.headers.get('authorization')?.replace(/^Bearer /,'')
+        const user=token && (await supabaseAdmin.auth.getUser(token)).data.user
+        if(!user || (await supabaseAdmin.from('profiles').select('role').eq('id',user.id).maybeSingle()).data?.role!=='ADMIN')
+            return new Response('Accesso riservato',{status:403,headers:corsHeaders})
         // 1. Fetch all users from Auth
         const { data: { users }, error: authError } = await supabaseAdmin.auth.admin.listUsers();
         if (authError) throw authError;
