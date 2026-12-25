@@ -26,8 +26,8 @@ export const sections = [
     'Puoi chiedere accesso, rettifica, cancellazione, limitazione, opposizione e portabilità nei casi previsti dal Regolamento UE 2016/679 e revocare eventuali consensi. Puoi presentare reclamo al Garante per la protezione dei dati personali su www.garanteprivacy.it.',
   ],
   [
-    'Versione per il collaudo',
-    'Prima dell’attivazione il titolare deve convalidare la titolarità, le basi giuridiche per finalità, le condizioni per eventuali dati particolari, i tempi di conservazione, i ruoli dei fornitori, i trasferimenti internazionali e i recapiti del responsabile della protezione dei dati ove designato. La presa visione è registrata con data e versione e non equivale a consenso.',
+    'Presa visione',
+    'La presa visione è registrata con data e versione e non equivale a consenso.',
   ],
 ];
 export function Privacy() {

@@ -3,6 +3,7 @@ begin;
 do $$
 declare a uuid:=(select uid from fl24.regional_admin_assignments limit 1);
 g uuid:=(select id from fl24.before_roles where role='ADMIN' and id<>a limit 1); t uuid; r jsonb;
+privacy_version text:=(select version from fl24.privacy_versions order by released desc limit 1);
 begin
  if a is null or g is null or (select count(*) from fl24.regional_admin_assignments)<>1 then raise exception 'Fixture non configurata';end if;
  perform set_config('request.jwt.claim.sub',a::text,true);
@@ -22,7 +23,7 @@ begin
  perform public.fl24_hub('ticket',jsonb_build_object('id',t,'changed',(select changed from fl24.tickets where id=t),'manage',true,'note','nota-privata-fl24','status','Risolta','body','test-risposta'));
  perform set_config('request.jwt.claim.sub',g::text,true);
  if public.fl24_hub('tickets')::text like '%nota-privata-fl24%' or public.fl24_hub('tickets')::text not like '%test-risposta%' then raise exception 'note private'; end if;
- r:=public.fl24_access('apply','{"email":"test24@example.invalid","version":"2.4-revisione-1","details":{"name":"Prova"},"hash":"temp1"}');
+ r:=public.fl24_access('apply',jsonb_build_object('email','test24@example.invalid','version',privacy_version,'details','{"name":"Prova"}'::jsonb,'hash','temp1'));
  perform public.fl24_access('verify','{"old":"temp1"}');
  perform public.fl24_access('ask',r||'{"hash":"temp2","reason":"test"}'::jsonb,a);
  perform public.fl24_access('integrate','{"old":"temp2","reason":"integrazione"}');

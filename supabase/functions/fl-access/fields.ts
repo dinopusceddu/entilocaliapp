@@ -15,7 +15,7 @@ export const federations = [
   'Varese',
 ].map((n) => 'FP CGIL ' + n);
 export const jobs = ['Funzionario sindacale', 'Delegato', 'RSU', 'Ragioneria', 'Ufficio personale', 'Altro'];
-export const version = '2.4-revisione-1';
+export const version = '2.4.0';
 export function details(p: Record<string, unknown>) {
   const read = (k: string, n: number) => (typeof p[k] === 'string' ? String(p[k]).trim().slice(0, n) : '');
   const name = read('name', 120),

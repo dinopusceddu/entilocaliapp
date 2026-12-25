@@ -16,7 +16,7 @@ describe('Accessi regionali e assistenza 2.4', () => {
   });
   it.each([
     { accepted: false },
-    { version: 'precedente' },
+    { version: '2.4-revisione-1' },
     { name: ' ' },
     { federation: 'Altro' },
     { job: 'amministratore' },
@@ -39,8 +39,11 @@ describe('Accessi regionali e assistenza 2.4', () => {
     ])
       expect(() => validateImages(files)).toThrow();
   });
-  it('include il contatto fornito per la privacy', () => {
+  it('usa la versione definitiva e include il contatto fornito per la privacy', () => {
+    expect(version).toBe('2.4.0');
     expect(sections[0][1]).toContain('Catello Tramparulo');
     expect(sections[0][1]).toContain('fplombardia@cgil.lombardia.it');
+    expect(sections.map(([title]) => title)).toContain('Presa visione');
+    expect(sections.map(([title]) => title)).not.toContain('Versione per il collaudo');
   });
 });
