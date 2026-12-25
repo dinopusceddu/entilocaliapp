@@ -1,5 +1,6 @@
 import {Center} from '../../hub/Center';
 import { appPath } from '../../utils/appPaths';
+import { authErrorMessage } from '../../utils/authFeedback';
 import React, { useState } from 'react';
 import { useAppContext } from '../../contexts/AppContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
@@ -62,8 +63,8 @@ export const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
       setNewPassword('');
       setConfirmPassword('');
       setTimeout(() => setIsChangingPassword(false), 2000);
-    } catch (err: any) {
-      setPasswordError(err.message || 'Errore durante l\'aggiornamento della password');
+    } catch (err) {
+      setPasswordError(authErrorMessage(err, 'password'));
     } finally {
       setIsUpdatingPassword(false);
     }

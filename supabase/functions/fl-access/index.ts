@@ -17,33 +17,51 @@ const hash = async (s: string) =>
   ).join('');
 const generic = 'Se la richiesta è valida, riceverai le istruzioni via e-mail.';
 const site = env('FL24_SITE_URL').replace(/\/$/, '');
+interface Delivery {
+  id: string;
+  email: string;
+  account: string | null;
+  delivery: {
+    attempt: string;
+    kind: 'verification' | 'receipt' | 'integration' | 'rejection' | 'invitation';
+    reason: string | null;
+  };
+}
 async function mail(to: string, subject: string, body: string, url = '') {
+  const host = env('FL24_SMTP_HOST');
+  const from = env('FL24_FROM');
+  const user = env('FL24_SMTP_USER');
+  const pass = env('FL24_SMTP_PASSWORD');
+  if (!host || !from || !user || !pass || (url && !url.startsWith('https://'))) {
+    throw Error('Configurazione e-mail incompleta');
+  }
   const escape = (s: string) =>
     s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+  const port = Number(env('FL24_SMTP_PORT') || 465);
   const transport = nodemailer.createTransport({
-    host: env('FL24_SMTP_HOST'),
-    port: Number(env('FL24_SMTP_PORT') || 465),
-    secure: (env('FL24_SMTP_PORT') || '465') === '465',
+    host,
+    port,
+    secure: port === 465,
     requireTLS: true,
-    auth: { user: env('FL24_SMTP_USER'), pass: env('FL24_SMTP_PASSWORD') },
+    auth: { user, pass },
     connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
   });
-  await transport.sendMail({
-    from: env('FL24_FROM'),
+  const sent = await transport.sendMail({
+    from,
     to,
     subject: 'Toolbox Funzioni Locali · ' + subject,
-    text: body + '\n' + url,
+    headers: { 'Auto-Submitted': 'auto-generated' },
+    text: [body, url, 'FP CGIL Lombardia'].filter(Boolean).join('\n\n'),
     html:
-      '<img width="58" alt="FP CGIL Lombardia" src="' +
-      site +
-      '/logo.png"><h2>' +
-      escape(subject) +
-      '</h2><p>' +
-      escape(body) +
+      '<p>' +
+      escape(body).replaceAll('\n', '<br>') +
       '</p>' +
-      (url ? '<a href="' + escape(url) + '">Continua nella Toolbox</a>' : '') +
+      (url ? '<p><a href="' + escape(url) + '">Continua nella Toolbox</a></p>' : '') +
       '<p>FP CGIL Lombardia</p>',
   });
+  if (!sent.accepted.length) throw Error('E-mail rifiutata dal server');
 }
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -61,9 +79,9 @@ Deno.serve(async (req) => {
     const x = await req.json();
     op = String(x.op);
     id = String(x.id || '');
-    if (!['apply', 'verify', 'integrate', 'recover', 'ask', 'reject', 'approve', 'resend'].includes(op))
+    const admin = ['ask', 'reject', 'approve', 'resend', 'retry_delivery'].includes(op);
+    if (!admin && !['apply', 'verify', 'integrate', 'activate', 'recover'].includes(op))
       return reply('Operazione non disponibile', false);
-    const admin = ['ask', 'reject', 'approve', 'resend'].includes(op);
     if (admin) {
       const {
         data: { user },
@@ -71,19 +89,61 @@ Deno.serve(async (req) => {
       if (!user) return reply('Sessione scaduta', false);
       actor = user.id;
     }
-    if (
-      !site.startsWith('https://') ||
-      !env('FL24_SMTP_HOST') ||
-      !env('FL24_FROM') ||
-      !env('FL24_SMTP_PASSWORD') ||
-      !env('FL24_SMTP_USER')
-    )
-      return reply('Servizio e-mail da configurare. Contatta l’amministratore.', false);
     const email = String(x.email || '')
       .trim()
       .toLowerCase();
     const token = crypto.randomUUID() + crypto.randomUUID(),
       digest = await hash(token);
+    const link = (mode: string) => site + '/#fl24=' + mode + '&key=' + token;
+    const deliver = async (result: Delivery) => {
+      const { id, email, account, delivery } = result;
+      const { attempt, kind, reason } = delivery;
+      let status = 'accepted';
+      try {
+        switch (kind) {
+          case 'verification':
+            await mail(email, 'Verifica il tuo indirizzo', 'Conferma la richiesta entro 24 ore.', link('verify'));
+            break;
+          case 'receipt':
+            await mail(email, 'Domanda ricevuta', 'La tua domanda di accesso è stata registrata.');
+            break;
+          case 'integration':
+            await mail(
+              email,
+              'Integrazione richiesta',
+              [reason, 'Integra la richiesta entro 7 giorni.'].filter(Boolean).join('\n\n'),
+              link('integrate'),
+            );
+            break;
+          case 'rejection':
+            await mail(email, 'Richiesta respinta', reason || 'La domanda di accesso è stata respinta.');
+            break;
+          case 'invitation': {
+            if (!account) {
+              const savedAccount = await run('invitation_account', { id, attempt });
+              if (savedAccount) {
+                await run('bind', { id, attempt, account: savedAccount });
+              } else {
+                const { data, error } = await db.auth.admin.generateLink({ type: 'invite', email });
+                if (error || !data.user) throw Error('Invito non associabile');
+                await run('bind', { id, attempt, account: data.user.id });
+              }
+            }
+            await mail(
+              email,
+              'Richiesta approvata',
+              'Completa l’attivazione scegliendo la tua password.',
+              link('activate'),
+            );
+            break;
+          }
+        }
+      } catch {
+        status = 'failed';
+      }
+      if (!(await run('delivery_finish', { id, attempt, status }))) throw Error('Esito già registrato');
+      return status === 'accepted';
+    };
     const reason = String(x.reason || '')
       .trim()
       .slice(0, 1500);
@@ -92,11 +152,36 @@ Deno.serve(async (req) => {
         req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
       if ((await run('limit', { key: await hash('ip:' + ip) })) > 30)
         return reply('Troppe richieste. Riprova più tardi.', false);
+      if (op === 'activate') {
+        const key = typeof x.key === 'string' ? x.key : '';
+        const password = typeof x.password === 'string' ? x.password : '';
+        const expired = 'Collegamento non valido o scaduto. Chiedi il reinvio dell’invito.';
+        if (key.length !== 72) return reply(expired, false);
+        if (password.length < 10 || new TextEncoder().encode(password).length > 72)
+          return reply('Scegli una password di almeno 10 caratteri, più breve se contiene molti caratteri speciali.', false);
+        const activationHash = await hash(key);
+        const account = await run('activation_target', { hash: activationHash });
+        if (!account) return reply(expired, false);
+
+        const { error } = await db.auth.admin.updateUserById(account, {
+          password,
+          email_confirm: true,
+          app_metadata: { fl24_activation_hash: activationHash },
+        });
+        if (error?.code === 'weak_password')
+          return reply('La password non è abbastanza sicura. Scegline un’altra.', false);
+        if (error) {
+          if (!(await run('activation_target', { hash: activationHash }))) return reply(expired, false);
+          return reply('Non è stato possibile salvare la password. Riprova.', false);
+        }
+        return reply('Password impostata e accesso attivato. Accedi con la nuova password.');
+      }
       if (op === 'apply' || op === 'recover') {
         if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email) || email.length > 254 || x.website)
           return reply('Verificare i dati.', false);
         if ((await run('limit', { key: await hash(op + email) })) > 4) return reply(generic);
         if (op === 'recover') {
+          if (!(await run('recovery_allowed', { email }))) return reply(generic);
           const { data, error } = await db.auth.admin.generateLink({ type: 'recovery', email });
           if (!error && data.properties)
             await mail(
@@ -106,14 +191,14 @@ Deno.serve(async (req) => {
               site + '/#fl24=recovery&key=' + data.properties.hashed_token,
             );
         } else {
-          const data = await run(op, { email, details: details(x), version, hash: digest });
-          if (data)
-            await mail(
-              email,
-              'Verifica il tuo indirizzo',
-              'Conferma la richiesta entro 24 ore.',
-              site + '/#fl24=verify&key=' + token,
-            );
+          let application: ReturnType<typeof details>;
+          try {
+            application = details(x);
+          } catch {
+            return reply('Verificare i dati.', false);
+          }
+          const data = await run(op, { email, details: application, version, hash: digest });
+          if (data) await deliver(data);
         }
         return reply(generic);
       }
@@ -123,47 +208,25 @@ Deno.serve(async (req) => {
         reason: op === 'integrate' ? reason : '',
       });
       try {
-        await mail(data.email, 'Domanda ricevuta', 'La domanda è in attesa di valutazione regionale.');
+        if (await deliver(data)) return reply('Domanda ricevuta. Riceverai l’esito via e-mail.');
       } catch {
-        return reply('Domanda registrata. Ricevuta e-mail non consegnata.');
+        // The link already changed the request even if recording the SMTP result fails.
       }
-      return reply('Domanda ricevuta. Riceverai l’esito via e-mail.');
+      return reply('Domanda registrata. Invio della ricevuta e-mail non riuscito.');
     }
-    const r = await run(op, { id, reason, hash: digest });
-    if (op === 'ask' || op === 'reject') {
-      try {
-        await mail(
-          r.email,
-          op === 'ask' ? 'Integrazione richiesta' : 'Richiesta respinta',
-          reason,
-          op === 'ask' ? site + '/#fl24=integrate&key=' + token : '',
-        );
-      } catch {
-        return reply('Decisione registrata. E-mail non consegnata.', false);
-      }
-    } else {
-      try {
-        const { data, error } = await db.auth.admin.generateLink({
-          type: r.account ? 'recovery' : 'invite',
-          email: r.email,
-        });
-        if (error || !data.user || !data.properties || (r.account && r.account !== data.user.id))
-          throw Error();
-        await run('bind', { id, account: data.user.id });
-        await mail(
-          r.email,
-          'Richiesta approvata',
-          'Completa l’attivazione scegliendo la tua password.',
-          site + '/#fl24=' + (r.account ? 'recovery' : 'invite') + '&key=' + data.properties.hashed_token,
-        );
-        await run('sent', { id });
-      } catch {
-        await run('failed', { id });
-        return reply('Invito non consegnato. Verifica e riprova.', false);
-      }
+    const retry = op === 'retry_delivery' || op === 'resend';
+    const result = await run(op, { id, kind: x.kind, reason: retry ? undefined : reason, hash: digest });
+    try {
+      if (await deliver(result)) return reply('E-mail accettata dal server di invio.');
+    } catch {
+      return reply('Esito dell’invio non disponibile. Controlla lo stato nello storico.', false);
     }
-    return reply('Operazione completata.');
+    return reply(
+      retry ? 'Reinvio e-mail non riuscito.' : 'Decisione registrata. Invio e-mail non riuscito.',
+      false,
+    );
   } catch {
+    if (op === 'apply' || op === 'recover') return reply(generic);
     return reply(
       op === 'verify' || op === 'integrate'
         ? 'Collegamento non valido o scaduto.'

@@ -15,6 +15,24 @@ const labels: Record<string, string> = {
   messages: 'Messaggi ricevuti',
   notifications: 'Notifiche personali',
 };
+const deliveryLabels = {
+  receipt: 'Ricevuta',
+  integration: 'Richiesta di integrazione',
+  rejection: 'Diniego',
+  invitation: 'Invito',
+};
+const deliveryStatuses = {
+  pending: 'Invio in corso',
+  accepted: 'Accettata dal server e-mail',
+  failed: 'Invio da riprovare',
+  unknown: 'Esito non registrato',
+};
+interface Delivery {
+  request: string;
+  kind: keyof typeof deliveryLabels;
+  status: keyof typeof deliveryStatuses;
+  retry: boolean;
+}
 export function Center() {
   const {
     state: { currentUser },
@@ -113,22 +131,40 @@ export function Requests() {
     [search, query] = useState('');
   const email = (id: string) => (!id ? 'Richiedente' : users.find((u) => u.id === id)?.email || id);
   const todo = ['Da valutare', 'Integrata', 'Invito da reinviare'];
-  const data = (rows.requests || []).filter(
-    (a: any) =>
-      (filter === 'Tutte' || (filter === 'Da valutare' ? todo.includes(a.state) : a.state === filter)) &&
-      JSON.stringify(a).toLowerCase().includes(search.toLowerCase()),
-  );
+  const history = [...(rows.history || [])].sort((a, b) => b.id - a.id);
+  const deliveries = new Map<string, Delivery[]>();
+  for (const delivery of (rows.deliveries || []) as Delivery[]) {
+    const requestDeliveries = deliveries.get(delivery.request) || [];
+    requestDeliveries.push(delivery);
+    deliveries.set(delivery.request, requestDeliveries);
+  }
+  const data = (rows.requests || []).filter((a: any) => {
+    const failed = deliveries.get(a.id)?.some((delivery) => delivery.status === 'failed' && delivery.retry);
+    const matches =
+      filter === 'Tutte' ||
+      (filter === 'Da valutare' && (todo.includes(a.state) || failed)) ||
+      (filter === 'Invii da riprovare' && failed) ||
+      a.state === filter;
+    return matches && JSON.stringify(a).toLowerCase().includes(search.toLowerCase());
+  });
   return (
     <section className="fl24">
       <h2>Richieste di accesso</h2>
       <Status {...{ error, loading }} />
       <div className="grid2">
         <select aria-label="Stato richiesta" value={filter} onChange={(e) => set(e.target.value)}>
-          {['Da valutare', 'Integrazione', 'Invitata', 'Attiva', 'Respinta', 'Invio in corso', 'Tutte'].map(
-            (x) => (
-              <option key={x}>{x}</option>
-            ),
-          )}
+          {[
+            'Da valutare',
+            'Invii da riprovare',
+            'Integrazione',
+            'Invitata',
+            'Attiva',
+            'Respinta',
+            'Invio in corso',
+            'Tutte',
+          ].map((x) => (
+            <option key={x}>{x}</option>
+          ))}
         </select>
         <input
           placeholder="Nome, e-mail, federazione, qualifica o data"
@@ -154,20 +190,40 @@ export function Requests() {
           <p>{a.details.motivation}</p>
           {a.state === 'Integrata' && (
             <p className="note">
-              {rows.history?.find((h: any) => h.request === a.id && h.action === 'Integrata')?.reason}
+              {history.find((h) => h.request === a.id && h.action === 'Integrata')?.reason}
             </p>
           )}
+          {deliveries.get(a.id)?.map((delivery) => (
+            <div className="row" key={delivery.kind}>
+              <p>
+                <strong>{deliveryLabels[delivery.kind]}</strong> · {deliveryStatuses[delivery.status]}
+              </p>
+              {delivery.retry && (
+                <button
+                  type="button"
+                  aria-label={'Reinvia e-mail · ' + deliveryLabels[delivery.kind] + ' · ' + a.email}
+                  disabled={busy}
+                  onClick={() => {
+                    if (confirm('Confermi il reinvio a ' + a.email + '?'))
+                      run(() => access('retry_delivery', { id: a.id, kind: delivery.kind }));
+                  }}
+                >
+                  {delivery.kind === 'invitation' ? 'Reinvia invito' : 'Reinvia e-mail'}
+                </button>
+              )}
+            </div>
+          ))}
           <details>
             <summary>Storico</summary>
-            {rows.history
-              ?.filter((h: any) => h.request === a.id)
-              .map((h: any) => (
+            {history
+              .filter((h) => h.request === a.id)
+              .map((h) => (
                 <p key={h.id}>
                   {date(h.created)} · {email(h.actor)} · {h.action} {h.reason}
                 </p>
               ))}
           </details>
-          {!['Respinta', 'Attiva'].includes(a.state) && (
+          {['Da valutare', 'Integrata', 'Integrazione'].includes(a.state) && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -177,36 +233,33 @@ export function Requests() {
                   run(() => access(op, { id: a.id, reason }));
               }}
             >
-              {['Invitata', 'Invito da reinviare', 'Invio in corso'].includes(a.state) ? (
-                <button value="resend" disabled={busy}>
-                  Reinvia invito
+              <textarea
+                name="reason"
+                maxLength={1500}
+                placeholder="Motivazione obbligatoria per integrazione o diniego"
+                required
+              />
+              <div className="row">
+                <button
+                  className="primary"
+                  value="approve"
+                  formNoValidate
+                  disabled={busy || a.state === 'Integrazione'}
+                >
+                  Approva
                 </button>
-              ) : (
-                <>
-                  <textarea
-                    name="reason"
-                    maxLength={1500}
-                    placeholder="Motivazione obbligatoria per integrazione o diniego"
-                    required
-                  />
-                  <div className="row">
-                    <button
-                      className="primary"
-                      value="approve"
-                      formNoValidate
-                      disabled={busy || a.state === 'Integrazione'}
-                    >
-                      Approva
-                    </button>
-                    <button value="ask" disabled={busy}>
-                      Chiedi integrazione
-                    </button>
-                    <button value="reject" disabled={busy}>
-                      Respingi
-                    </button>
-                  </div>
-                </>
-              )}
+                <button
+                  value="ask"
+                  disabled={
+                    busy || deliveries.get(a.id)?.some((d) => d.kind === 'integration' && d.status === 'pending')
+                  }
+                >
+                  Chiedi integrazione
+                </button>
+                <button value="reject" disabled={busy}>
+                  Respingi
+                </button>
+              </div>
             </form>
           )}
         </article>

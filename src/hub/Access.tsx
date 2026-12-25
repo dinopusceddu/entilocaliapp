@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { createClient } from '@supabase/supabase-js';
 import { supabase } from '../services/supabase';
+import { authErrorMessage } from '../utils/authFeedback';
 import { access, hub, useAction, useLoad, Status, Options } from './core';
 import { federations, jobs, version } from '../../supabase/functions/fl-access/fields';
 import { Check, Privacy } from './Privacy';
@@ -144,53 +146,67 @@ function Frame({ children }: { children: React.ReactNode }) {
 }
 export function LinkFlow() {
   const { run, notice, busy } = useAction();
-  const [verified, set] = useState(false),
-    [done, finish] = useState(false);
-  const restore = mode === 'recovery' || mode === 'invite';
-  useEffect(() => {
+  const [done, finish] = useState(false);
+  const recovery = useRef<typeof supabase.auth | null>(null);
+  const setsPassword = mode === 'activate' || mode === 'recovery';
+  const complete = () => {
     history.replaceState(null, '', location.pathname + location.search);
-  }, []);
+    finish(true);
+  };
   return (
     <Frame>
-      {!done && (
+      {mode === 'invite' && (
+        <p>Chiedi all’amministrazione regionale di reinviare l’invito con il nuovo collegamento di attivazione.</p>
+      )}
+      {!done && mode !== 'invite' && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
             const form = new FormData(e.currentTarget);
             run(async () => {
               if (!key) throw Error('Collegamento incompleto.');
-              if (!restore) {
+              if (!setsPassword) {
                 const result = await access(mode || '', { key, reason: form.get('reason') });
-                finish(true);
+                complete();
                 return result;
               }
-              if (!verified) {
-                const { error } = await supabase.auth.verifyOtp({
-                  token_hash: key,
-                  type: mode === 'invite' ? 'invite' : 'recovery',
-                });
-                if (error) throw Error('Collegamento scaduto o già utilizzato. Richiedine uno nuovo.');
-                set(true);
-                return '';
+              const password = String(form.get('password'));
+              if (password !== form.get('confirm')) throw Error('Le password non coincidono.');
+              if (mode === 'activate') {
+                const result = await access('activate', { key, password });
+                complete();
+                return result;
               }
-              if (form.get('password') !== form.get('confirm')) throw Error('Le password non coincidono.');
-              const { error } = await supabase.auth.updateUser({ password: String(form.get('password')) });
-              if (error) throw error;
-              const out = await supabase.auth.signOut();
-              if (out.error) throw out.error;
-              finish(true);
+              if (!recovery.current) {
+                const client = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
+                  auth: {
+                    storageKey: 'fl24-password-recovery',
+                    persistSession: false,
+                    autoRefreshToken: false,
+                    detectSessionInUrl: false,
+                  },
+                });
+                const { error } = await client.auth.verifyOtp({ token_hash: key, type: 'recovery' });
+                if (error) throw Error(authErrorMessage(error, 'link'));
+                recovery.current = client.auth;
+              }
+              const { error } = await recovery.current.updateUser({ password });
+              if (error) throw Error(authErrorMessage(error, 'password'));
+              await recovery.current.signOut({ scope: 'local' });
+              recovery.current = null;
+              complete();
               return 'Password aggiornata. Accedi con la nuova password.';
             });
           }}
         >
           <h3>
-            {restore
+            {setsPassword
               ? 'Imposta la password'
               : mode === 'integrate'
                 ? 'Integra la richiesta'
                 : 'Conferma il tuo indirizzo e-mail'}
           </h3>
-          {verified && (
+          {setsPassword && (
             <>
               <label>
                 Nuova password
@@ -209,7 +225,7 @@ export function LinkFlow() {
             </label>
           )}
           <button className="primary" disabled={busy}>
-            {verified ? 'Salva password' : 'Conferma e prosegui'}
+            {setsPassword ? 'Salva password' : 'Conferma e prosegui'}
           </button>
         </form>
       )}
@@ -218,7 +234,7 @@ export function LinkFlow() {
     </Frame>
   );
 }
-export const isLink = ['invite', 'recovery', 'verify', 'integrate'].includes(mode || '');
+export const isLink = ['activate', 'invite', 'recovery', 'verify', 'integrate'].includes(mode || '');
 export function PrivacyGate({ children }: { children: React.ReactNode }) {
   const { rows, loading, error } = useLoad<any>('account', {}, null);
   const { notice, busy, run } = useAction();

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../services/supabase';
 import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope as Scope } from '../types';
+import { accessEmailFeedback, authErrorMessage } from '../utils/authFeedback';
 import './hub.css';
 export const changed = () => window.dispatchEvent(new Event('fl24'));
 export const err = (e: unknown) => String((e as Error)?.message || 'Operazione non riuscita. Riprova.');
@@ -14,9 +15,14 @@ export async function hub<T = any>(op: string, p: object = {}): Promise<T> {
 export async function access(op: string, p: object) {
   const { data, error } = await supabase.functions.invoke('fl-access', { body: { ...p, op } });
   if (error) throw Error('Servizio temporaneamente non disponibile. Riprova.');
+  if (typeof data?.message !== 'string' || typeof data?.ok !== 'boolean') {
+    if (op === 'apply') throw Error(authErrorMessage(undefined, 'registration'));
+    if (op === 'recover') throw Error(authErrorMessage(undefined, 'recovery'));
+    throw Error('Operazione non riuscita. Riprova.');
+  }
   changed();
   if (!data.ok) throw Error(data.message);
-  return data.message;
+  return accessEmailFeedback(op, data.message);
 }
 export function useLoad<T>(op: string, p: object, initial: T) {
   const [rows, set] = useState<T>(initial),

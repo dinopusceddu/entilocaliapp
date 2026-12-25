@@ -1,5 +1,6 @@
 import {LoginOptions} from '../hub/Access';
 import { appPath } from '../utils/appPaths';
+import { authErrorMessage } from '../utils/authFeedback';
 import React, { useState } from 'react';
 import { supabase } from '../services/supabase';
 
@@ -23,8 +24,8 @@ export const AuthPage: React.FC = () => {
                 password,
             });
             if (error) throw error;
-        } catch (error: any) {
-            setError(error.message || 'Si è verificato un errore durante l\'autenticazione.');
+        } catch (error) {
+            setError(authErrorMessage(error, 'login'));
         } finally {
             setLoading(false);
         }
