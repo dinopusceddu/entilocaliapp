@@ -1,4 +1,6 @@
+import {Center} from '../../hub/Center';
 import { appPath } from '../../utils/appPaths';
+import { authErrorMessage } from '../../utils/authFeedback';
 import React, { useState } from 'react';
 import { useAppContext } from '../../contexts/AppContext.tsx';
 import { useAuth } from '../../contexts/AuthContext.tsx';
@@ -6,7 +8,7 @@ import { Button } from '../shared/Button.tsx';
 import { Modal } from '../shared/Modal.tsx';
 import { Input } from '../shared/Input.tsx';
 import { supabase } from '../../services/supabase';
-import { LogOut, Key, Bell, Mail, ChevronDown, Users } from 'lucide-react';
+import { LogOut, Key, ChevronDown, Users } from 'lucide-react';
 import { NavigationScope } from '../../types.ts';
 import { APP_NAME } from '../../constants.ts';
 import { canAccessAdminArea } from '../../application/policies/authorizationPolicy.ts';
@@ -26,52 +28,7 @@ export const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
   const [passwordError, setPasswordError] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState('');
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
-  const [unreadNotifs, setUnreadNotifs] = useState<any[]>([]);
-  const [notificationReadError, setNotificationReadError] = useState('');
-  const [unreadMsgsCount, setUnreadMsgsCount] = useState(0);
-  const [isNotifsModalOpen, setIsNotifsModalOpen] = useState(false);
-  const { dispatch } = useAppContext();
   const menuRef = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    if (currentUser?.id) {
-      fetchCommsData();
-    }
-  }, [currentUser?.id]);
-
-  const fetchCommsData = async () => {
-    try {
-      // Fetch unread notifications
-      const { data: allNotifs } = await supabase.from('notifications').select('*').order('created_at', { ascending: false });
-      const { data: readNotifs } = await supabase.from('notification_reads').select('notification_id').eq('user_id', currentUser.id);
-      const readNotifIds = new Set(readNotifs?.map(r => r.notification_id));
-      const unreadN = (allNotifs || []).filter(n => !readNotifIds.has(n.id));
-      setUnreadNotifs(unreadN);
-
-      // Fetch unread messages
-      const { data: allMsgs } = await supabase.from('messages').select('id, user_id');
-      const { data: readMsgs } = await supabase.from('message_reads').select('message_id').eq('user_id', currentUser.id);
-      const readMsgIds = new Set(readMsgs?.map(r => r.message_id));
-      const unreadM = (allMsgs || []).filter(m => (m.user_id === null || m.user_id === currentUser.id) && !readMsgIds.has(m.id));
-      setUnreadMsgsCount(unreadM.length);
-    } catch (err) {
-      console.error("Error fetching comms data", err);
-    }
-  };
-
-  const markNotificationsAsRead = async (ids: string[]) => {
-    if (ids.length === 0) return;
-    setNotificationReadError('');
-    const reads = ids.map(notification_id => ({ notification_id, user_id: currentUser.id }));
-    try {
-      const { error } = await supabase.from('notification_reads').insert(reads);
-      if (error) throw error;
-      setUnreadNotifs(prev => prev.filter(n => !ids.includes(n.id)));
-    } catch (error) {
-      console.error('Errore durante il salvataggio delle letture', error);
-      setNotificationReadError('Impossibile registrare la lettura. Le notifiche restano da leggere. Riprova.');
-    }
-  };
 
   React.useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -106,8 +63,8 @@ export const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
       setNewPassword('');
       setConfirmPassword('');
       setTimeout(() => setIsChangingPassword(false), 2000);
-    } catch (err: any) {
-      setPasswordError(err.message || 'Errore durante l\'aggiornamento della password');
+    } catch (err) {
+      setPasswordError(authErrorMessage(err, 'password'));
     } finally {
       setIsUpdatingPassword(false);
     }
@@ -171,7 +128,7 @@ export const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
 
             {/* User Menu */}
             <div className="flex items-center gap-3">
-              <div className="ml-4 flex items-center gap-2 relative" ref={menuRef}>
+              <Center key={currentUser.id}/><div className="flex items-center gap-2 relative" ref={menuRef}>
                 <button
                   onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                   className="flex items-center gap-2 p-1 rounded-[6px] hover:bg-slate-100 transition-colors border border-transparent hover:border-slate-200"
@@ -180,10 +137,7 @@ export const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
                 >
                   <div className="h-8 w-8 rounded-[6px] bg-[#C8102E] text-white flex items-center justify-center text-xs font-bold relative">
                     {getUserInitials(currentUser.name)}
-                    {(unreadNotifs.length > 0 || unreadMsgsCount > 0) && (
-                      <span className="absolute -top-1 -right-1 h-2.5 w-2.5 bg-[#991B1B] border-2 border-white rounded-full"></span>
-                    )}
-                  </div>
+                    </div>
                   <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${isUserMenuOpen ? 'rotate-180' : ''}`} />
                 </button>
 
@@ -206,38 +160,6 @@ export const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
                     >
                       <Key className="w-4 h-4 text-slate-500" />
                       <span>Cambia Password</span>
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        setIsUserMenuOpen(false);
-                        setIsNotifsModalOpen(true);
-                      }}
-                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-[#F8F9FA] transition-colors"
-                    >
-                      <Bell className="w-4 h-4 text-slate-500" />
-                      <div className="flex-1 flex items-center justify-between">
-                        <span>Notifiche</span>
-                        {unreadNotifs.length > 0 && (
-                          <span className="text-[10px] font-semibold bg-[#C8102E] text-white px-1.5 py-0.5 rounded-[6px] fp-tabular">{unreadNotifs.length}</span>
-                        )}
-                      </div>
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        setIsUserMenuOpen(false);
-                        dispatch({ type: 'SET_ACTIVE_TAB', payload: 'messages' });
-                      }}
-                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-[#F8F9FA] transition-colors"
-                    >
-                      <Mail className="w-4 h-4 text-slate-500" />
-                      <div className="flex-1 flex items-center justify-between">
-                        <span>Messaggi ricevuti</span>
-                        {unreadMsgsCount > 0 && (
-                          <span className="text-[10px] font-semibold bg-[#C8102E] text-white px-1.5 py-0.5 rounded-[6px] fp-tabular">{unreadMsgsCount}</span>
-                        )}
-                      </div>
                     </button>
 
                     {canAccessAdminArea(currentUser) && (
@@ -326,53 +248,6 @@ export const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
         </form>
       </Modal>
 
-      {/* Modal Notifiche */}
-      <Modal
-        isOpen={isNotifsModalOpen}
-        onClose={() => setIsNotifsModalOpen(false)}
-        title="Centro Notifiche"
-      >
-        <div className="max-h-[60vh] overflow-y-auto space-y-3 p-1">
-          {notificationReadError && <p role="alert" className="text-sm text-red-700">{notificationReadError}</p>}
-          {unreadNotifs.length === 0 ? (
-            <p className="text-gray-500 text-center py-6">Non hai nuove notifiche.</p>
-          ) : (
-            <div className="space-y-3">
-              <div className="flex justify-end mb-2">
-                <button
-                  onClick={() => void markNotificationsAsRead(unreadNotifs.map(n => n.id))}
-                  className="text-xs text-primary hover:underline"
-                >
-                  Segna tutte come lette
-                </button>
-              </div>
-              {unreadNotifs.map((n) => (
-                <div key={n.id} className="bg-[#FDF2F4] border border-[#C8102E]/20 p-3 rounded-[8px] relative pr-8">
-                  <h4 className="font-semibold text-sm text-slate-900">{n.title}</h4>
-                  <p className="text-sm text-slate-700 mt-1">{n.message}</p>
-                  {n.link && (
-                    <a
-                      href={n.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-medium text-[#C8102E] hover:underline mt-1 block"
-                    >
-                      Vedi dettagli
-                    </a>
-                  )}
-                  <button
-                    onClick={() => void markNotificationsAsRead([n.id])}
-                    className="absolute top-3 right-3 text-slate-400 hover:text-slate-700"
-                    title="Segna come letta"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </Modal>
     </>
   );
 };

@@ -24,3 +24,9 @@ entrypoint = "./functions/process-rag-chunk/index.ts"
 [functions.library]
 # Session verified by auth.getUser or dedicated scheduler token inside the handler.
 verify_jwt = false
+
+[functions.fl-access]
+verify_jwt = false
+
+[auth]
+enable_signup = false

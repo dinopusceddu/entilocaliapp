@@ -2,11 +2,13 @@
   <img src="./docs/LOGO_LOMBARDIA.png" alt="FP CGIL Lombardia" width="260" />
 </div>
 
-# Toolbox Funzioni Locali · Versione 2.3 in collaudo
+# Toolbox Funzioni Locali · Versione 2.4 in collaudo
 
 **Toolbox Funzioni Locali** aiuta uffici degli enti locali, delegati e RSU a costituire il Fondo risorse decentrate, verificare gli importi e preparare il riparto e i documenti per la contrattazione integrativa. È sviluppata per **FP CGIL Lombardia**.
 
-**Versione 2.3 in collaudo.** In Normativa, la biblioteca riunisce i documenti principali e gli approfondimenti per materia. Il prototipo della wiki è riservato agli amministratori. [Configurazione e collaudo della biblioteca](docs/BIBLIOTECA_23.md).
+**Versione 2.4 in collaudo.** Il Centro notifiche collega le attività regionali alle domande di accesso, ai pareri ARAN, alla Biblioteca e alle segnalazioni. Dal profilo si aggiornano i riferimenti territoriali e si consulta l’informativa. Assistenza e segnalazioni consente di seguire una pratica e aggiungere schermate. La posta e la validazione privacy sono da completare prima dell’attivazione pubblica. [Configurazione e collaudo 2.4](docs/release/VERSIONE_2.4_COLLAUDO.md).
+
+**Versione 2.3.** In Normativa, la biblioteca riunisce i documenti principali e gli approfondimenti per materia. Il prototipo della wiki è riservato agli amministratori. [Configurazione e collaudo della biblioteca](docs/BIBLIOTECA_23.md).
 
 **Versione 2.2.** Dal riparto del Fondo 2027 puoi preparare il CCDI triennale o il solo accordo economico annuale con Allegato A in Word. Consulta la [guida alla contrattazione integrativa](docs/CCDI_2027.md).
 

@@ -1,3 +1,5 @@
+import {Requests} from '../hub/Center';
+import {hub} from '../hub/core';
 import React, { useState, useEffect } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 
@@ -22,7 +24,7 @@ function ChatLimits({ users }: { users: {id: string; email?: string}[] }) {
             const { data, error } = await supabase.rpc('chat_admin', { p_limit: value ?? null });
             if (error || !data) throw error;
             setLimit(String(data.limit));
-            setUsage(data.usage);
+            setUsage(data.usage || {});
             setStatus(value == null ? '' : 'Limite salvato.');
         } catch {
             setStatus('Impossibile aggiornare le quote. Riprova.');
@@ -128,17 +130,11 @@ export const UserManagementPage: React.FC = () => {
         setSuccessMessage(null);
         setError(null);
         try {
-            const { data: persistedProfile, error } = await supabase
-                .from('profiles')
-                .update({ role: newRole })
-                .eq('id', userId)
-                .select('id, role')
-                .maybeSingle();
-
-            if (error) throw error;
-            if (persistedProfile?.id !== userId || persistedProfile.role !== newRole) {
-                throw new Error('Nessun profilo aggiornato.');
-            }
+            const body=window.prompt('Motivazione del conferimento o della revoca dell’incarico regionale')?.trim()
+            if(!body)return
+            const saved = await hub('role',{id:userId,enable:newRole===UserRole.ADMIN,body})
+            if(saved?.id!==userId || saved.role!==newRole)throw Error('Incarico non confermato')
+            if(userId===state.currentUser.id){window.location.reload();return}
             // profiles is the authorization authority. Historical snapshot descriptions
             // must not be rewritten as a side effect of changing an account role.
 
@@ -271,6 +267,7 @@ export const UserManagementPage: React.FC = () => {
 
     return (
         <div className="space-y-6 relative min-w-0">
+            {isGlobalAdmin(state.currentUser) && <Requests/>}
             {isGlobalAdmin(state.currentUser) && <ChatLimits users={users} />}
             {/* Create User Modal */}
             {showCreateModal && (
@@ -493,7 +490,7 @@ export const UserManagementPage: React.FC = () => {
                                                         variant="secondary"
                                                         onClick={() => handleUpdateRole(user.id, UserRole.ADMIN)}
                                                     >
-                                                        <Shield className="w-3 h-3 mr-1" /> Promuovi
+                                                        <Shield className="w-3 h-3 mr-1" /> Promuovi a incaricato regionale
                                                     </Button>
                                                 ) : (
                                                     <Button
@@ -502,7 +499,7 @@ export const UserManagementPage: React.FC = () => {
                                                         onClick={() => handleUpdateRole(user.id, UserRole.GUEST)}
                                                         disabled={user.id === state.currentUser.id}
                                                     >
-                                                        <UserIcon className="w-3 h-3 mr-1" /> Retrocedi
+                                                        <UserIcon className="w-3 h-3 mr-1" /> Revoca incarico
                                                     </Button>
                                                 )}
 

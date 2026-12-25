@@ -1,4 +1,6 @@
+import {LoginOptions} from '../hub/Access';
 import { appPath } from '../utils/appPaths';
+import { authErrorMessage } from '../utils/authFeedback';
 import React, { useState } from 'react';
 import { supabase } from '../services/supabase';
 
@@ -22,8 +24,8 @@ export const AuthPage: React.FC = () => {
                 password,
             });
             if (error) throw error;
-        } catch (error: any) {
-            setError(error.message || 'Si è verificato un errore durante l\'autenticazione.');
+        } catch (error) {
+            setError(authErrorMessage(error, 'login'));
         } finally {
             setLoading(false);
         }
@@ -31,7 +33,7 @@ export const AuthPage: React.FC = () => {
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] py-12 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-md w-full space-y-6 bg-white p-8 rounded-[8px] border border-slate-200">
+            <div className="max-w-lg w-full space-y-6 bg-white p-8 rounded-[8px] border border-slate-200">
                 <div>
                     <div className="flex justify-center mb-5">
                         <img
@@ -118,7 +120,7 @@ export const AuthPage: React.FC = () => {
                             ) : 'Accedi'}
                         </button>
                     </div>
-                </form>
+                </form><LoginOptions/>
             </div>
         </div>
     );

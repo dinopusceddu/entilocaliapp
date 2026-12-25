@@ -27,35 +27,46 @@ async function records<T>(table: string): Promise<Record<string, T>> {
   }
 }
 async function sync(actor: string | null) {
+  const {data:run,error:lockError}=await db.rpc('fl24_sync',{stage:'begin',scheduled:!actor});
+  if(lockError) throw lockError;
+  if(!run) return reply({error:'Sincronizzazione in corso'},409);
+  let failed=false;
   const started = new Date().toISOString();
   const results: Record<string, string> = {};
   for (const section of ['archive', 'main']) {
+    let step="Accesso Drive";
     try {
       const read = await connect();
+      step='Catalogo precedente';
       const { data: old, error } = await db
         .from('library_catalog')
         .select('cache')
         .eq('section', section)
         .maybeSingle();
       if (error) throw error;
+      step='Lettura documenti';
       const data = section === 'main' ? { items: await principal(read) } : await archive(read, old?.cache);
+      step='Salvataggio catalogo';
       const saved = await db.rpc('library_publish', { p_section: section, p_data: data, p_started: started });
       if (saved.error) throw saved.error;
       results[section] = saved.data
         ? data.items.length + ' schede'
         : 'Aggiornamento più recente già disponibile';
     } catch (err) {
+      failed=true;
       const msg = err instanceof Error ? err.message : '';
       results[section] =
         /^(Configurazione mancante|Struttura del registro|Accesso Google|Lettura Google|Identificativo|Elenco Drive|Corpus tematici|Nessuna acquisizione|Cartella non)/.test(
           msg,
         )
           ? msg
-          : 'Sincronizzazione non riuscita. Catalogo precedente conservato.';
+          : step + ' · ' + (String((err as {code?:string})?.code || (err instanceof Error ? err.name : 'errore')).replace(/[^a-zA-Z0-9_]/g,'').slice(0,20)) + '. Catalogo precedente conservato.';
     }
   }
   const { error } = await db.from('library_events').insert({ action: 'sync', actor, detail: results });
   if (error) throw error;
+  const finished=await db.rpc('fl24_sync',{stage:failed?'error':'ok',scheduled:!actor,run_id:run,results});
+  if(finished.error)throw finished.error;
   return reply(results);
 }
 const clean = (value: unknown, max = 500) => (typeof value === 'string' ? value.trim().slice(0, max) : '');

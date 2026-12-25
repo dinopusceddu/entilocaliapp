@@ -1,0 +1,130 @@
+.fl24 {
+  color: #172944;
+  font-size: 14px;
+  line-height: 1.55;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fl24 :is(article, fieldset, form, .box) {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid #dfe5ec;
+  border-radius: 10px;
+  background: white;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fl24 h2 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.fl24 h3,
+.fl24 summary {
+  font-weight: 650;
+  font-size: 16px;
+  cursor: pointer;
+}
+.fl24 label {
+  display: block;
+  font-weight: 550;
+}
+.fl24 :is(input:not([type='checkbox']), textarea, select) {
+  background: white;
+  width: 100%;
+  margin-top: 4px;
+  padding: 9px;
+  border-radius: 6px;
+  border: 1px solid #c8d2df;
+  color: #172944;
+  font-weight: 400;
+  font-size: 15px;
+  min-width: 0;
+}
+.fl24 input[type='checkbox'] {
+  accent-color: #c8102e;
+  margin-right: 6px;
+}
+.fl24 textarea {
+  min-height: 84px;
+}
+.fl24 :is(button, .link) {
+  border: 1px solid #c8d2df;
+  border-radius: 6px;
+  font-weight: 600;
+  background: white;
+  padding: 8px 12px;
+  cursor: pointer;
+  text-align: left;
+}
+.fl24 button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.fl24 button:hover:not(:disabled) {
+  border-color: #c8102e;
+}
+.fl24 .primary {
+  background: #c8102e;
+  color: white;
+  border-color: #c8102e;
+}
+.fl24 .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.fl24 .muted,
+.fl24 small {
+  color: #526079;
+  font-size: 13px;
+}
+.fl24 .note {
+  padding: 10px;
+  background: #f5f7fa;
+  border-left: 3px solid #c8102e;
+  white-space: pre-wrap;
+}
+.fl24 a {
+  color: #aa1026;
+  text-decoration: underline;
+}
+.fl24 .grid2 {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+}
+.fl24 dialog {
+  margin: auto;
+  padding: 20px;
+  width: min(94vw, 700px);
+  max-height: 88dvh;
+  border-radius: 12px;
+}
+.fl24 dialog::backdrop {
+  background: #10203680;
+}
+@media print {
+  body:has(.fl24 dialog[open]) * {
+    visibility: hidden;
+  }
+  .fl24 dialog[open],
+  .fl24 dialog[open] * {
+    visibility: visible !important;
+  }
+  .fl24 dialog[open] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+  }
+  .fl24 dialog[open] button {
+    display: none;
+  }
+}

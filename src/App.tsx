@@ -1,3 +1,4 @@
+import {PrivacyGate,LinkFlow,isLink} from './hub/Access';
 import { fondo2027SuspensionMessage, isFondo2027Suspended } from './application/fondo2027Availability';
 import { appPath, appRelativePath } from './utils/appPaths';
 import { ReturnToDocument2027 } from './components/Documents2027Section';
@@ -189,6 +190,9 @@ const AppContent: React.FC = () => {
 
 
   const activeModule = authorizedModules.find((mod: AppModule) => mod.id === activeTab);
+  const [routeRevision,bumpRoute]=React.useReducer(n=>n+1,0);
+  React.useEffect(()=>{const move=()=>bumpRoute();window.addEventListener('fl24-route',move);return()=>window.removeEventListener('fl24-route',move)},[]);
+  React.useEffect(()=>{if(activeTab && !['feedback','feedbackAdmin','messages','notifications'].includes(activeTab))sessionStorage.setItem('fl24.last',activeTab)},[activeTab]);
   const ActiveComponent = getAccessibleModuleOrFallback(activeModule, currentUser, accessOptions).component;
 
   const persistenceNotice = (persistence.blocked || persistence.retained.length > 0) && (
@@ -231,7 +235,7 @@ const AppContent: React.FC = () => {
             <LoadingSpinner text="Caricamento applicazione..." />
           </div>
         ) : (
-          <ActiveComponent />
+          <ActiveComponent key={routeRevision} />
         )}
       </ErrorBoundary>
     </>);
@@ -289,7 +293,7 @@ const AppContent: React.FC = () => {
         ) : (
           <>
             <ReturnToDocument2027 />
-            <ActiveComponent />
+            <ActiveComponent key={routeRevision} />
           </>
         )}
       </ErrorBoundary>
@@ -308,14 +312,15 @@ const AuthWrapper: React.FC = () => {
     );
   }
 
+  if(isLink)return <LinkFlow/>;
   if (!session) {
     return <AuthPage />;
   }
 
   return (
-    <AppProvider>
+    <PrivacyGate key={session.user.id}><AppProvider>
       <AppContent />
-    </AppProvider>
+    </AppProvider></PrivacyGate>
   );
 };
 
