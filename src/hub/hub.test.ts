@@ -41,7 +41,9 @@ describe('Accessi regionali e assistenza 2.4', () => {
   });
   it('usa la versione definitiva e include il contatto fornito per la privacy', () => {
     expect(version).toBe('2.4.0');
-    expect(sections[0][1]).toContain('Catello Tramparulo');
+    expect(sections[0][1]).toBe(
+      'Funzione Pubblica CGIL Lombardia, via Palmanova 22, 20132 Milano. Per informazioni ed esercizio dei diritti scrivere a fplombardia@cgil.lombardia.it.',
+    );
     expect(sections[0][1]).toContain('fplombardia@cgil.lombardia.it');
     expect(sections.map(([title]) => title)).toContain('Presa visione');
     expect(sections.map(([title]) => title)).not.toContain('Versione per il collaudo');

@@ -3,7 +3,7 @@ import { version } from '../../supabase/functions/fl-access/fields';
 export const sections = [
   [
     'Titolare e contatti',
-    'Funzione Pubblica CGIL Lombardia, nella persona del Segretario Generale Catello Tramparulo, via Palmanova 22, 20132 Milano. Per informazioni ed esercizio dei diritti scrivere a fplombardia@cgil.lombardia.it.',
+    'Funzione Pubblica CGIL Lombardia, via Palmanova 22, 20132 Milano. Per informazioni ed esercizio dei diritti scrivere a fplombardia@cgil.lombardia.it.',
   ],
   [
     'Finalità e dati',
