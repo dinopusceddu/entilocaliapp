@@ -3,7 +3,7 @@ import { createEmptyFundData } from '../../../domain/emptyFund';
 import { AreaQualifica, LivelloPeo, TipoMaggiorazione, type CalculationResult, type FundLedgerEntry } from '../../../domain';
 import { FundDataSchema } from '../../../schemas/fundDataSchemas';
 import { deriveCanonicalFundResult } from '../../calculation/canonicalFundLedger';
-import { calculateAllowance2027, resolveUses2027 } from '../uses2027';
+import { calculateAllowance2027, fixedAmountPatch, resolveUses2027 } from '../uses2027';
 
 function setup() {
   const fund = createEmptyFundData(2027);
@@ -57,6 +57,22 @@ describe('Disponibilità 2027 ex art. 38, comma 1', () => {
     expect(FundDataSchema.safeParse(fund).success).toBe(true);
     expect(run()).toMatchObject({ total: 107000, stable: 100000, variable: 7000, fixed: 30000, available: 77000,
       restricted: 2000, restrictedVariable: 2000, free: 75000, stableFree: 70000, variableFree: 5000, issues: [] });
+  });
+
+  it('conserva lo zero documentato di F06 e lo distingue da un importo mancante', () => {
+    const { fund, d, review, run } = setup();
+    review.fixed!.formerVIII = { mode: 'document', source: 'Prospetto personale 2027', period: '2027' };
+    expect(run().rows.find(row => row.kind === 'formerVIII')).toMatchObject({
+      document: undefined,
+      effective: undefined,
+      issues: ['Completa il totale documentato o i dati aggregati selezionati.'],
+    });
+
+    Object.assign(d, fixedAmountPatch(d, 'formerVIII', 0));
+    const saved = FundDataSchema.parse(JSON.parse(JSON.stringify(fund)));
+    expect(saved.distribuzioneRisorseData?.u_indennitaEx8QF?.stanziate).toBe(0);
+    expect(run().rows.find(row => row.kind === 'formerVIII')).toMatchObject({ document: 0, effective: 0, issues: [] });
+    expect(run()).toMatchObject({ fixed: 30000, available: 77000 });
   });
   it('riconcilia €32.000 − €2.000 e il totale €30.000 già aggiornato', () => {
     const { review, d, run } = setup();

@@ -1,0 +1,511 @@
+begin;
+
+create function public.aran_canonical_text(value text) returns text
+language sql immutable set search_path='' as $$
+ select btrim(regexp_replace(
+   translate(normalize(coalesce(value,''), NFKC), '’‘“”«»–—', chr(39)||chr(39)||repeat('"',4)||'--'),
+   '[[:space:]' || chr(133) || chr(65279) || ']+', ' ', 'g'))
+$$;
+
+create function public.aran_canonical_layout(value text) returns text
+language sql immutable set search_path='' as $$
+ -- The last replacements rejoin words split by the historical export.
+ select regexp_replace(regexp_replace(regexp_replace(replace(
+   regexp_replace(regexp_replace(regexp_replace(public.aran_canonical_text(value),
+     ' *([''"]) *', '\1', 'g'), ' +([,.;:!?)]|\])', '\1', 'g'), '(\(|\[|[.,]|[0-9]-) +', '\1', 'g'),
+   '"L a ','"La '),'\mCCN L\M','CCNL','g'),'\mappartenenz a\M','appartenenza','g'),
+   '\m([0-9]{1,2}/[0-9]{1,2}/[12][0-9]{2}) ([0-9])\M','\1\2','g')
+$$;
+
+create function public.aran_canonical_fingerprint(quesito text, risposta text, data_pub text, argomenti text[], codici text[])
+returns text language sql immutable set search_path='' as $$
+ select md5(array_to_json(array[
+   public.aran_canonical_layout(quesito),
+   public.aran_canonical_layout(regexp_replace(public.aran_canonical_text(risposta),
+     '^precedente id: *(CFL|RAL|AFL|CQRS|CQTF) *[0-9]+(bis|[a-z])?( |$)', '', 'i')),
+   regexp_replace(lower(public.aran_canonical_text(data_pub)), '^0([1-9] )', '\1'),
+   array_to_json(array(select distinct tag collate "C" from (
+     select lower(regexp_replace(public.aran_canonical_text(value),'^#+ *','')) tag from unnest(argomenti) value
+   ) tags where tag<>'' order by 1))::text,
+   array_to_json(array(select distinct code collate "C" from (
+     select upper(replace(public.aran_canonical_text(value),' ','')) code from unnest(codici) value
+   ) codes where code<>'' order by 1))::text
+ ])::text)
+$$;
+
+alter table public.aran_baseline add column content_fingerprint text;
+
+-- Generated using node scripts/doc-ingestion/aran-targets.mjs --baseline-only.
+insert into public.aran_baseline(aran_id,fingerprint,content_fingerprint) values
+('RAL1640','a9777989bbc254a22d2b4484c9b1b733','564a4e5458fe523fe8b6ade9ec21b5c9'),
+('CFL72','c7a415deaf5feb4bc28c6484604c97f6','8892731a2006e342e5eed69d27b514c4'),
+('RAL 1556','462ebc6d9c030072928150989bf9520c','0c84be9000dabd534346ef158abe088b'),
+('RAL 930','47333db9072050a747b45dd7f50ee776','0694a2eea7653652070718575efcd939'),
+('RAL431','670ab569b2b7ad39d73a1a3fb94133cf','1676212545b22ccf682d554c32f3b612'),
+('RAL 1438','809b3966202fb7bb053d73e3cd6c86c5','70715df29e97f91bc57b8d466c00cb98'),
+('RAL 910','b27248ec3a6c089c8c7de32ddb4bc64c','47729f6ba243e68856ff3092421577fc'),
+('RAL 1923','ba70c6daffb9c459ca28eb52ca2431b2','b14e3b03361d2bc0d8ea04bd398d73f5'),
+('RAL 1053','9283b4550f4746b6d457b2eb40b3e1da','3c6e5d874641ee555ef585c78d9650e4'),
+('RAL 933','dcf337f28be8d8f931705cca4fff8395','ba42986dc419aba148de4839580e6cf9'),
+('RAL 932','87be976f7bed2d571e1b214b25f2b697','e0a752a2121dddf1347893bc13dfb69d'),
+('RAL 913','b7a63f87614eab76f1b22213ce1b88bf','e8bb87267f4ee3d931a584645b37837c'),
+('RAL 782','bb56f246d4cf41dce92c2e7a9745d8d8','74f9e2e04856f4a6d9e011349a7db8dd'),
+('RAL 921','bb1234b513def8a314de7bcefbc8fa13','17761f6870c299f67197ef8c7a55c1ee'),
+('CFL 20','2f5382f9b4156f1f56fb716e1e2486d5','14786106594d9c70819a68ec5313bb21'),
+('CFL 30','4098af97ae75713f0e1d91c140e524eb','fe732cf495c433fdff9101ee96606d7d'),
+('CFL231','a71ba93a6cd3c2d4072a676465c17dc1','6ef1c9a94dcc5f5e2a53e5a3b750ce53'),
+('29764','04ee464f4e61da63856ca545b1c7c9a6','dd4ca5d10099f8d08c6cf8e3cfa27e2c'),
+('29767','bac52144beca8629c2334f225c8f573f','0eca2d217b00d440aab5ab9dd99120c8'),
+('29769','3e82888abf62d5cc85315e89ed184ec7','8af0efa63f2fc9b2cce1f1311e287f1b'),
+('29771','42b6aff7e82c06ec30792af32b00ce6f','d54d97860fedeeea490c2b2d716c6202'),
+('29773','9d319971aad69812d879e9cadc9bc4d6','424583cca2185922567125b5644e4a02'),
+('29775','896f75b10a9e28403bf412e9a80eb6b7','e27776b03db5615e4924ab6d27eb18e8'),
+('29777','ab5429706d9263ef9d66bda58036af66','4825db98a5441c065b90215c2cb5b57d'),
+('29779','f3a5ee96e17d60be34bf24bef6e998bf','4c69788b517e686192ec2573ea9533ec'),
+('29781','b6302aea4701b456a3a5637678fc5423','f5152f52e609bd90033043257c300532'),
+('29783','883eb7c6e5f0005db0d8bf22d2598f20','aedb6b37c89cf6c963356945ae9cb564'),
+('29785','b435ea148d9c83e96bd604d5b41f5992','b68f5ff813f9c9a1df701698750fbbb8'),
+('29787','315156654dfaddac96c076e065b83a1b','646445b752f8688366a2a7311c1e1733'),
+('29789','95a18992b97c3caa1120985b79d61e1a','6f11eec2d31a57a7fffdfe859590e847'),
+('29791','c57dea58fccfed873b88055921a4b4a5','100972b2372f9923f1eb0aaac28d7615'),
+('29793','02b954d626282bfe3fa644c7c7f2b86f','e5ba80326e357f1944a4c0b4a861c0dc'),
+('29795','f9cc12903d1b24c98339af89209a606f','01b3751306bf0db64cafb87220c60819'),
+('29797','d3a538513b73da6a5a87f8d3f686f8ce','5a063c372a53abfb64d6f1fef16a6565'),
+('29799','8ddf7a0bfdae339f34d46eeb31fdbae5','be7ad8c58d0ed7e9d299a5014b483f46'),
+('29802','a5b0054c8a8f589735137753b8f321f3','399d445d8276ca845d6ff2b28bfd8301'),
+('29804','749c404fcb1b7543a6a38ff4692410b8','6a314615368a756f743298ec22158aeb'),
+('29806','61dd4ebff5069be71dbfadd61a3acba8','165e2c9858fed63bc2fd5a11ee206931'),
+('29808','7c90b3098e41a5b9568b09724d25289a','136121b3bc67caf3cdd7487c8dc08dbe'),
+('29810','e9942655053ccdc277e18ba31fbdc068','ddf508d4edf2de5c853332e7726114b0'),
+('29812','ba8b90b3fa95600503baefd9d259bc2a','27fad3c1eaa1c780070330e8f3cfb29f'),
+('29814','08c31960b4689248b2a48f69720fd250','fff97e00ece06888f23ad1f396dacc45'),
+('29816','f0580b26967c50c35746d6541fc8951b','ddc971a82300da8dab99dfd3fd5d08bd'),
+('29818','5bdae1c9e885dd17860daae30d350797','32cdaa174c05196a3afa1ebaf7f93013'),
+('29820','957827ff465bb0c13519029b88cba69b','b1c35ebf1e696ca4ce2511d74bbaf7ab'),
+('29822','66a8a7bfc5ddceb8913ce6e88356de73','0433e771d1c4eaa8c3c0ac80d2bf6642'),
+('29824','c24305fba5e169aac77414f341a74c1f','b58a5e2fb34f3953870cc2f6df416f53'),
+('29826','ac01de491380ab7df6adf94efa59088d','0cf1508dfe8fd5eb46057cbae6f7938d'),
+('29828','c3ecdcdbbe4904dd3290648b16c72c28','4c80f5f9f2c3f089e6230445d1fa31d3'),
+('29830','63497d391110e5cb52decbf9e3b41cdf','cdb5a9a751434f3fb9226eb048da958b'),
+('29832','3dec1117a25fc99f57105ba69194a947','2249f3b16402b1b3b1a1c33c6869676c'),
+('29834','9dbe04505456945161c624f92d95bedc','3bfbf3b8a8b33bab25987114a0ce25cf'),
+('29836','8a53cb19dce1b1283bad05f0523b6b31','145f745c212ed06b22458584737b61dd'),
+('29838','e37e1ee768cfc19ffce1d91838afbdc6','af5f762772cd999dd205b225ae1a9742'),
+('29840','cf1febd860eec92c09779ec1f173f739','fc923a8c816cc64654f81e4acb498d4d'),
+('29842','e353ef3fca28aae2e35c3c9aac6f149d','ba9d59b50ec4eb8ac381cfe596bec55b'),
+('29844','eabe451bb3f4edbb88418f6b80f41988','98663a0edf048b922c91139e6ecbc560'),
+('29846','c7f8b605de246833bfa3c7779c7928c4','db88bce28e8f30a582bb14036e6dcaf0'),
+('29848','299f990001e0d97ad649e8d4a8c4a2fe','26c245fdacba75de63147a382595783f'),
+('29850','a4e94ad656cf6e2b9a3f5c3a97d5a9b2','af0075d2548722629c8271f80d91c7f9'),
+('29852','6e3df4de77afd4b13bfca760417d28f9','26889a8de7e8609758e791bddced7a13'),
+('29857','6c73a755bfc4eba0e2ff75cff4ecf9d9','902599a33feb41e87a0226ca67fc1ad3'),
+('29860','a6e129c65b83703c8a4a2fbdbd67678c','535db093d781ee51dbde59a587cb9148'),
+('29863','a7bd04d920b07f80b6a32e212b10e2c7','a741746aa5f1a6488d6bb4de811613fe'),
+('29865','5d8772619c88bedcc9e3c6b1207cbd80','cab88fa52aee2722f7b4fc92fdaaf1e3'),
+('29869','e5f22ed84950c9b4dbec8a03765e2171','36ad31d32c961c5cad5ac0c2843b9d24'),
+('29871','dfe4d54678ddecdfa14910d7ee3bdf13','2cb402fc8d6e0b421112ea84625fc652'),
+('29873','bf66c3a1672d4af5ec79c56e2c84ce4f','1b7c0705fd906333919228057211bbc3'),
+('29875','7311b3de22aa7dec6fdda24c449a55df','e77660dd344128dadc3a9ba7b848baa0'),
+('29877','c37b33e7eb66a14eff59381196d7369c','6894eab11e4c78d84d68f64bcc907942'),
+('29880','8992a0da7bd303a8f3bef520e32800e6','15b4ee5159b1c810af5d730b7060a22b'),
+('29883','11c88187d6124bdfcb342e44669b0294','9b7442b21c5190310895e2b13fe22afe'),
+('29887','772374bfcf132bd5edbdcaa2dcbf8b80','eeff5299d67f00191b299e654f926d9a'),
+('29891','7c6382342eb989f1b1b09286dab7d7ea','a64dc068d4df9207b80381b8b9eee9f1'),
+('29894','e42326ac5f4702d144f27c8bc3136d2d','231d8b259315861670424918bf15bf8e'),
+('29898','defd98bdcc526fd0252cd3d2d785574b','af4d3d87aaeea535ad58b9ab11230c28'),
+('29903','a8e5800d6ff0fcbbe5ac31d1bebd1dc5','0f10f6ed8bef99ae3fbf8671b11cf01b'),
+('29908','6bb6ed75f3c9f2a929c7e3d42150bf84','bfee8e58bbff7a9a283d187ee25bb1f9'),
+('29911','0206e89bc40ff546f071a32f66d66a69','add2474a8ba6de5ce1aaec1780b36781'),
+('29958','89b3fae6610ee9e1f2cdcecdc9e4fbe5','3cda969418ad0a046bf7d6f0c143dec3'),
+('29961','f24c8134e63e73533b2ad2fc5fc39ca7','bdb30d581b8a90280d0ac3a3a0671c8c'),
+('29963','9c5f92e90a59d8c449ff0c65ce8734bf','0f9cd2721d2afb777a9b3229034d2ab0'),
+('29983','f1c496726c9fc86d7cbc9edcc0d5d8b6','0a622ef8f1b317c04e750d80b12c0763'),
+('29985','182d8bd4d68a2b647e2edb18049377c1','21e794b43a8c9f7b478106cf65bf07b0'),
+('29987','3bca12cea57327cbd204d749e5df191e','778dd04e343ebbfb0fa7c7ea214e2592'),
+('29992','28755d788182ea3b817c1e95eb0c9042','61b6d0c8b49171faf99e5f630854dc4f'),
+('29998','693df7a4b8a263b075e4e5c375eb0014','db7160a5c65d1fa33acf20a9c9ed5430'),
+('30000','8e1f2b8b9060275b8ca9924964bfa5a7','0e3edf63cf830def5d5fb616dfa825f2'),
+('30002','85511e51b2f2230b178e85784e36efd3','bc89e658a0ba1e22739a85449d3e3c1d'),
+('30009','00972e1d46f80c94e37d96415c9433bb','aa7678767fc51bcbbaa1d9b2f4d393ba'),
+('30013','1dbf729ee78370726101e9b02d089f6d','def645356b358d7434396808e2d6c3a8'),
+('30019','01b5732f8ab7df9b951cbc8e5a167a14','b970fe863bb4591d2e8c3b493fe1c3ba'),
+('30023','6bfa836988dd20b06856829d26e82698','b47148251a6cab6a93f5190af08eb5aa'),
+('30025','bb1b01c78ce097b413c2f8e2a4669cdb','b515f258ad2153aa2076f14c10df3bb6'),
+('30027','98eff23e8270b8d5cef7157e1dd8550a','de5de72e14785bfe6fa5d66226dfaecb'),
+('30029','6ef13da2a66ccac8c677a8e143767515','d9299fc030785d5a286efe454700edcd'),
+('30031','db343a9f88b17b2655b8c8e235bd045b','06cd1455ae764e0146bb33dffe2386cc'),
+('30037','4d4ea38e115e65f87251c5008f109f97','b63fb1a159ad483541ccfd246694be95'),
+('30042','8d2ca5c921c0a2f97302a90dde9cafed','12ac0b47fe514c2411c7bdec7a9bba45'),
+('30044','82c7d7bab4e799e71eabb47e12866ccd','8ce0abc00b2e90046046d2925581d1c6'),
+('30047','8a37293f5b3bc95ab640994c85d76ae7','b0b802ab94c5d0de5171a39f65135d76'),
+('30051','68087606b6fd3d700165f200096bb561','105edcc116a36e29cf735ac29e83509d'),
+('30055','009f674e01e72fa04be1e9671720e6b8','a0983239d24e86461e712282b95ad3c2'),
+('30057','3ccb4c091b80759f928ff5d6d3962b48','3425610651c316e11ba640ea7803d154'),
+('30059','2f175150e8dc4703d3994c49c09e991f','ac1a0a10a74a4ae58f05b2e78a0750c1'),
+('30061','9fe7b5203a506ecc61171961bcef842d','c930eba2ac1ce8c0e164bec5ee3abad5'),
+('30063','e244c3156e20ff5f35f1c2865a8693e5','0c8c6804e8c9b84d7166be22c4990c4e'),
+('30201','40d1870f07a6a9f0582da18817b67ba0','4832bdf6b48a46b4a1bacb51fe015ed3'),
+('30203','b65030bd95065b61c2e5d221dd16f8bf','892053e28b6b046f189c5db8ec1e200c'),
+('30205','5b4b205370e3f801f0f56ed2badfc402','91d82067df87b57857919d2275f7e81d'),
+('30207','94ac4c259e37dfa478ed38f8c675aba1','2b1c6aa4f92f0b13af3c8d9e4671a062'),
+('30209','871d1e3366c7d913e53085b8df8e208e','6c9e8cc404459041acbb74d67c408454'),
+('30211','4fae46caad4683cfb0fcf1e68d9b1a9e','f540439b6595dda8688edcbaf6edaf72'),
+('31235','a1dc7035e06e5a8c2a6efa2b33d2bf69','1821e081c4b3844795e787af104f6655'),
+('31242','9c13b15f25eeff24d363ed33c2515d3b','82454769fed99464e984eb80350cf587'),
+('31244','4ad969d58c74ffbbcaf3a3ae60c27062','bae4677ef4ba335fa96b20bacc2d3dd9'),
+('31248','9228550a816e2c1846b3d46f74017800','900f3f34e4b19495a98a2af2ed6a7825'),
+('31253','a8086cc2d13fb38e6f1d25dd3a24016d','260ebc44fca9b979a3fc7f8a8c3f5802'),
+('31258','8f849c0e56cbe37c1b7935eb9102145a','fdaa73e7b41b35da4664e7a4c37885b6'),
+('31260','5bae6292de01f5df7bf63b17c3699265','0c3fe496c288d2a0b68c500f775f98c4'),
+('31361','58fc4897878c60d08ac28d8555618939','17a17b737f548f53b280e82b3c5bf464'),
+('31376','b44e300ebba29e06dd9479add40920af','ba8fb6f9018693d1212ac1cdf7406775'),
+('31378','9a50bb35a6c377d7af411bd221b04918','9286b4c8a2f0e4f402e0d3be7c862773'),
+('31381','bde0bc493f42aa777c085107f601910c','6e59e15c9b9b4b1eba947aacdb842b38'),
+('31385','30861196804e4c5091eb960391e3db85','1b9c482c786a876a3cd113f184497097'),
+('31389','8ee9aba13343590e61e59c706ca3c35a','2fb8e8b64fd29f9d1b94ce2b1990a7f5'),
+('31393','ba3229f693ecd5033233f827016b2423','43297ef807dbc6df5cf9e4f2fb33a703'),
+('31395','8318dc1427ee433db7bba87bc54222f4','49601ce02e97c68c5e5d4c912b7e2cbf'),
+('31397','3d2c69689ee3a4ac6c3e08825f2eb477','5d7e2958110a3fcc2fc07e3e046adc3f'),
+('31399','b23bc2bef2706fd2f099c1c75e2c0216','ab6c371199b91e2192fbd02743743790'),
+('31401','ddc39b225ab58a5afe0efd508ae538a5','b61e94506beb15c6b0c7791708271e71'),
+('31403','c1f3c655298cc96fc8bc51d668d5e96b','d563a7ba7692e47581d867b0c13f7a76'),
+('31405','9a2a8474abe23dcf651348f197ec5e94','0dbfe19f0b2ae128fe84be080617c4ff'),
+('31407','9004be46d27aaef41435cfce1160a22e','ee40bb89860375878ca94c185f7d79a4'),
+('31409','6c065950b4fa47d9c61234456a8f8c7b','e46f0b662c399353a84cc956fc38edc2'),
+('31411','0ce3a0f0b93cb81388d4bae6aaf8647d','372224a4f74a105d18b375e247b1fe0e'),
+('31436','6513bc9dc1472bf8673d8092c8963061','a4dea6a8ddb00e96efeae4b39b322557'),
+('31438','c7bd8369db53f8f8b09729abf8a7c970','a6851dc2aeda2833df0921c487ad120d'),
+('31440','ec3499ef5b214e65ba610464d6fd43c3','caa69227db314e410d7070248a5dbed4'),
+('31442','e89bba74c2b44c161159d59ff172336d','7496232f6b89b7a0bb22140fe89c1361'),
+('31444','03bb687287cb722ed6760cb12b6ba869','e57892dad92c952d69e7582e5c32a562'),
+('31446','458e08d8084cf9ef796d9fa0424c5d9f','2fa2e6b1bbe5096d46e64cab3121b58a'),
+('31448','173fe06f89c1793c08ed73659378165d','61d958e773a26804ef0b30a530f7d584'),
+('31450','36bc9398fada6f3e47b7e7625011cbbe','37aab20e5273d7d26ad085e9035b2e07'),
+('31452','80d16c23245755fddedf32fa6c1c0f01','9a50b2e9792cd089bcd17a39cc0bfe1a'),
+('31454','0d98d00956cda35ddf0dbe0db8e0ef81','94822dfce30f22e7c802dd66dfa122f4'),
+('31457','73e36e343b0b7c92a1fb63ffe14fd729','34000ab9a1b59de1728d3ac5eea192e4'),
+('31461','2ee964e7fab0a57a04d0c357c864dd37','24714795daf627ec00d2c80615a5e4d2'),
+('31506','55ecf9dcdb16915c604ebe5c867db824','b3a56180e97ac849b12784769487e26e'),
+('31508','7c48f3f2d2bc9a181a53d02f1412a2d5','b95e2c6b30e792e97c7c6ebe14e9d439'),
+('31510','36996ee8a1acf14babb61cc8f6dfad74','4b89f08e234433a944370c3ec253fcd0'),
+('31512','508d6e14af6ac0c488fc63fb6daed546','57b55658ec7b06ae88eb3f18e163c778'),
+('31558','3ff77d5d4edcd9893a84d8cb891f5706','8d0fcb0774b3e663e0a9f8babb4c5faa'),
+('31638','c3cdd28545b4ffff1b60fe1d3a981885','a28d0edd4dc30c99521d0e7153e84bf1'),
+('31648','15bce5ae72f886b577d4036ff15754aa','255b964a7ff2e03cdf80e2affdbb035b'),
+('31650','446112c9641a8037fbf006ab88103346','1e603e307c061dcbb6bd6e988abe162c'),
+('31652','91335230468b76f2dc911171547f062d','c870bf2ec5e9daaf4fd543953a155908'),
+('31654','c5f296ca0cc5cfb928814410562abf17','2e20685993161f9537773f820a642cb8'),
+('31656','2b3b1be66a19ab774d2f0517cabb01c0','ef7409a69f331a4effbc557fb215cc41'),
+('31660','bcbaa59f0c57aa3247c047db6f2b08c9','ac394a758dbcaf9c0d7686e6d1a60230'),
+('31662','e5b7e0dbc2ae798ebcf836e2aa25d630','a7fb32731098069290304dfccd5cd0d6'),
+('31666','de5b44a72cce337d31fd85abcfc79b57','5d0accf50786f45da98fa447fad99b12'),
+('31668','941701ad402cdaa6d996fdd7d7096944','3fb58d7fe3151c8bf018de2d7c506256'),
+('31670','4ad82c03fe9215a10cd10cf83186b640','da0e8612d0686b15911d492232dfa734'),
+('31672','41bbe9a7e598aed505e213bbdb03447e','d9cb17e2678884ecc0c00403613ab806'),
+('31674','bdfa2f8a9de23102c0145af56db8271f','36b71d756363ccb6986fbabae9c76714'),
+('31676','7bd0119d2a877843fe695c2c6fbc224b','0b80f75d4caac402fd4f13a5038d0fd7'),
+('31678','f1db6cbe2c7db3dc1e0264d1b09f5444','5b5967a51c77e1c3da63626520489579'),
+('31680','d5d8a62d6bc2a767315ab8b9e747909c','bbb2dde8d1342e0b7ddefce69f15f885'),
+('31682','819bebdbc0d0e6b7bde0c1184062c209','44ef5cbd8b31b07cf0251d1dfaf44bf1'),
+('31685','e177861177f299e433661b6168d9e1d8','9a74026c1121cb4f031985e1f0c698bc'),
+('31687','c5a06d232f7710b332a199010a1ff5ea','82d432fb8dbc6d88f4725ba12bec0c22'),
+('31689','8f3b329e19c584ef0111083f9a75477d','5468e8ca9b5f72f433552ffec8de1ec6'),
+('31691','9e7fb9ecf5e3a4fc9c8a0e33a4cb58d5','a349f42ae4cbfc6265265d1d09064113'),
+('31693','178acc7af07adf0d51f8765f63183b9b','c8871c28a3a88818950349d10acd8d2e'),
+('31696','ef4d307b20172446f73ecbc7a9525df5','f640678e2e438e8bceadaf7e8f9da416'),
+('32199','f64b55af4adff5852e3bb1085212aec8','b009e71950bd23e8faa94b8225cf2a26'),
+('32201','7940efbe9dbe3204ec8717c4f83e8f03','44faf79f0eb61d9470116177fb003ddf'),
+('32203','73c12f7786ac9d3f7ec39893f119d9b3','93fb9cf2dc66816ae9f18761b2a613ee'),
+('32205','03b3b8790ff997c3b1e6dadd52d3aeaa','b2262fcd98758d0ffa71b36d27fc6542'),
+('32207','4230bfc82be84eab32b0b90e19680709','5ef8c0227adc5981119da9f16ea3d8fc'),
+('32225','ff6ebac127b1ab492b2a44426f40d8a2','1a0396c858050829340f6ce0dc7a98a0'),
+('32227','bfd736a71567632ad22bb93fc8aab553','08ba68169085944295d9448b1c457248'),
+('32229','36c50f7a810ac322e3286a5d0b1a0f36','fc8009b2ad68c661cdc53dac16b1ead6'),
+('32231','90e4174159c3a49de07773d1a16d3478','6b492662b11651f9ef769858bed3060c'),
+('32233','8c700159b036205f833ceb0597dc6187','660576aa6e7018da7bbadd4aa29aef3e'),
+('32235','d479805b34e81299a9009e3199caf170','9b6b05105a8a2d5bd49778ea4af43c3d'),
+('32237','ad1a13cac32442f56398f8beacae5b29','983aa8260aadd90937dfc7429b42a999'),
+('32239','36fc37bfaf01f56f8d948776408f5749','704f165454ca1ef52c0edcd5422f0fa9'),
+('32241','76db661f43bbdb653ab4197fd6182f97','f5117da047969aa0606e4ec8ff80b94f'),
+('32243','3d88237e8a40d2c3046d9c27f8a373cd','7d4c2935af770f36129dd64cdbc477fc'),
+('32245','d0d049c2c79a73d307b0e2d53551cd90','dc8fef7ec91e5aa599587052ecc43142'),
+('32247','ee06ad1efb1331c6bd0a02d20a5f2b17','c4662ceb0ea9bab828359b44cf654dbb'),
+('32249','d964b0c3b7f747093df446b4462d34f0','660a48209857630f9f9ed0e6315b091c'),
+('32253','6d1044e3c300edb056c189d97d12d69c','32763290b2f7a442032dcc4e63faf474'),
+('32255','7d736be11f8432e940d54ce64280ab87','8aa4b7a7c5a724b21f1afd8799fa9c68'),
+('32257','22bfc83f3e86cfbd7a38ec53202ea735','82fed99c2d0f702696e7cca44e44db4a'),
+('32259','822519da1c9ef4cbca7b6a46682a643b','cf847fca62f72d18a92cf87b7dd6405c'),
+('32261','d604f59b8db7a4efc057060e734ad1de','842e2eeeec85a3d713f4dd4c15abb8b7'),
+('32263','1879472616dd4b30ef3c18bc9be19129','6a0b044138072a77b00da1a5be23c272'),
+('32283','bab92a01cd1502e212c6680d2358e2a7','4945aaa79d931f5cd05c9dffd4686865'),
+('32285','25ea597b7f25a12b2db54712d8ac6957','c1c17f5f9883fd94b18268126ea0e6b5'),
+('32287','de8b397ebf965065be72abd055d8b548','90b170eaf267d997bae6300fd08214d4'),
+('32289','b0738528febb79ee1c040bfaace2f9eb','2bad397eac38c503344434b1adaafa6f'),
+('32291','65614488f071501ff84e1ac9d4056aae','7898905ddba1740ec59ea2cf2eae8d0b'),
+('32293','5c1fcd8c239e0dd3637b9ebf825e2ffc','e636302ccc677db691873e32607802b8'),
+('32295','b360d212e45f13c71de2abd15ee3c357','278306c372d57517c51e04c6de20e517'),
+('32299','5952fbf94686f2820fded8522985c0a5','b1c34dcf1555b0d0c7ae53d18d6c2052'),
+('32301','500f63a6668d7cfbe9188cc11f091f2e','c1acf4799a02e3125110f874bd0e600b'),
+('32303','f1dcf4a61ad731e11d040d2517c378c3','741fae95ee079cc50d8ff286079aa5a4'),
+('32305','8fa7c486360631a56b0f35c88bfe3cc3','37978747e578101e418fcabec8266ba5'),
+('32307','31bbc3416799d3cc6956fa1429fec5c6','6b4580db26ac5a671bef083161739493'),
+('32309','cd2e13803be35a741f7ce3e6aec57d53','03ee2ffe64ead69d1c6a32252d6b3cb5'),
+('32311','62925c142420e96315edf4a1218fe195','2421b333f40492fd0cc33cb47c980d14'),
+('32319','5ad4df8ae17b7c89803febee7378ff0f','eeb96fef44043bc1c533ede1d7bd5a39'),
+('32321','d46511ce1ba8a3c1c6ee77a458a4676c','ffcab0d99133630f5ff362d9d0fd8834'),
+('32323','711d0fef8bab18c4dfd6cc422eea1af8','b22bdb69590357376786d76ceed96eac'),
+('32325','e917a2d1803046f45890834e3c09b794','4fd83522097926be1177a29c553bc187'),
+('32327','4cf30d8caf572369583660661eb4883f','fe5c793fe7b078d0aa867e16f7b84ed5'),
+('32329','e0f7e589bc906d8040c7b24331481cd6','17453f235a8dbbcec0a7dc2b821747fd'),
+('32331','7a9777f7f7ac095129b2a74b41dfb0b1','c4430f16c9fe318e27a41a12b62502ce'),
+('32427','efded7aaae03c4a90a1c0a8b9685d8b1','3b9785f28c2484c0c1c217c07b015a01'),
+('32429','b515d0aa8097cc06a9cbadfb80d72b7d','12b95e2aef60b42670edc627bf11e186'),
+('32431','5040438a470f8fffc1829643aadee9be','e76e8a81eb6f8c6ba94a9f5986381123'),
+('32433','8456f612fd7aa70990d3bbac63f4363d','c8124da857caa51e0abba6f555dbca92'),
+('32435','e8e746d7d3d4b0f5f9bd8f285602b011','fcbfe7aae27cc6aaa4c4e505f0977dd4'),
+('32437','4b9719fb800b2028c2b75c17a570d229','a5486903d0ce0a92d07598e07fbfc1cf'),
+('32439','3964e8d58bc56b721ebcabb90843ef7b','9a150c2f0e639563f676c142cbc34a7f'),
+('32441','629abd952ea06258505e552d6200a280','88103621eb3e0a37fefba46765b3c49e'),
+('32443','0bb958a4ee496adacbfe878acdb15ac7','09429c340dcfeeaa187891a152fa7b1e'),
+('32445','0370b1b0ecbcb54bd23e423dddf8adaf','6c480e2f0fb77cb4d2b2376ee835dea5'),
+('32447','852ec117559e61fa40493f47946e9504','1ad51516b2def189fd97b9918df3e45f'),
+('32453','9c6d0910e75c404ccd56f46b181955c5','2554811adff625fe883f54b3c93252cf'),
+('32455','afada800ba91a32578dd8fb4e517ec53','228eb3317313b912277038041c24a71f'),
+('32457','34f5635eff150142205fb0cc93dc6d6a','afc667c3a61c7b7d1a4b442c30341c79'),
+('32459','afb02ac9124edfe9d9e621e867c609a6','93eba0781cb724f70b33b8906ff7ce51'),
+('32461','5367442949bc2c85a702ea7276ac06a9','a0cc1e819f93dbd1aded23f85967c927'),
+('32463','1bcd333a6ad35729a2adf3d5b2c39c31','eb550517e67f53bf7195fc6ef74ae0d2'),
+('32465','a1acfa2edab334d6dbcbc4db55c904f7','b1e844b8994b4d7db0c9e31696796f53'),
+('32467','f9ba751c75967a1a804fb68ae89d7936','a15ecfa66eaa173395a12cfd0d02812d'),
+('32469','ceb5d72fa8af4a21f8d3b407b9dbcc43','70406e95578c5871b6280047b69a2bd9'),
+('32472','2b350def942ba8ec7fc68eac5d945559','05062786a1c0726e6e37d2a789b64f5f'),
+('32474','eb0ef22599bc47c53a51087faa149919','594865590766b51e5331c61fda01018f'),
+('32476','caf4196be0275e3aa605608ce84160c4','228e93a19d27abdf1bb84fd9820900a7'),
+('32478','68f16237598ffecd16add7e560b006d8','b4a0514d680188bfd126223e0c9b519c'),
+('32495','07d129f3f0a4c199f78accc054473071','b5f110821d7fa277bec9ab0b78dd7ee8'),
+('32497','63f29fec1328f0d3723fa09b4b7c7951','95ce0eb2ebb313e48885009edb625d5b'),
+('32499','5a94328b623d1f7d2c603116aad09783','409a22b64bd0af262fcc6eeb7fa710e8'),
+('32501','c9154e317bcf331a978f7beffd27b7db','80a908f6b2244af747c2e4f5242f65b0'),
+('32509','4b462ef21e2a25ee4eaf2820c1bce5b9','78e2e6b4dcdef1a11298b387e178bff3'),
+('32511','ce16f1a97e48072f0daee4106c4b534f','0fa8f6df4e198ebacfff961cde6cc2ca'),
+('32513','ab6d5df47c4db6ec9fd91b41420ee416','a8bc5df20db1d6534e6b304ddfacc9e5'),
+('32515','d283555decc1b21c3c1f55a0b494bbf4','5ca5c211bfb60fe09edec0aedf086f42'),
+('32517','30e6986d5ea3e0422cf987db9c1327ec','036c41a4c735cdeb19405670751f210e'),
+('32520','43a10946682866518bf703a3c3864a55','44a9d0a566b29e30873f007e31855e6c'),
+('32531','8b012cd6087f84619a252445c521d457','f3cea2a6b110e76f8fdefc048a375548'),
+('32533','41157d32cf16708b449f471297dc4f3f','812769f85f9e53ff99a86de2ca875560'),
+('32535','d3f46b3b96711fe7a03eaa806257d908','b02d9a791f0f46d7ad42feb9f85422c8'),
+('32537','ce2a77980117993c31bfe87c871bc764','4b19686186fd5d8bc001e0c2832d5498'),
+('32539','0733c7e1fabd7ae6ed1d5c2a83a15f5e','60b104c79369ef419f6a23c82d7bfb13'),
+('32541','caacf305ad51978fc0e7b36c41195d4b','bc278a85637f322bfeba36314113b777'),
+('32543','10e6384e1d10bfe0dcabd6639664e046','d7ca1327e3d371e99ae684a68667ad24'),
+('32545','9d4321790daaf182529b1daf42b53273','b033624765619178f44be87185e59122'),
+('32547','cef044d2db2ca4a68f99476906230302','6c622e4f0626629533951b05b7aa445e'),
+('32564','4bbb9570dce520d208c600486c1b54ce','4e427319411d6fc58293794c81bc675f'),
+('32568','7ea2f1b0d19f9be857cd46bb6ac69c3d','826702cad0e9a57eed7b1f0bc34ecb2c'),
+('32570','e9ae84e31d76a831c8e3b3bf50c8ce33','3a48e1bbe75307828ab40107f648dcd9'),
+('32573','8359d08d3219a84a5af93f101a36a09d','4d6349f0d2306c951078317319f8c8f2'),
+('32675','969c333869ecd3dde615c3bee1a34dfd','26a65ed61b75e3890444284748cd1bf1'),
+('32677','0d999a8302c3e8830927377739c7fb4e','066768f2e0bebdbb139a822e9663af72'),
+('32679','50a8b3b6b4f31b3e63d768da80371651','cdfbea19190e0f1e78ad718fb84b0135'),
+('32687','815961caf8dd2066d3cdc871258766d3','28335fb8d080412b5f441c71e568cd12'),
+('32691','515f6888198247a6f81ff98d9a7d7b82','289a49a10acdada01152ba563a95cb46'),
+('32693','c9d439cd10e915efe565e582933ca928','a00123378ac943d69efc82c2b59ca20b'),
+('32695','7620b587ab2644886660fc9b5eae88c1','f427dc9cf34f35b9da36363caf765e0a'),
+('32697','1a914c42646d317afdf3e67ee9d311ec','588da1c9b18b2dd4f8e6fc6728e31428'),
+('32699','6f3dc553f31fb1a69465edee2014c22e','63d75b69eb2c69f0193116d352998224'),
+('32701','562fd09c02cb122893e8fb9100630ba6','ee52705e1565dd121bfc54f1c1df5fb9'),
+('32703','37efb10b9288bc637ee2b036bef64ef0','8e8274f60129dca860738669a22f46c6'),
+('32705','da34ece7f857ebe4b7c7b0ecfc8172a8','48ba7ed6c87297ca364cff616ca3993d'),
+('32707','bd0c614dfa0808d6c5b243fc4b79f240','9a0d7c0a114a853de3a9e08bfe380c78'),
+('32709','17d493f9810d5a273e7479b52adf2f79','a851f574c311244970aa958e16441436'),
+('32711','c8c247cef030f5ff8dbfae6dc78b90e5','d9a96220be304b2bcac680f57db44acf'),
+('32713','405248b6b3605e404da3e7b50c04c9e5','7c502e3a603dd6c274f93d6b281921b8'),
+('32761','7c13a9afdadb263e60cfc39ef027d8cb','50267e582a75639f19edf35507d09f85'),
+('32765','c8c00bfaed88eac56cbb1360be9f376a','5ff7aee945c29200180f5fee55918ab2'),
+('32767','2c092e6b72a26a2bb4595b49232c059e','b8b8e951162df4e6c978d59a6214cd59'),
+('32769','0f39839a4bb3a882ef891afa3523cbbb','6fd7de0e5a2f9e22f2c44b68892e9972'),
+('32774','2e83e733613abe325e320f3adc18a423','c6369964e7e452d83883e23ceb9922cf'),
+('32779','355951a23d705713a62a352ef8ebe88c','1b98e0ddac8293d493a2b9d4f98e6a9a'),
+('32970','539119a21554bd2963d45650b8b0811f','6f6da0d5349692c073e0490139417473'),
+('32973','9f61a9c80d61e4bb71f596f894fe9f4a','8d67c7fe8ee462f4244b2d729a4b9892'),
+('32978','ba4195927ca045224e27dc5f1c9db95a','5e76eef5291247a1e72f03a47e663279'),
+('32983','3572fef8aebbf3a8909e9aaa1af13aeb','9a53f36a323d458941c5a1459ae883ed'),
+('32985','dfa4e112448e60fddb6b698c3622ff0b','530e2aae07385953eb491a745c0d3306'),
+('32989','df68a43f7d26b036e7bd96f7d016abdf','fb7abfdef4f1ba85bb2ffbadae1992e4'),
+('32991','349a8f0b518bdc27c47fe5ce45bab0a9','e8b84ddb90fc5bf86092883a0852cd30'),
+('33104','ede48196b3f924b7eabc6a5d7f801bed','0fb1df04000bb62672b3b5c5eefc56c5'),
+('33107','eceb01d7816a9718d8000983c86e99e5','9729b0da6ccd92c481398c1e7b913392'),
+('33109','e8fab0424635fdd3d37d0dce9c335b68','7e1a3ebe7cf6e1625c81d8eaa38a84cf'),
+('33111','54f80c98da13761a9cfd61dc1100235b','c2b4076a868e3523ae446d17e4c6a196'),
+('33113','186177c695953f548253ac93110c9444','a977292b64cb9f48658deff12760ac7d'),
+('33115','d6804f59a9f9164fcc13651d0e3324d9','fac97561c92e31390f7139d0c817ee56'),
+('33118','d316709fd6081bd2c7a3f6c733644be5','c7da6d6e9fc26d830cf54ee00a349e72'),
+('33120','be66c6426df5eacb80d3292fecccae20','cf02eaade3478ffebe2e8ef2aaa374e7'),
+('33122','99fdf4f334ffd30c808ed2bf913e8828','dda9ac1e752795dc18fe3c435add5b5d'),
+('33124','c6632e1b5d2aa80ab86500d836d116ab','2f5f804c45f592c5b76608b9ef6a23a1'),
+('33126','a672a0dce5c942f2b8d6323f60bed3a2','131c791d130ae71279fa7f839ba6b731'),
+('33128','b8104e45f1d887f11cee1f6a69590905','4fb3f0bca08378d65f4885bca27287a2'),
+('33130','3f6821b47bf1ca5baf51a7317c11f68d','6835cd2d416f5c745fbce7e09549c425'),
+('33134','54de8778ec1dc5465a50285d353287a5','0e93c7683207334508773fd3d160e9ef'),
+('33136','cf28333fc73167e09688f28d13a316dc','fd6c01a913a530bd46de5a5a8ea5372d'),
+('34118','a12092304499f9c67ef19bbfe768291c','cfa55d71a4078942970869949a987771'),
+('34195','d33c8ed0393dda79f10ec453b7b43d05','858061506010cdab313485027f805836'),
+('34197','db038fb53ab8be157cca464359bfebd9','b25d4556a97856546ac1bef040446159'),
+('34199','df3244f228e21d1af45aae4927f36c82','3c2c53c3211b5a538a54d0a0172a5aca'),
+('34201','5bcaf23086cd7b0cd32cbd0ced31ed33','4c135f3a8498f573adef8bd17e048d30'),
+('34203','e04f13bf9a2f366ff54fac35d6bd4d40','423a91f1785ec167e66ed2d2ae96ac0a'),
+('34205','cc3a018f5945af0e52c88a6ddf519339','29a9079bbae95c71c2290173e489ecbd'),
+('34207','63ccd68822862be70ad9369b32eff0bc','e0c89cf29334e24d809f8cf67a6b7376'),
+('34209','7661a413b47bbcb88fdcf18333570221','61a3f5ccc09df34e9c926f839cc5e38a'),
+('34211','f6c72dce143b00db2d913b269a556c3a','8f1efe7866f3d3f2b7f162467a3b61b7'),
+('34249','e66f9c0e879da3ca71df82d16024e98d','858061506010cdab313485027f805836'),
+('34251','4ba98b3926e8a05ce27ed4c5047a2770','b25d4556a97856546ac1bef040446159'),
+('34253','33346dfc3e0f75628dedda4e0d7802a4','5ccdb73c208c0abb066e30172fc52e57'),
+('34255','20837e5228a2594aa8ae3ddc2c2d8ddb','4c135f3a8498f573adef8bd17e048d30'),
+('34257','fd3ce713fd24e8dc26aff0b902f9948b','423a91f1785ec167e66ed2d2ae96ac0a'),
+('34259','6c34e6a8e41d7e7eb256d2b5d114823b','29a9079bbae95c71c2290173e489ecbd'),
+('34261','a38da77148305441027b76e0418e0ba2','e0c89cf29334e24d809f8cf67a6b7376'),
+('34263','2d2a87437a2252ca49b09206c47517df','61a3f5ccc09df34e9c926f839cc5e38a'),
+('34265','0563890f6ac6721a339a7510509d0de4','8f1efe7866f3d3f2b7f162467a3b61b7'),
+('34441','0a168cde5b4eb4f1e21739510f823e56','5d219f15aff944a439e4c1e3cdb998b1'),
+('34443','b7b7481ac1ae760d97455454a31d67c6','6ecd9fca7a46daebba03d927fed3dc12'),
+('34448','b9ca8fc30fc8872ad09a1c6ab28ffd85','6bf3920ceba99210b1989e371c43261d'),
+('35064','6e4dd07ab1160090a4b5b26619c6d974','21362e5d6ce1c6ebde63fcc62f098af8'),
+('35066','2dd6307ea009d0997017b9ddc6b375a1','dd9602a0c903d0e28ad535891cea507b'),
+('35068','e0a13f0fbceee846296782db321f0d7d','742e73488f864c824611efa96489f478'),
+('35070','e28137ee6e8a907647e820c91fbeca64','4b4e7cb3be357319f00400838469cdc8'),
+('35072','e2486b09428a38c104ebf44b68a1317d','0e19c6771fdb061d16632086406d87f4'),
+('35075','c31aa74e897e8f5ea9f953a3eee069dd','06bdbd4d8dcafc9dc992e53c2eaa26ca'),
+('35077','75b88d8e8361d5d3f8b8beae88bc69ab','5417145b6b021012ef5e082d7b92be7a'),
+('35079','a0281e3a625946dbc48843b037dbec87','ce4776ec2caa75385bd23411c5458fb6'),
+('35081','25c0bf345236d1272e560d5227328d02','fcc6326802df8e552ed2e494ea5b1de0'),
+('35083','3715336da74e2ac3392a34be545a1f70','dd61aa56d3e244f1e51c6c44b5806e7a'),
+('35085','c9811bc62de8191b0ec561fa0e37cd6a','e8097b59cf710f249417d29e28e426d6'),
+('35087','3096c8b978f9e1e0bf5b45a9b257c68d','4adb7be618efc295292ade3976d38938'),
+('35089','96bab7bd51c4b3c8e6aebf33039d5c13','4cc7791b5c649a7a89b5681c71fbb715'),
+('35091','c4363a755573ac4635672863e561f6cf','6633b2c6d835e0bcda439653612ad963'),
+('35266','bf710667a13ba70ada22daf35cf04236','d62efdc33794f4bdc922e33e83a75610'),
+('35268','add68996ccf070c51196784c883d9d9a','5f7d79c237dca26be7028702bad10db9'),
+('35270','1ed4c66bc86f1d311eb7ac16c4a1d0d8','cbda829836dd92f5e4c317d44eb50796'),
+('35272','0f33072cc0c78aef72815222f67957be','d13f3c39257707d3ff3bf6ad40e2c4de'),
+('35345','6dda7ffbb9c95a2b6c4d006ba7f7eba0','5e5b50325131b26f208277acaccd0234'),
+('35347','ac9e3df1376d2b104c1d044c3e9e1e9d','b78dde41a4ddd4f14566e65d42dc56f4'),
+('35349','bf9ed631e9f6aa3cf8f5a5dce521c9a3','6658d1b0fb3f5e1126ece9e88c064d9b'),
+('35351','ec43d86576d0a73b1401123d859055a8','260bd85f3a69a42c91767516c271afba'),
+('35353','6a523a368582e6524e62b7d282625a0c','42c58f55f0d72c28aee110219605b784'),
+('35355','28c2e22db68569c0b02e22c9e0b5efd7','19654134cc3999cafe6af8a3270aac7a'),
+('35357','d6d8f2e5bfe0f8107d4ab61078a290f4','271afb898095816c4543490d17c1d167'),
+('35359','bef27fc534920b728bc0886905ee9d52','b69018029f9d966b45ef251dd8ba155d'),
+('35952','912dbc43ff31d5a27f6763a63079131c','4a3d301618b8add138489d4f140526fe'),
+('35954','4296fb0908048680d43a002d31b483c6','c9a049b32db0e45031803eaecdce06d5'),
+('35956','49374598252f18112b2e57070c0e19ee','3df3daabf96dfab60ff840360adba0ad'),
+('35960','9e1f1f460aa9231f0f5000dee2f624e3','4e4e93e49b1a4fb752dec6ed28fc5069'),
+('36568','8324a21633e2c0ac894dd179cd26bc4b','7f2cb3b71916ae19bbb2516d2d197dcf'),
+('36570','1d28c15baeee0664745a041d815d64d0','c60c8cf75754258609db7754ccca2c7a'),
+('36572','5a016bf12cafd8966e96a78ccfff67f1','b49fcd252b301201c1bf865a886a919d'),
+('36574','d7df62aed9cab8f40816bffb07e3a76d','403986ea0f955bdca40c4dd1276974ad'),
+('36576','253d35fbf619eb5521e881300ec7eed2','38c9ca26410624f24f8f70792e21e16f'),
+('36578','aeb26308db7718747532905ae535782b','77b98e80b1535f4878df3d63c415b287'),
+('36580','2f33c796e1a77cd0708458011747fa04','ea62fd928ae1a4ae4a7c5bc15793bbde'),
+('36583','8629b5018adf78f552558a179c4f8e2e','140ba9b5aecc07399348caf04997514d'),
+('36585','6502a9485eb62636e6297ae75c2a9a04','032409398c0e13c94a84517eeb529690'),
+('36815','f1a68bd432ebbe64f1691d34c7282861','c9f181c68d4081e79e9c8caaf4a0d7ba'),
+('37049','4c38fc843cb4999946f9d0c668a225d5','f1181465c0215bbc3de1ce8892bf5f02'),
+('37127','653bf2dbc1566b0b98fb766a5fa9aaad','80345a82a9675cd1221f65058015b114'),
+('37129','75672ae14951daf30f5997005bf32dea','2f6da519fef59f5ed94f7b83d996efc0'),
+('37131','3690a82efac8a83c2ccf1f2a86b6694a','987bac31d7426e603b896157615eebce'),
+('37143','5889530af328f1038717482b9a744a94','72811729e97bc998e4e044cb8aa4e1be'),
+('39101','abb27204243d904689b6bca66ad70005','d9e479a946b6737c1d01564e527c426f'),
+('37360','d4d93c46e0b971593fefe65c03d9ae00','488d1367da671568db4a125d7056d8a5'),
+('RAL1964','5d39c406af9c8e2d561ab72aa8a52838','57d5d99c3c86ae908b5be5d0fa893ab9'),
+('26429','56057d8293573b1fc02c7ca201fab5db','d7357230681ae999a1d145da595bdaf8'),
+('37481','c3db77d9658107eeb8cd741b3bc37a1d','75b950af911efa5bf0085325d076a247'),
+('37485','2098d9b0317e2afbf352c7d946f3fee3','ef82329a7f578e47aa6fdab81f2c9bc9'),
+('RAL1922','a0e6a4dc07739fb7933fc8d3f57c093b','8b479b0ec556c21ed0b245d1d7300b91'),
+('39111','10f6edff4e1c711234324e1c520f35b7','6e5f95ab5af34ff0355ca2c8c83bdef8'),
+('39257','005a6234db07e7f3ab930f8aa19d9c7d','440fcc0a8898787473df1a60282a2347'),
+('CFL226','0c9b736ae8939944e0334aa310375c1e','5d5d52f161958240b5868878a6019f76'),
+('CFL235','e4f36c11ebdf8cea31bf27cf2a5400f5','503f2b991c5b9bdc2941ed91cacf514f'),
+('39099','47d805df8cafa0b2631bd0bf5af8955b','482a5088a33ea110424a1d42d73d6c76'),
+('39109','c30a7ce2931a84f03e108a20175fddf1','ccd70722e3d5146b2aa1be7e501cbb16'),
+('39106','b2f74614423d1599bf17af124e69b368','57dbfa91f9f04be4b8316e3caab1b2c3'),
+('39104','51aebfee7b863b0914844e6db9187556','83646cc0c261631551ae593d17064135'),
+('CFL217','3699522a207041ddb7d61011e8b607d7','a7743ece3af2bbfe22e58c503400de65'),
+('37607','77808c25695a69125f586e4c6195c561','e18b3290ac9ede60dc7359f04a4e8db3'),
+('37473','3973c30a4af088bcf69a840fe7e5ee83','87d44caa9867f25008752db78ab9f880')
+on conflict(aran_id) do update set fingerprint=excluded.fingerprint,content_fingerprint=excluded.content_fingerprint;
+
+create or replace function public.aran_stage(item jsonb) returns text
+language plpgsql security invoker set search_path='' as $$
+declare
+ k text := trim(item->>'id');
+ fingerprint text;
+ content text;
+ baseline text;
+ published jsonb;
+ current_version public.pareri_aran_staging;
+ latest public.pareri_aran_staging;
+ prev uuid;
+ r uuid;
+ flags text[] := array(select jsonb_array_elements_text(item->'flags'));
+ tags text[] := array(select jsonb_array_elements_text(item->'argomenti'));
+ codes text[] := array(select jsonb_array_elements_text(item->'codiciSecondari'));
+begin
+ if current_user <> 'service_role' and public.get_my_role() is distinct from 'ADMIN' then raise exception 'Solo amministratori'; end if;
+ if k is null or k !~ '^(\d+|(CFL|RAL) *\d+)$' or public.aran_canonical_text(item->>'quesito')='' then raise exception 'Identificativo o quesito non valido'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(k,0));
+
+ fingerprint := public.aran_canonical_fingerprint(item->>'quesito',item->>'risposta',item->>'dataPubblicazione',tags,codes);
+ content := public.aran_canonical_fingerprint(item->>'quesito',item->>'risposta',null,null,null);
+ select document into published from public.aran_public where aran_id=k;
+ select content_fingerprint into baseline from public.aran_baseline where aran_id=k;
+ select * into current_version from public.pareri_aran_staging where aran_id=k and is_current;
+ select * into latest from public.pareri_aran_staging where aran_id=k order by version_no desc,created_at desc,record_id limit 1;
+
+ -- Match published text and its source, or the most recent acquisition (including discarded versions).
+ -- The worker still records the source observation for unchanged results, including during history runs.
+ if (published is not null and content=public.aran_canonical_fingerprint(published->>'quesito',published->>'risposta',null,null,null))
+    or (published is null and content=baseline)
+    or (current_version.source_data is not null and content=public.aran_canonical_fingerprint(current_version.source_data->>'quesito',current_version.source_data->>'risposta',null,null,null))
+    or (latest.record_id is not null and content=public.aran_canonical_fingerprint(
+      case when latest.source_data is null then latest.quesito else latest.source_data->>'quesito' end,
+      case when latest.source_data is null then latest.risposta else latest.source_data->>'risposta' end,null,null,null))
+ then return 'unchanged'; end if;
+
+ prev := current_version.record_id;
+ if public.aran_canonical_text(item->>'risposta') in ('',public.aran_canonical_text(item->>'quesito')) then
+   flags:=array_append(flags,'Risposta da verificare');
+ end if;
+ insert into public.pareri_aran_staging(aran_id,version_no,supersedes_record_id,quesito,risposta,data_pubblicazione,url_fonte,
+ codici_secondari,argomenti,hash_contenuto,source_hash,source_data,qa_flags,parse_status,needs_editorial_review,stato)
+ values(k,coalesce(latest.version_no,0)+1,prev,item->>'quesito',coalesce(item->>'risposta',''),item->>'dataPubblicazione',item->>'urlFonte',
+ codes,tags,fingerprint,fingerprint,item,flags,case when cardinality(flags)>0 then 'warning' else 'ok' end,true,
+ case when prev is not null or baseline is not null or published is not null then 'review' else 'draft' end) returning record_id into r;
+ insert into public.aran_events(action,aran_id,record_id) values('import',k,r);
+ return case when latest.record_id is not null or baseline is not null or published is not null then 'changed' else 'new' end;
+end $$;
+
+-- Close only untouched source imports. Keep the payload and audit trail available to administrators.
+with pruned as (
+ update public.pareri_aran_staging s
+ set stato='discarded', needs_editorial_review=false
+ where s.stato='review' and not s.is_current and s.source_data is not null
+   and s.quesito=s.source_data->>'quesito' and s.risposta=coalesce(s.source_data->>'risposta','')
+   and s.note_admin is null and s.reviewed_links is null
+   and not exists(select from public.aran_events e where e.record_id=s.record_id and e.action='save')
+   and cardinality(coalesce(s.articoli_collegati,'{}'))=0
+   and cardinality(coalesce(s.schede_collegate,'{}'))=0
+   and s.data_pubblicazione is not distinct from s.source_data->>'dataPubblicazione'
+   and s.url_fonte is not distinct from s.source_data->>'urlFonte'
+   and coalesce(s.argomenti,'{}')=array(select jsonb_array_elements_text(s.source_data->'argomenti'))
+   and coalesce(s.codici_secondari,'{}')=array(select jsonb_array_elements_text(s.source_data->'codiciSecondari'))
+   and public.aran_canonical_fingerprint(s.quesito,s.risposta,null,null,null)=coalesce(
+     (select public.aran_canonical_fingerprint(p.document->>'quesito',p.document->>'risposta',null,null,null)
+        from public.aran_public p where p.aran_id=s.aran_id),
+     (select b.content_fingerprint from public.aran_baseline b where b.aran_id=s.aran_id))
+ returning s.aran_id,s.record_id
+)
+insert into public.aran_events(action,aran_id,record_id) select 'prune_unchanged',aran_id,record_id from pruned;
+
+commit;

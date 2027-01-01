@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { APP_VERSION } from '../constants';
 import { supabase } from '../services/supabase';
 import { useAppContext } from '../contexts/AppContext';
 import { hub, date, route, Options, useAction, useLoad, Status } from './core';
@@ -51,7 +52,7 @@ function NewIssue({ close }: { close: () => void }) {
     ref = useRef(new Set<string>());
   useEffect(() => () => ref.current.forEach((url) => URL.revokeObjectURL(url)), []);
   const context = {
-    version: '2.4',
+    version: APP_VERSION,
     module: sessionStorage.getItem('fl24.last') || 'Toolbox',
     year: state.currentYear,
     browser: navigator.userAgent.slice(0, 200),

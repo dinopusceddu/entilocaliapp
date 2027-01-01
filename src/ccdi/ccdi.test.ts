@@ -5,6 +5,7 @@ import { createEmptyFundData } from '../domain/emptyFund';
 import { FundDataSchema } from '../schemas/fundDataSchemas';
 import { deriveCanonicalFundResult } from '../logic/calculation/canonicalFundLedger';
 import type { CalculationResult } from '../domain';
+import type { Current2027Row } from '../domain/current2027';
 import { prepare } from './prepare';
 import { word } from './word';
 import { clauses } from './clauses';
@@ -21,7 +22,184 @@ function setup(){
   return f;
 }
 describe('Contrattazione 2027',()=>{
+  const fundEntry={source:'MANUAL',component:'STABLE',art23Treatment:'SUBJECT',status:'VALID',competenceYear:2027} as const;
+  const documented=(id:Current2027Row['id'],subject:number):Current2027Row=>({
+    id,status:subject===0?'Zero attestato':'Documentato',notApplicable:false,documented:true,
+    issues:[],total:subject,subject,excluded:0,hasInput:true
+  });
+  const notApplicable=(id:Current2027Row['id']):Current2027Row=>({
+    id,status:'Inapplicabile',notApplicable:true,documented:false,issues:[],hasInput:false
+  });
+  const withVerification=(canonicalFund:CalculationResult['canonicalFund'],art23c2:CalculationResult['compliance']['art23c2'])=>{
+    const result:Pick<CalculationResult,'canonicalFund'|'compliance'>={canonicalFund,compliance:{checks:[],art23c2}};
+    return result as CalculationResult;
+  };
+  const phaseAnswers={
+    period:'2027-2029',reference:'CCDI vigente, articolo 10',signed:'2027-01-05',
+    place:'Municipio',day:'2027-03-01',hour:'11:00',president0:'Mario Rossi',rsu0:'Anna Bianchi',union0:'Luca Verdi · FP',
+    president0status:'Presente e firmatario',rsu0status:'Presente e firmatario',union0status:'Presente e firmatario',
+    attoUnico:'Sì',allegatoExternalPl:'0',allegatoExternalOther:'0',
+    annualindividual:'Riparto secondo i criteri del sistema di valutazione.',
+    recipientsindividual:'Personale in servizio',verificationindividual:'Liquidazione dopo la valutazione annuale',
+    finalDay:'2027-04-04',finalHour:'11:00',firma_president0:'Mario Rossi',firma_rsu0:'Anna Bianchi',firma_union0:'Luca Verdi · FP',
+    firma_president0status:'Presente e firmatario',firma_rsu0status:'Presente e firmatario',firma_union0status:'Presente e firmatario',
+    pre:'2027-03-01',sent:'2027-03-02',outcome:'Parere favorevole',opinion:'Verbale n. 12',reviewed:'2027-03-20',
+    auth:'Deliberazione n. 27',authorized:'2027-03-25',unchanged:'Confermo'
+  };
+  const contentError='Completare i dati mancanti indicati nell’anteprima.';
+  const fundError='Completare la costituzione e la verifica del limite in Controllo dei limiti.';
   for(const edition of ['breve','lunga'] as const){
+    it.each(['triennale','annuale'] as const)(edition+' · %s · anteprima e Word espongono i subtotali documentati',async(mode)=>{
+      const f=setup();
+      const canonicalFund=deriveCanonicalFundResult([
+        {...fundEntry,id:'base',operation:'ADDITION',amount:80000},
+        {...fundEntry,id:'variable',component:'VARIABLE',operation:'ADDITION',status:'MISSING',amount:null},
+        {...fundEntry,id:'cut',operation:'DEDUCTION',status:'UNDETERMINED',amount:null}
+      ]);
+      const missing:Current2027Row={
+        id:'straordinario',status:'Da acquisire',notApplicable:false,documented:false,issues:['Acquisire lo stanziamento'],hasInput:false
+      };
+      const art23c2:CalculationResult['compliance']['art23c2']={
+        status:'UNDETERMINED',comparisonReady:false,isCompliant:false,
+        limite:135000,valoreSoggetto:5000,delta:130000,
+        review2027:{limitReady:true,forecast:false,issues:[],documentedSubtotal:5000,
+          rows:[documented('eq',5000),missing,{...missing,id:'segretario',subject:0},notApplicable('dirigenza')]}
+      };
+      const result=withVerification(canonicalFund,art23c2);
+      const answers={...phaseAnswers,edition};
+      const view=prepare(f,result,mode,answers,'Bozza');
+      const {document:d}=view;
+      const {paragraphs,tables}=d.original!;
+      expect(paragraphs[48]).toContain('€ 80.000,00');
+      expect(paragraphs[49]).toContain('Da verificare');
+      expect(paragraphs[51]).toContain('Da verificare');
+      expect(paragraphs[52]).toContain('Da verificare. Subtotale delle poste verificate: € 80.000,00');
+      expect(paragraphs[63]).toContain('Da verificare');
+      expect(paragraphs[69]).toContain('Da verificare');
+      expect(paragraphs[84]).toContain('Da verificare');
+      expect(paragraphs[85]).toContain('Da verificare');
+      expect(paragraphs[86]).toContain('€ 0,00');
+      expect(paragraphs[87]).toContain('Da verificare');
+      expect(paragraphs[88]).toContain('Da verificare. Subtotale delle quote documentate: € 5.000,00');
+      expect(paragraphs[89]).toContain('€ 135.000,00');
+      expect(paragraphs[90]).toContain('Da verificare');
+      expect(tables[0].slice(-1)[0][2]).toBe('€ 8.000,00');
+      expect(tables[1][2][2]).toBe('Da verificare');
+      expect(tables[1][3][2]).toBe('Da verificare');
+      expect(view.blockers).toEqual([]);
+      expect(d.annex[5].rows).toContainEqual(['Totale','Da verificare']);
+      expect(d.annex[8].rows).toContainEqual(['Margine o superamento','Da verificare']);
+      const zip=await JSZip.loadAsync(await word(d,readFileSync('src/ccdi/'+edition+'.docx')));
+      const xml=await zip.file('word/document.xml')!.async('string');
+      const content=new DOMParser().parseFromString(xml,'application/xml').documentElement.textContent?.replace(/\u00a0/g,' ');
+      expect(content).toContain('Subtotale delle quote documentate: € 5.000,00');
+      expect(content).toContain('€ 135.000,00');
+      expect(content).toContain('€ 8.000,00');
+      expect(content).not.toContain('€ Da verificare');
+      expect(content).not.toContain('130.000,00');
+      for(const phase of ['Ipotesi','Definitivo'] as const){
+        expect(prepare(f,result,mode,answers,phase).errors).toEqual(expect.arrayContaining([contentError,fundError]));
+      }
+    },20000);
+    it(edition+' · Ipotesi e Definitivo accettano un quadro completo con zeri attestati',()=>{
+      const f=setup();
+      f.annualData.costituzione2027={adoption:'adopted',enactedTotal:80000,constitutiveAct:'Determina n. 12 del 03/03/2027'};
+      f.annualData.utilizzi2027={fixed:{
+        progression:{mode:'notApplicable'},allowance:{mode:'notApplicable'},
+        nursery:{mode:'notApplicable'},formerVIII:{mode:'notApplicable'}
+      }};
+      f.annualData.fondoLavoroStraordinario=0;
+      f.annualData.straordinario2027={specificNone:true};
+      f.annualData.riparto2027!.rows=[{id:'a',institute:'individual',source:'stable',proposed:80000,agreed:80000}];
+      const canonicalFund=deriveCanonicalFundResult([{...fundEntry,id:'base',operation:'ADDITION',amount:80000}]);
+      const art23c2:CalculationResult['compliance']['art23c2']={
+        status:'VALID',comparisonReady:true,isCompliant:true,limite:135000,valoreSoggetto:80000,delta:55000,
+        review2027:{limitReady:true,forecast:false,issues:[],documentedSubtotal:80000,
+          rows:[documented('dipendente',80000),documented('eq',0),documented('straordinario',0),notApplicable('segretario'),notApplicable('dirigenza')]}
+      };
+      const result=withVerification(canonicalFund,art23c2);
+      const answers={...phaseAnswers,edition};
+      for(const phase of ['Ipotesi','Definitivo'] as const){
+        const view=prepare(f,result,'annuale',answers,phase);
+        expect(view.errors).toEqual([]);
+        const {paragraphs,tables}=view.document.original!;
+        expect(paragraphs[52]).toContain('€ 80.000,00');
+        expect(paragraphs[88]).toContain('€ 80.000,00');
+        expect(paragraphs[90]).toContain('€ 55.000,00');
+        expect(paragraphs.slice(83,88).every(line=>line.includes('€ 0,00'))).toBe(true);
+        expect(tables[1][1][2]).toBe('€ 0,00');
+        expect(tables[1][2][2]).toBe('€ 0,00');
+        expect(tables[1][3][2]).toBe('€ 0,00');
+        expect(tables[1][5][2]).toBe('€ 0,00');
+        const incomplete=prepare(f,result,'annuale',{...answers,allegatoExternalOther:''},phase);
+        expect(incomplete.errors).toEqual(expect.arrayContaining([
+          'Altre risorse per trattamenti accessori fuori dal Fondo (€)',contentError
+        ]));
+        expect(incomplete.document.original!.tables[1][5][2]).toBe('Da verificare');
+      }
+      const {document:d,errors}=prepare(f,{...result,compliance:{...result.compliance,
+        art23c2:{...art23c2,status:'STALE',comparisonReady:false,isCompliant:false}
+      }},'annuale',answers,'Ipotesi');
+      expect(errors).toContain(fundError);
+      expect(d.original!.paragraphs.slice(82,91).every(line=>line.includes('Da verificare'))).toBe(true);
+    });
+    it.each(['triennale','annuale'] as const)(edition+' · %s · risorse fuori Fondo in anteprima e nel Word',async(mode)=>{
+      const f=setup();
+      f.annualData.fondoLavoroStraordinario=3000;
+      f.annualData.straordinario2027={specificNone:true};
+      f.fondoElevateQualificazioniData.ris_fondoPO2017=4200;
+      f.annualData.riparto2027!.rows!.push({id:'c',institute:'cdsPrevidenza',source:'variable',proposed:555,agreed:555});
+      const answers={...phaseAnswers,edition,allegatoExternalPl:' 1250,25 ',allegatoExternalOther:'800.75'};
+      const view=prepare(f,null,mode,answers,'Bozza');
+      const baseline=prepare(f,null,mode,{...phaseAnswers,edition},'Bozza');
+      const {document:d}=view;
+      const {tables}=d.original!;
+      expect(view.questions.filter(q=>q.key.startsWith('allegatoExternal')).map(q=>[q.key,q.type,q.article])).toEqual([
+        ['allegatoExternalPl','number',undefined],['allegatoExternalOther','number',undefined]
+      ]);
+      expect(view.allocation.proposal).toEqual(baseline.allocation.proposal);
+      expect(view.allocation.agreed).toEqual(baseline.allocation.agreed);
+      expect(d.annex.slice(0,7)).toEqual(baseline.document.annex.slice(0,7));
+      expect(d.annex[8]).toEqual(baseline.document.annex[8]);
+      expect(tables[0]).toEqual(baseline.document.original!.tables[0]);
+      expect(tables[0][tables[0].length-1][2]).toBe('€ 8.555,00');
+      expect(tables[1].slice(1).map(row=>row[2])).toEqual(['€ 1.250,25','€ 3.000,00','€ 0,00','€ 4.200,00','€ 800,75']);
+      if(edition==='lunga')expect(tables[1][1][3]).toBe('13,51 %');
+      const zip=await JSZip.loadAsync(await word(d,readFileSync('src/ccdi/'+edition+'.docx')));
+      const xml=new DOMParser().parseFromString(await zip.file('word/document.xml')!.async('string'),'application/xml');
+      const annexMark=Array.from(xml.getElementsByTagName('w:bookmarkStart')).slice(-1)[0];
+      const annexHeading=annexMark.parentElement!;
+      expect(annexHeading.getElementsByTagName('w:pageBreakBefore')).toHaveLength(1);
+      expect(Array.from(annexHeading.previousElementSibling!.getElementsByTagName('w:br'))
+        .some(br=>br.getAttribute('w:type')==='page')).toBe(false);
+      const tablesInWord=Array.from(xml.getElementsByTagName('w:tbl'));
+      const rows=Array.from(tablesInWord[1].getElementsByTagName('w:tr'))
+        .map(row=>Array.from(row.getElementsByTagName('w:tc')).map(cell=>cell.textContent?.trim()));
+      expect(rows.map(row=>row.map(cell=>cell?.replace(/\u00a0/g,' ')))).toEqual(tables[1]);
+      expect(rows[1][2]).toBe('€\u00a01.250,25');
+      if(edition==='lunga')expect(rows[1][3]).toBe('13,51\u00a0%');
+      tablesInWord.slice(0,2).forEach((table,tableIndex)=>{
+        const grid=Array.from(table.getElementsByTagName('w:gridCol')).map(column=>column.getAttribute('w:w'));
+        const tableWidth=table.getElementsByTagName('w:tblW')[0];
+        expect(table.getElementsByTagName('w:tblLayout')).toHaveLength(1);
+        expect(table.getElementsByTagName('w:tblLayout')[0].getAttribute('w:type')).toBe('fixed');
+        expect(tableWidth.getAttribute('w:type')).toBe('dxa');
+        expect(Number(tableWidth.getAttribute('w:w'))).toBe(grid.reduce((sum,width)=>sum+Number(width),0));
+        Array.from(table.getElementsByTagName('w:tr')).forEach((row,index)=>{
+          expect(row.getElementsByTagName('w:tblHeader')).toHaveLength(index===0?1:0);
+          expect(row.getElementsByTagName('w:cantSplit')).toHaveLength(1);
+          expect(row.getElementsByTagName('w:tblPrEx')).toHaveLength(0);
+          expect(row.getElementsByTagName('w:gridSpan')).toHaveLength(0);
+          const cells=Array.from(row.getElementsByTagName('w:tc'));
+          expect(cells.map(cell=>cell.getElementsByTagName('w:tcW')[0].getAttribute('w:w'))).toEqual(grid);
+          expect(cells.every(cell=>cell.getElementsByTagName('w:tcW')[0].getAttribute('w:type')==='dxa')).toBe(true);
+          cells.forEach((cell,column)=>{
+            const numeric=index>0&&column>=2&&/\d/.test(tables[tableIndex][index][column]);
+            expect(cell.getElementsByTagName('w:noWrap')).toHaveLength(numeric?1:0);
+          });
+        });
+      });
+    },20000);
     for (const mode of ['triennale','annuale'] as const) {
       it(edition+' · '+mode+' · N09 nel Word per proposta e concordato', async()=>{
         const f=setup();
@@ -95,6 +273,17 @@ describe('Contrattazione 2027',()=>{
       });
     },20000);
   }
+  it.each(['','   ','-1','-0.001','0.001','Infinity','NaN','0x10','90071992547409.92'])(
+    'mantiene da verificare gli importi esterni vuoti o non validi (%j)',(value)=>{
+      const view=prepare(setup(),null,'annuale',{...phaseAnswers,edition:'lunga',allegatoExternalPl:value,allegatoExternalOther:value},'Ipotesi');
+      expect(view.errors).toEqual(expect.arrayContaining([
+        'Previdenza complementare e welfare della Polizia Locale fuori dal Fondo (€)',
+        'Altre risorse per trattamenti accessori fuori dal Fondo (€)'
+      ]));
+      const external=view.document.original!.tables[1];
+      expect(external[1].slice(2)).toEqual(['Da verificare','Da verificare']);
+      expect(external[5].slice(2)).toEqual(['Da verificare','Da verificare']);
+    });
   for(const mode of ['triennale','annuale'] as const)for(const period of ['2026-2028','2027-2029'])
     for(const edition of ['breve','lunga'])for(const stage of ['Bozza','Ipotesi','Definitivo'] as const)
       it([mode,period,edition,stage].join(' '),async()=>{
@@ -218,5 +407,30 @@ describe('Contrattazione 2027',()=>{
     const copy=FundDataSchema.parse(f);
     f.annualData.riparto2027!.rows![0].proposed=1;
     expect(copy.annualData.ccdi2027?.triennale?.history[0].document).toEqual(document);
+    expect(copy.annualData.ccdi2027?.triennale?.history[0].version).toBe('2.2.0');
   });
+  it('riapre le risposte esterne e scarica il prospetto lungo archiviato con le righe originali',async()=>{
+    const f=setup();
+    const legacyAnswers:Answers={...phaseAnswers,edition:'lunga'};
+    delete legacyAnswers.allegatoExternalPl;
+    delete legacyAnswers.allegatoExternalOther;
+    const legacy=prepare(f,null,'annuale',legacyAnswers,'Bozza').document;
+    legacy.original!.tables[1]=legacy.original!.tables[1].slice(0,4);
+    legacy.original!.tables[1][1][2]='€ 0,00';
+    const answers={...legacyAnswers,allegatoExternalPl:'700,10',allegatoExternalOther:'14'};
+    f.annualData.ccdi2027={active:'annuale',annuale:{answers,history:[
+      {date:'2027-01-01',version:'2.4.1',answers:legacyAnswers,document:legacy}
+    ]}};
+    const saved=FundDataSchema.parse(f).annualData.ccdi2027!.annuale!;
+    expect(saved.answers).toEqual(answers);
+    expect(saved.history[0].answers).toEqual(legacyAnswers);
+    const current=prepare(f,null,'annuale',saved.answers,'Bozza').document;
+    expect(current.original!.tables[1][1][2]).toBe('€ 700,10');
+    expect(current.original!.tables[1][5][2]).toBe('€ 14,00');
+    const zip=await JSZip.loadAsync(await word(saved.history[0].document,readFileSync('src/ccdi/lunga.docx')));
+    const xml=new DOMParser().parseFromString(await zip.file('word/document.xml')!.async('string'),'application/xml');
+    const rows=xml.getElementsByTagName('w:tbl')[1].getElementsByTagName('w:tr');
+    expect(rows).toHaveLength(4);
+    expect(rows[1].textContent).toContain('€\u00a00,00');
+  },20000);
 });

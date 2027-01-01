@@ -29,6 +29,19 @@
   font-size: 16px;
   cursor: pointer;
 }
+.fl24 .fl24-count {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.fl24 .fl24-notification-group {
+  display: grid;
+  gap: 6px;
+}
+.fl24 .fl24-notification-group h3 {
+  cursor: default;
+}
 .fl24 label {
   display: block;
   font-weight: 550;
@@ -108,6 +121,13 @@
 }
 .fl24 dialog::backdrop {
   background: #10203680;
+}
+.fl24 .privacy-dialog-title:focus {
+  outline: 2px solid #aa1026;
+  outline-offset: 3px;
+}
+.fl24 dialog[data-pointer-open] .privacy-dialog-title:focus {
+  outline: none;
 }
 @media print {
   body:has(.fl24 dialog[open]) * {

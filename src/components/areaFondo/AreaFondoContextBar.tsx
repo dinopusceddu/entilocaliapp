@@ -31,6 +31,7 @@ interface AreaFondoContextBarProps {
   showSaveAction?: boolean;
   onSave?: () => void;
   isSaving?: boolean;
+  saved?: boolean;
   saveDisabled?: boolean;
   saveMessage?: { text: string; type: 'success' | 'error' } | null;
 }
@@ -43,6 +44,7 @@ export const AreaFondoContextBar: React.FC<AreaFondoContextBarProps> = ({
   showSaveAction = false,
   onSave,
   isSaving = false,
+  saved = false,
   saveDisabled = false,
   saveMessage = null,
 }) => {
@@ -460,7 +462,7 @@ export const AreaFondoContextBar: React.FC<AreaFondoContextBarProps> = ({
               }`}
             >
               <Save className="w-3.5 h-3.5" strokeWidth={1.75} />
-              <span>{isClosed ? 'Annualità Chiusa' : (isSaving ? 'Salvataggio...' : 'Salva bozza')}</span>
+              <span>{isClosed ? 'Annualità Chiusa' : isSaving ? 'Salvataggio...' : saved ? 'Salvato' : 'Salva bozza'}</span>
             </button>
           )}
 

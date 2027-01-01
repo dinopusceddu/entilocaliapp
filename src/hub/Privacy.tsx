@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useId, useRef, type MouseEvent } from 'react';
 import { version } from '../../supabase/functions/fl-access/fields';
 export const sections = [
   [
@@ -32,6 +32,19 @@ export const sections = [
 ];
 export function Privacy() {
   const ref = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const titleId = useId();
+
+  function open(event: MouseEvent<HTMLButtonElement>) {
+    const dialog = ref.current;
+    if (!dialog || dialog.open) return;
+    dialog.toggleAttribute('data-pointer-open', event.detail > 0);
+    dialog.showModal();
+    heading.current?.focus({ preventScroll: true });
+    dialog.scrollTop = 0;
+  }
+
   async function pdf() {
     const { jsPDF } = await import('jspdf');
     const doc = new jsPDF();
@@ -56,12 +69,25 @@ export function Privacy() {
   }
   return (
     <div className="fl24">
-      <button type="button" onClick={() => ref.current?.showModal()}>
+      <button ref={trigger} type="button" aria-haspopup="dialog" onClick={open}>
         Informativa sulla privacy
       </button>
-      <dialog ref={ref} aria-label="Informativa privacy">
+      <dialog
+        ref={ref}
+        aria-labelledby={titleId}
+        onClose={() => {
+          if (!ref.current?.open) trigger.current?.focus({ preventScroll: true });
+        }}
+      >
         <div className="fl24">
-          <h2>Informativa sul trattamento dei dati personali</h2>
+          <div className="flex items-start justify-between gap-3">
+            <h2 id={titleId} ref={heading} tabIndex={-1} className="privacy-dialog-title">
+              Informativa sul trattamento dei dati personali
+            </h2>
+            <button type="button" className="shrink-0" onClick={() => ref.current?.close()}>
+              Chiudi
+            </button>
+          </div>
           <p>Art. 13 del Regolamento UE 2016/679 · {version}</p>
           {sections.map(([title, text]) => (
             <div key={title}>
@@ -76,9 +102,6 @@ export function Privacy() {
             <button type="button" onClick={() => window.print()}>
               Stampa
             </button>
-            <button type="button" className="primary" onClick={() => ref.current?.close()}>
-              Chiudi
-            </button>
           </div>
         </div>
       </dialog>
@@ -89,6 +112,6 @@ export const Check = () => (
   <label>
     <input required name="accepted" type="checkbox" />
     Dichiaro di aver letto e compreso l’informativa sul trattamento dei dati personali della Toolbox Funzioni
-    Locali.
+    Locali (versione {version}).
   </label>
 );

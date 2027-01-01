@@ -1,5 +1,11 @@
 import type { Edit, Entry, Decision } from '../../supabase/functions/library/catalog';
-export { pageNumber } from '../../supabase/functions/library/catalog';
+import { invalidCoverMessage } from '../../supabase/functions/library/catalog';
+export {
+  coverLimitBytes,
+  coverLimitKb,
+  invalidCoverMessage,
+  pageNumber,
+} from '../../supabase/functions/library/catalog';
 export type { Edit };
 export type Card = Entry &
   Edit & {
@@ -101,6 +107,7 @@ export const topics = [
 export async function call<T>(action: string, params: Record<string, unknown> = {}): Promise<T> {
   const { supabase } = await import('../services/supabase');
   const { data, error } = await supabase.functions.invoke('library', { body: { action, ...params } });
+  if (error?.context?.status === 422 && action === 'edit') throw new Error(invalidCoverMessage);
   if (error)
     throw new Error(
       error.context?.status === 403

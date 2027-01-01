@@ -18,7 +18,7 @@ import { resolveAnnualDl25, resolveDL25IncrementValue } from '../shared/dl25Carr
 import { resolveCcnlRecoveries } from '../shared/ccnlRecovery';
 import { overtimeFadKeys } from '../../domain/overtime2027';
 import { stable2027Catalog } from '../../domain/stable2027';
-import { resolveStable2027 } from './stable2027';
+import { PENDING_ART43_RIPARTO, resolveStable2027 } from './stable2027';
 
 const overtimeReferences: Partial<Record<string, string>> = {
   [overtimeFadKeys.stable]: 'Art. 37, c. 3, lett. h), CCNL 28.10.2026',
@@ -467,7 +467,7 @@ export function buildCanonicalFundLedger(input: CanonicalFundLedgerBuildInput): 
     for (const row of review.rows) {
       if (row.inapplicable) continue;
       const issue = review.overlapIssue || row.issue || (!row.qualified ? 'Confermare la voce nel prospetto Risorse stabili 2027.' : '');
-      if (issue) prerequisites.push(issue);
+      if (issue && (issue !== PENDING_ART43_RIPARTO || !prerequisites.includes(issue))) prerequisites.push(issue);
       finalEntries.push({
         id: row.letter === 'd' ? 'DL25_CURRENT' : 'ART37_' + row.letter.toUpperCase(),
         amount: issue ? null : row.newAmount ?? null,

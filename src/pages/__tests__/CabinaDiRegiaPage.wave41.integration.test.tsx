@@ -355,6 +355,21 @@ describe('CabinaDiRegiaPage Wave 4.1 integration', () => {
     expect(screen.getByTestId('documents-delibera')).toHaveTextContent('Documentata');
   });
 
+  it.each([
+    ['UNDETERMINED', 'Bozza'],
+    ['VALID', 'Pronti per l’esportazione definitiva'],
+  ] as const)('mostra uno stato leggibile dei documenti con Fondo %s', (status, label) => {
+    mockState = createState({ calculationResult: createCalculationResult(status) });
+    render(<CabinaDiRegiaPage />);
+
+    const step = screen.getByTestId('pipeline-reports');
+    expect(within(step).getAllByText(label)).toHaveLength(1);
+    expect(screen.getByTestId('documents-readiness')).toHaveTextContent(label);
+    fireEvent.click(screen.getByTestId('toggle-mobile-pipeline-btn'));
+    expect(screen.getByRole('button', { name: new RegExp(`^5\\. Documenti\\s*${label}$`) })).toBeInTheDocument();
+    expect(screen.queryByText(/DOCUMENT_DRAFT|(?:DOCUMENT_)?FINAL_READY/)).not.toBeInTheDocument();
+  });
+
   it('T12 — navigates through the exact primaryAction target', () => {
     mockState = createState({ calculationResult: createCalculationResult('UNDETERMINED') });
     render(<CabinaDiRegiaPage />);

@@ -2,21 +2,20 @@
   <img src="./docs/LOGO_LOMBARDIA.png" alt="FP CGIL Lombardia" width="260" />
 </div>
 
-# Toolbox Funzioni Locali · Versione 2.4.1
+# Toolbox Funzioni Locali · Versione 2.5.1
 
 **Toolbox Funzioni Locali** aiuta uffici degli enti locali, delegati e RSU a costituire il Fondo risorse decentrate, verificare gli importi e preparare il riparto e i documenti per la contrattazione integrativa. È sviluppata per **FP CGIL Lombardia**.
 
-**Versione 2.4.1 · Sicurezza delle segnalazioni.** La precedente interfaccia di accesso alle segnalazioni è stata ritirata. In Assistenza e segnalazioni ogni utente può seguire le proprie pratiche, leggere le risposte e allegare schermate. Solo gli incaricati regionali possono gestire tutte le pratiche e leggere le note interne. L’informativa resta alla versione 2.4.0.
+**[Apri l’applicazione](https://entilocaliapp.fpcgillombardia.workers.dev)**
 
-Il Centro notifiche collega le attività regionali alle domande di accesso, ai pareri ARAN, alla Biblioteca e alle segnalazioni. Dal profilo si aggiornano i riferimenti territoriali e si consulta l’informativa. [Configurazione e collaudo 2.4](docs/release/VERSIONE_2.4_COLLAUDO.md).
+## Novità della 2.5.1
 
-**Versione 2.3.** In Normativa, la biblioteca riunisce i documenti principali e gli approfondimenti per materia. Il prototipo della wiki è riservato agli amministratori. [Configurazione e collaudo della biblioteca](docs/BIBLIOTECA_23.md).
+- **Fondo 2027.** La descrizione della destinazione e il vincolo sono distinti. Le voci modificate mostrano l’importo temporaneamente escluso fino alla riconferma. I controlli sui partecipanti si aggiornano al salvataggio del riparto.
+- **Pareri ARAN.** Le code distinguono nuovi pareri, revisioni e avvisi QA. Gli amministratori regionali possono confrontare il testo parola per parola, pubblicare o scartare più pareri e passare al successivo dopo una decisione. Il controllo storico ignora le variazioni di formattazione e metadati. In produzione sono state chiuse 347 revisioni equivalenti al testo già pubblicato.
+- **Biblioteca.** La **Coda da approvare** riunisce schede e PDF. Gli amministratori regionali possono pubblicare un documento con **Salva e pubblica**, vedere in anteprima i PDF e autorizzarli singolarmente o in blocco con una motivazione tracciata. Le anomalie sono in **Diagnostica fonti**.
+- **Centro notifiche.** Le voci sono organizzate fra approvazioni, diagnostica e comunicazioni personali. Il campanello mostra le azioni pendenti e le comunicazioni non lette, con il badge **99+** per i conteggi superiori a 99.
 
-**Versione 2.2.** Dal riparto del Fondo 2027 puoi preparare il CCDI triennale o il solo accordo economico annuale con Allegato A in Word. Consulta la [guida alla contrattazione integrativa](docs/CCDI_2027.md).
-
-**Novità della versione 2.1.** La nuova bozza Word della relazione illustrativa e tecnico-finanziaria completa i moduli RGS e riprende i dati disponibili del Fondo 2027, lasciando modificabili i campi da acquisire.
-
-**[Apri l’applicazione](https://entilocaliapp.fpcgillombardia.workers.dev)** · [Codice della versione 2.2](https://github.com/dinopusceddu/entilocaliapp/tree/v2.2.0) · [Rapporto di collaudo](docs/release/VERSIONE_2.2_COLLAUDO.md)
+Bozze, motivazioni di autorizzazione e note riservate sono accessibili agli amministratori regionali.
 
 ## Come iniziare con il Fondo 2027
 
@@ -70,7 +69,10 @@ Usa soltanto la chiave pubblica `anon` nel frontend. Conserva le chiavi Gemini e
 
 ## Rilasci e documentazione
 
-Per la versione `v2.1.0` sono stati verificati il caso Vallechiara, il recupero dei dati in staging e il download della relazione Word. Il [rapporto di collaudo](docs/release/VERSIONE_2.1_COLLAUDO.md) descrive anche le verifiche nel browser, sui documenti e in staging.
+Il rilascio editoriale del 1º gennaio 2027 ha applicato le migrazioni Supabase per la bonifica ARAN e la coda della Biblioteca, aggiornato le Edge Function `aran-sync` e `library` e attivato la build 2.5.1 su Cloudflare.
 
+- [Configurazione e collaudo della Biblioteca](docs/BIBLIOTECA_23.md)
+- [Guida alla contrattazione integrativa](docs/CCDI_2027.md)
+- [Configurazione e collaudo del Centro notifiche e dell’accesso](docs/release/VERSIONE_2.4_COLLAUDO.md)
 - [Guida e note delle versioni precedenti](https://github.com/dinopusceddu/entilocaliapp/blob/backup-pre-v2.0/README.md)
 - [Registro del rilascio del 28 ottobre 2026](docs/release/B1_RBR7_20261028.md)

@@ -49,6 +49,23 @@ export interface Art23EmployeeDetail {
   id: string;
   partTimePercentage?: number;
   cedoliniEmessi?: number;
+  cedoliniConfermati?: boolean;
+  cedoliniNumeroConfermato?: number;
+}
+
+export interface Art33PersonnelReviewRow {
+  id: string;
+  label: string;
+  signature?: string;
+  detailId?: string;
+  exclusionReason?: string;
+  archived?: Art23EmployeeDetail;
+}
+
+export interface Art33PersonnelChoice {
+  sourceId: string;
+  exclusionReason?: string;
+  manualDetailId?: string;
 }
 
 export interface ProventoSpecifico {
@@ -218,6 +235,8 @@ export interface FondoDirigenzaData {
 
 export interface PersonaleServizioDettaglio {
   id: string;
+  sigla?: string;
+  art33DetailId?: string;
   partTimePercentage?: number;
   fullYearService: boolean;
   assunzioneDate?: string;
@@ -323,6 +342,7 @@ export interface AnnualData {
   condizioniVirtuositaFinanziariaSoddisfatte?: boolean;
   personale2018PerArt23: Art23EmployeeDetail[];
   personaleAnnoRifPerArt23: Art23EmployeeDetail[];
+  art33PersonnelReview?: Art33PersonnelReviewRow[];
   manualDipendentiEquivalenti2018?: number;
   manualDipendentiEquivalentiAnnoRif?: number | null;
   isArt23FteManualMode?: boolean;

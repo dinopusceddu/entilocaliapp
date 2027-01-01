@@ -205,7 +205,8 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
       row.notApplicable ? 'Inapplicabile' : row.hasInput ? row.excluded : undefined, joined(row.evidence?.source, row.evidence?.reason, row.status)]) };
   const utilization = metrics('Prospetto C · Utilizzi e disponibilità per la contrattazione', [
     ['Stato del riparto', usageStatus],
-    ['Fondo dopo le decurtazioni', constitu.stale ? undefined : uses.total], ['Oneri fissi già spettanti', constitu.stale ? undefined : uses.fixed],
+    ['Fondo dopo le decurtazioni', constitu.stale ? undefined : uses.total],
+    [constitu.stale ? 'Oneri fissi · da ricalcolare' : uses.fixedReportLabel, constitu.stale ? undefined : uses.fixedReportAmount],
     ...(uses.released > 0 ? [['Somme liberate già riconciliate', constitu.stale ? undefined : uses.released]] as DocumentCell[][] : []),
     ...(uses.residueTotal > 0 ? [['Residui riutilizzabili', constitu.stale ? undefined : uses.residueTotal]] as DocumentCell[][] : []),
     ['Disponibile per gli utilizzi', constitu.stale ? undefined : uses.available], ['Vincoli riservati', uses.restricted],
@@ -237,9 +238,12 @@ export function presentFundDossier2027(fund: FundData, result?: CalculationResul
     ...(uses.allowance.incrementEstimated ? [['Stato dell’incremento', 'Stima · verifica il riparto e il relativo decreto per il Comune']] : []),
   ]);
   const fixed: DocumentSection2027 = { title: 'Oneri già spettanti e vincoli',
-    headers: ['Voce e destinazione', 'Importo', 'Fonte o atto'],
+    headers: ['Voce e destinazione', 'Importo', 'Fonte, atto o verifica'],
     rows: [
-      ...uses.rows.map(row => [row.title, row.effective, joined(annual.utilizzi2027?.fixed?.[row.kind]?.source, annual.utilizzi2027?.fixed?.[row.kind]?.period)]),
+      ...uses.rows.map(row => [row.title, constitu.stale ? undefined : row.effective,
+        joined(constitu.stale ? 'Da ricalcolare' : row.amountStatus,
+          annual.utilizzi2027?.fixed?.[row.kind]?.source, annual.utilizzi2027?.fixed?.[row.kind]?.period,
+          ...(!constitu.stale ? row.issues : []))]),
       ...uses.restrictions.map(row => [row.destination, row.amount, row.act]),
       ...uses.residues.filter(row => !row.issue).map(row => ['Residuo ' + row.year + (row.restriction ? ' · ' + row.restriction : ''), row.amount, joined(row.reference, row.act)]),
     ] };

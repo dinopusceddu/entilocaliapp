@@ -7,6 +7,7 @@ import type { Stable2027Evidence } from '../../../domain/stable2027';
 import { calculateFundCompletely } from '../fundEngine';
 import { resolveStable2027 } from '../stable2027';
 import { validateFundData } from '../../validation';
+import { resolveCabinaViewModel } from '../../cabina/resolveCabinaViewModel';
 
 const normative = JSON.parse(readFileSync('public/normativa.json', 'utf8'));
 
@@ -101,6 +102,23 @@ describe('art. 37, stabile 2027', () => {
     expect(model.rows[0].newAmount).toBe(1040);
     expect(model.cAnnual).toBe(1647.5);
     expect(model.rows.find(row => row.letter === 'c')?.newAmount).toBe(823.75);
+  });
+
+  it('mostra un solo prerequisito per il riparto in Cabina e mantiene sospese entrambe le voci', () => {
+    const { fund, info } = fixture();
+    info.ripartoStatus = 'pending';
+    const result = calculateFundCompletely(normalizeInput(fund), normative);
+    const cases = result.canonicalFund.entries.filter(entry => ['ART37_B', 'ART37_C'].includes(entry.id));
+    expect(cases).toHaveLength(2);
+    expect(cases.every(entry => entry.status === 'UNDETERMINED' && entry.amount === null)).toBe(true);
+
+    const view = resolveCabinaViewModel({ calculationResult: result });
+    const issues = view.issues.filter(issue => issue.message.includes('provvedimento di riparto ex art. 43'));
+    expect(issues).toEqual([expect.objectContaining({
+      severity: 'MISSING_PREREQUISITE',
+      message: expect.stringContaining('lettere b) e c)'),
+      target: 'fondoDipendenti',
+    })]);
   });
 
   it('qualifies the annual cessation amount once, rejects duplicate lines and keeps the third-party title separate', () => {

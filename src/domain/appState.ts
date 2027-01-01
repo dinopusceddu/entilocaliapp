@@ -5,6 +5,8 @@ import {
   FundData, 
   CalculationResult,
   NormativeData,
+  PersonaleServizioDettaglio,
+  Art33PersonnelChoice,
   UserRole, 
   NavigationScope 
 } from './index';
@@ -99,10 +101,16 @@ export type AppAction =
   | { type: 'ADD_ART23_EMPLOYEE_DETAIL'; payload: { yearType: '2018' | 'annoRif'; detail: any } }
   | { type: 'UPDATE_ART23_EMPLOYEE_DETAIL'; payload: { yearType: '2018' | 'annoRif'; detail: any } }
   | { type: 'REMOVE_ART23_EMPLOYEE_DETAIL'; payload: { yearType: '2018' | 'annoRif'; id: string } }
+  | { type: 'RECONCILE_ART33_PERSONNEL_2027'; payload: {
+    scope: string; userId: string; basis: string; choices: Art33PersonnelChoice[]; newIds: Record<string, string>;
+  } }
   | { type: 'ADD_PERSONALE_SERVIZIO_DETTAGLIO'; payload: any }
   | { type: 'UPDATE_PERSONALE_SERVIZIO_DETTAGLIO'; payload: { id: string; changes: any } }
   | { type: 'REMOVE_PERSONALE_SERVIZIO_DETTAGLIO'; payload: { id: string } }
   | { type: 'SET_PERSONALE_SERVIZIO_DETTAGLI'; payload: any[] }
+  | { type: 'UPDATE_PERSONALE_SERVIZIO_LOTTO'; payload: { scope: string; userId: string } & (
+    { operation: 'append'; rows: PersonaleServizioDettaglio[] } | { operation: 'undo'; ids: string[] }
+  ) }
   | { type: 'UPDATE_PERSONALE_SERVIZIO_MANUAL_MODE'; payload: { isManualMode: boolean; manualProgressioni?: number; manualIndennita?: number } }
   | { type: 'UPDATE_SIMULATORE_INPUT'; payload: any }
   | { type: 'UPDATE_SIMULATORE_RISULTATI'; payload: any | undefined }
@@ -121,6 +129,7 @@ export type AppAction =
   | { type: 'SET_SELECTED_SCHEDA'; payload: string | undefined }
   | { type: 'SET_SELECTED_PARERE_ARAN'; payload: string | undefined }
   | { type: 'IMPORT_FUND_DATA'; payload: any }
+  | { type: 'RESTORE_SNAPSHOT_RECOVERY'; payload: { values: FundData; sources?: AppState['localSources'] } }
   | { type: 'IMPORT_DATI_GENERALI_CSV'; payload: Partial<FundData> }
   | { type: 'SET_YEAR_SWITCHING'; payload: boolean }
   | { type: 'SET_YEAR_SWITCH_ERROR'; payload: string | undefined }

@@ -41,6 +41,22 @@ export type Edit = Partial<Pick<Entry, 'title' | 'description' | 'area'>> & {
   published?: boolean;
 };
 export type Decision = { allowed: boolean; version: string; reason: string };
+export const coverLimitKb = 500;
+export const coverLimitBytes = coverLimitKb * 1000;
+export const invalidCoverMessage = `Scegli una copertina PNG o JPEG fino a ${coverLimitKb} KB.`;
+
+export function isValidCover(cover: unknown): cover is string {
+  const maxEncodedLength = Math.ceil(coverLimitBytes / 3) * 4;
+  if (typeof cover !== 'string' || cover.length > maxEncodedLength + 'data:image/jpeg;base64,'.length)
+    return false;
+  const encoded = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(cover)?.[1];
+  if (!encoded) return false;
+  const padding = encoded.endsWith('==') ? 2 : Number(encoded.endsWith('='));
+  const digits = encoded.length - padding;
+  if (digits % 4 === 1 || (padding > 0 && encoded.length % 4 !== 0)) return false;
+  return Math.floor((digits * 3) / 4) <= coverLimitBytes;
+}
+
 export function rows(matrix: string[][], fields: string[]) {
   const [head, ...data] = matrix;
   if (!head || fields.some((k) => !head.includes(k))) throw Error('Struttura del registro non riconosciuta');
@@ -144,6 +160,11 @@ export function allowed(e: Entry, entries: Entry[], decisions: Record<string, De
 }
 export function visible(e: Entry, edit: Edit) {
   return !edit.hidden && !!(edit.description || e.description).trim() && (!e.main || !!edit.published);
+}
+export function mainPublication(edit: Edit, previous: Edit | undefined, requested: unknown): boolean | null {
+  const described = !!edit.description?.trim();
+  if (requested === true && (!described || edit.hidden)) return null;
+  return described && (requested === true || previous?.published === true);
 }
 export function pageNumber(location: string) {
   return Number(location.match(/(?:^|\b(?:pag(?:ine|ina|g)?|pp?|pagg)\.?\s*)(\d+)\b/i)?.[1]) || 1;

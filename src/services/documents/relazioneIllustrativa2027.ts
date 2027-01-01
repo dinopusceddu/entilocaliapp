@@ -18,6 +18,7 @@ export async function buildRelazioneIllustrativa2027(fund: FundData, result: Cal
   const ledger = report.stale ? undefined : report.ledger;
   const rows = ledger ? report.report.rows : [];
   const allocation = resolveAllocation2027(fund, report.stale ? undefined : result);
+  const { uses } = allocation;
   const check = report.stale ? undefined : result?.compliance.art23c2;
   const review = check?.review2027;
   const limit = presentArt23Verification(report.stale ? undefined : result);
@@ -60,7 +61,9 @@ export async function buildRelazioneIllustrativa2027(fund: FundData, result: Cal
     TOTALE: monetary(report.stale ? undefined : report.total),
     DECURTAZIONI: monetary(total(cuts)),
     SALDO_LIBERO: monetary(ledger && allocation.hasAgreement && allocation.agreed.freeBalance != null ? allocation.agreed.freeBalance / 100 : undefined),
-    FISSO: monetary(ledger && allocation.uses.rows.every(row => row.issues.length === 0) ? allocation.uses.fixed : undefined),
+    FISSO: ledger && uses.fixedReportAmount != null
+      ? monetary(uses.fixedReportAmount) + (uses.fixedComplete ? '' : ' · subtotale provvisorio')
+      : missing,
     CONCORDATO: monetary(ledger && allocation.hasAgreement ? allocation.agreed.allocated / 100 : undefined),
   };
   const collections: Record<string, SummaryRow[]> = {
@@ -70,7 +73,10 @@ export async function buildRelazioneIllustrativa2027(fund: FundData, result: Cal
     VARIABLE_PENDING: rowValues(selectRows('VARIABLE').filter(row => row.art23Treatment === 'UNDETERMINED')),
     CUTS: rowValues(cuts),
     LIMIT_COMPONENTS: (review?.rows ?? []).filter(row => row.id !== 'dipendente').map(row => [current2027Labels[row.id], row.notApplicable ? 'Inapplicabile' : monetary(row.documented ? row.subject : undefined)]),
-    FIXED: ledger ? allocation.uses.rows.map(row => [row.title.replace(/^F\d+[a-z]?(?:\s*[–-]\s*F\d+[a-z]?)?\s*[·–-]?\s*/i, ''), monetary(row.issues.length ? undefined : row.effective)]) : [],
+    FIXED: ledger ? uses.rows.map(row => [
+      [row.title, ...row.issues].join(' · '),
+      monetary(row.effective) + (row.amountStatus === 'Provvisorio' ? ' · provvisorio' : ''),
+    ]) : [],
     AGREED: ledger ? allocation.rows.filter(row => row.agreed != null).map(row => [(row.institute ? allocationInstitutes[row.institute].title : 'Istituto da indicare') + ' – ' + (allocation.sources.find(source => source.id === row.source)?.name ?? 'Fonte da verificare'), monetary(row.agreed)]) : [],
   };
   const response = templateData ? undefined : await fetch(template);

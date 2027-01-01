@@ -2,14 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { NavigationScope } from '../domain/enums';
 import { useAppContext } from '../contexts/AppContext';
 import { canAccessAdminArea } from '../application/policies/authorizationPolicy';
+import { changed } from '../hub/core';
 import {
   areaName,
   areas,
   call,
   code,
+  coverLimitBytes,
+  coverLimitKb,
   date,
   extractPreview,
   getFile,
+  invalidCoverMessage,
   originalIssue,
   uniquePdfs,
   ordered,
@@ -35,14 +39,54 @@ const modes = [
   'Wiki · Anteprima',
 ];
 const recent = (a: Card, b: Card) => b.acquired.localeCompare(a.acquired);
+const reasonPresets = [
+  'Documento pubblico / istituzionale',
+  'Materiale sindacale FP CGIL',
+  'Circolare / prassi liberamente diffondibile',
+];
+const pendingPdf = (item: Card) =>
+  !item.main && !item.hidden && !originalIssue(item) && !item.available && item.decision?.version !== item.version;
+
+function Reason({ value, onChange, label }: { value: string; onChange: (value: string) => void; label: string }) {
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        {reasonPresets.map((preset) => (
+          <button type="button" className={value === preset ? action : button} key={preset}
+            aria-pressed={value === preset} onClick={() => onChange(preset)}>{preset}</button>
+        ))}
+      </div>
+      <label className="block font-semibold">
+        {label}
+        <textarea required maxLength={500} className={field}
+          value={value} onChange={(event) => onChange(event.target.value)} />
+      </label>
+    </div>
+  );
+}
+
+function PdfApproval({ item, approve }: { item: Card; approve: (reason: string) => void }) {
+  const [reason, setReason] = useState('');
+  return (
+    <form className="space-y-2" onSubmit={(event) => {
+      event.preventDefault();
+      if (reason.trim()) approve(reason);
+    }}>
+      <Reason value={reason} onChange={setReason} label={`Motivazione per ${item.title}`} />
+      <button className={action} type="submit" disabled={!reason.trim()}>Autorizza PDF</button>
+    </form>
+  );
+}
 function useCatalog(manage: boolean, enabled: boolean) {
   const [result, set] = useState<Catalog>({ items: [] });
   const [loading, setLoading] = useState(false),
     [error, setError] = useState('');
   const [tick, refresh] = useState(0);
+  const catalogMode = useRef(manage);
   useEffect(() => {
     let active = true;
-    set({ items: [] });
+    if (catalogMode.current !== manage || !enabled) set({ items: [] });
+    catalogMode.current = manage;
     setError('');
     if (!enabled) {
       setLoading(false);
@@ -126,8 +170,9 @@ export function LibraryLinks({ query }: { query?: string }) {
     </section>
   );
 }
-function Editor({ item, save }: { item: Card; save: (edit: Edit) => void }) {
+function Editor({ item, save }: { item: Card; save: (edit: Edit, publish?: boolean) => void }) {
   const [edit, set] = useState<Edit>(item.edit || {});
+  const description = edit.description ?? item.original?.description ?? item.description ?? '';
   const update = (patch: Edit) => set((e) => ({ ...e, ...patch }));
   const input = (k: 'title' | 'edition' | 'category', label: string) => (
     <label>
@@ -149,7 +194,7 @@ function Editor({ item, save }: { item: Card; save: (edit: Edit) => void }) {
           rows={4}
           maxLength={1500}
           className={field}
-          value={edit.description ?? item.original?.description ?? ''}
+          value={description}
           onChange={(e) => update({ description: e.target.value })}
         />
       </label>
@@ -179,7 +224,7 @@ function Editor({ item, save }: { item: Card; save: (edit: Edit) => void }) {
             {input('edition', 'Edizione')}
           </div>
           <label className="block">
-            Copertina PNG o JPEG fino a 90 KB
+            Copertina PNG o JPEG fino a {coverLimitKb} KB
             <input
               className={field}
               type="file"
@@ -187,9 +232,9 @@ function Editor({ item, save }: { item: Card; save: (edit: Edit) => void }) {
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (!f) return;
-                if (f.size > 90000) {
+                if (f.size > coverLimitBytes) {
                   e.target.value = '';
-                  window.alert('Scegli un’immagine fino a 90 KB.');
+                  window.alert(invalidCoverMessage);
                   return;
                 }
                 const reader = new FileReader();
@@ -229,9 +274,20 @@ function Editor({ item, save }: { item: Card; save: (edit: Edit) => void }) {
         <h4 className="font-bold">{edit.title || item.original?.title}</h4>
         <p>{edit.description?.trim() || item.original?.description || 'Bozza in attesa di descrizione'}</p>
       </div>
-      <button className={action} onClick={() => save(edit)}>
-        Salva scheda
-      </button>
+      <div className="flex flex-wrap gap-2">
+        {(item.main || item.visible || item.hidden || edit.hidden) && (
+          <button className={button} onClick={() => save(edit)}>
+            {item.main && !item.edit?.published ? 'Salva bozza' : 'Salva scheda'}
+          </button>
+        )}
+        {(item.main || !item.visible) && (
+          <button className={action}
+            disabled={!!edit.hidden || !description.trim()}
+            onClick={() => save({ ...edit, description }, true)}>
+            Salva e pubblica
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -271,7 +327,20 @@ export function LibraryPage() {
   const drag = useRef('');
   useEffect(() => {
     sessionStorage.removeItem(key);
-  }, []);
+    const navigate = () => {
+      if (!sessionStorage.getItem(key)) return;
+      const next = start();
+      sessionStorage.removeItem(key);
+      reset();
+      change(Number.isInteger(next.mode) && next.mode < (admin ? 5 : 3) ? next.mode : 0);
+      tab(next.section ?? 0);
+      setQueue(next.queue ?? '');
+      search(next.term ?? '');
+      select(next.id ?? '');
+    };
+    window.addEventListener('fl24-route', navigate);
+    return () => window.removeEventListener('fl24-route', navigate);
+  }, [admin]);
   useEffect(
     () => () => {
       if (preview?.url) URL.revokeObjectURL(preview.url.split('#')[0]);
@@ -290,6 +359,7 @@ export function LibraryPage() {
     say('');
   };
   const run = async (fn: () => Promise<void>) => {
+    if (busy) return;
     wait(true);
     say('');
     try {
@@ -307,12 +377,13 @@ export function LibraryPage() {
         op === 'sync'
           ? [data.main, data.archive].join(' · ')
           : op === 'edit'
-            ? 'Scheda salvata. I nuovi documenti con descrizione appariranno alla prossima sincronizzazione.'
+            ? params.publish === true ? 'Documento pubblicato.' : 'Scheda salvata.'
             : 'Operazione registrata.',
       );
       pick([]);
       explain('');
       reload();
+      changed();
     });
   const open = (item: Card, view: boolean) =>
     run(async () => {
@@ -336,8 +407,12 @@ export function LibraryPage() {
     archive = items.filter((i) => !i.main);
   const library = mode === 0 || (manage && section === 1);
   const wiki = mode === 4 && admin;
-  const queued=manage&&['documents','pdf','missing'].includes(queue);
-  const source = queued?items.filter(i=>!i.hidden&&(queue==='documents'?!i.visible:!i.main&&(queue==='missing'?!!originalIssue(i):!originalIssue(i)&&!i.available&&i.decision?.version!==i.version))):library ? principals : mode === 2 ? items : archive;
+  const approval = manage && section === 0;
+  const diagnostics = manage && section === 4;
+  const draft = (item: Card) => !item.hidden && !item.visible;
+  const source = approval
+    ? items.filter((item) => (queue !== 'pdf' && draft(item)) || (queue !== 'documents' && pendingPdf(item)))
+    : library ? principals : mode === 2 ? items : archive;
   const results = source.filter(
     (i) =>
       (!focus || i.id === focus) &&
@@ -402,23 +477,44 @@ export function LibraryPage() {
     post('order', { id, ids });
   };
   const rights = manage && section === 3;
-  const eligible = rights ? uniquePdfs(results) : [];
+  const eligible = rights || approval ? uniquePdfs(results) : [];
   const selected = eligible.filter(i => batch.includes(i.file));
   const affected = rights ? archive.filter(i => batch.includes(i.file)) : [];
   const excluded = rights ? results.filter(i => originalIssue(i)).length : 0;
-  const pending = eligible.filter(i => !i.available && i.decision?.version!==i.version);
-  const targets = pending.slice(0, 500);
+  const pending = approval && queue === 'documents' ? [] : uniquePdfs(results.filter(pendingPdf));
+  const pdfCards = new Set(pending.map((item) => item.id));
+  const displayed = approval
+    ? results.filter((item) => pdfCards.has(item.id) || (queue !== 'pdf' && draft(item)))
+    : results;
+  const targets = approval ? pending : pending.slice(0, 500);
   const targetFiles = new Set(targets.map(i => i.file));
-  const linked = rights ? archive.filter(i => targetFiles.has(i.file)) : [];
-  const decision = (allowed: boolean, source = false, pdfs = selected, motivation = reason) =>
-    post('permission', {
+  const linked = rights || approval ? archive.filter(i => targetFiles.has(i.file)) : [];
+  const permission = (allowed: boolean, source: boolean, pdfs: Card[], motivation: string) => ({
       allowed,
       source,
       reason: motivation.trim(),
       ids: pdfs.map(i => i.id),
       versions: Object.fromEntries(pdfs.map((i) => [i.id, i.version])),
     });
-  const all = manage && [0, 4].includes(section);
+  const decision = (allowed: boolean, source = false, pdfs = selected, motivation = reason) =>
+    post('permission', permission(allowed, source, pdfs, motivation));
+  const authorizeFiltered = () => run(async () => {
+    let completed = 0;
+    try {
+      for (let i = 0; i < targets.length; i += 500) {
+        const group = targets.slice(i, i + 500);
+        await call('permission', permission(true, false, group, bulkReason));
+        completed += group.length;
+      }
+      say('Operazione registrata.');
+    } catch (error) {
+      throw new Error(`${completed} PDF autorizzati. ${(error as Error).message}`);
+    } finally {
+      pick([]);
+      reload();
+      changed();
+    }
+  });
   return (
     <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 text-sm text-slate-900">
       <button
@@ -436,6 +532,7 @@ export function LibraryPage() {
             className={mode === i ? action : button}
             onClick={() => {
               reset();
+              setQueue('');
               change(i);
               tab(0);
             }}
@@ -447,14 +544,15 @@ export function LibraryPage() {
       {manage && (
         <div className="flex flex-wrap gap-2">
           {[
-            'Quadro generale',
+            'Coda da approvare',
             'Documenti principali',
             'Approfondimenti',
             'Autorizzazioni',
-            'Sincronizzazione',
+            'Diagnostica fonti',
           ].map((m, i) => (
             <button
               key={m}
+              disabled={busy}
               className={section === i ? action : button}
               onClick={() => {
                 reset();
@@ -466,7 +564,17 @@ export function LibraryPage() {
           ))}
         </div>
       )}
-      {queued&&<div className="flex flex-wrap gap-3"><strong>{queue==='documents'?'Schede da pubblicare':queue==='missing'?'Originali da verificare':'PDF da autorizzare'}</strong><button className={button} onClick={()=>setQueue('')}>Rimuovi filtro</button></div>}
+      {approval && (
+        <label className="block">
+          Tipo di approvazione
+          <select className={field} value={queue === 'documents' || queue === 'pdf' ? queue : ''}
+            onChange={(e) => { setQueue(e.target.value); more(16); }}>
+            <option value="">Tutta la coda</option>
+            <option value="documents">Schede da pubblicare</option>
+            <option value="pdf">PDF da autorizzare</option>
+          </select>
+        </label>
+      )}
       {loading && <p role="status">Lettura del catalogo…</p>}
       {error && (
         <p role="alert">
@@ -553,9 +661,9 @@ export function LibraryPage() {
           </p>
         </div>
       )}
-      {all && (
+      {diagnostics && (
         <section className={panel}>
-          <h2 className="font-bold">Stato del catalogo</h2>
+          <h2 className="font-bold">Sincronizzazione</h2>
           <p>
             {principals.length} documenti principali · {archive.length} articoli ·{' '}
             {new Set(archive.map((i) => i.file).filter(Boolean)).size} originali associati
@@ -583,6 +691,14 @@ export function LibraryPage() {
           <button disabled={busy} className={action} onClick={() => post('sync')}>
             Aggiorna ora
           </button>
+          <details open={queue === 'missing'}>
+            <summary>Originali da verificare</summary>
+            <ul>
+              {archive.filter((item) => !item.hidden && originalIssue(item)).map((item) => (
+                <li key={item.id}>{item.title} · {originalIssue(item)}</li>
+              ))}
+            </ul>
+          </details>
           <p>Descrizioni ricavate dalle sintesi canoniche. Nessun consumo AI aggiuntivo.</p>
           {result.events?.map((e) => (
             <details key={e.id}>
@@ -599,7 +715,7 @@ export function LibraryPage() {
           ))}
         </section>
       )}
-      {!all && (
+      {!diagnostics && (
         <>
           {mode === 1 && !focus && (
             <details
@@ -677,7 +793,7 @@ export function LibraryPage() {
                 source.map((i) => i.date.slice(0, 4)),
               )}
               {dropdown('access', 'Download disponibile', ['Sì', 'No'])}
-              {manage &&
+              {manage && !approval &&
                 dropdown('state', 'Stato della scheda', ['Nascondi', 'Descrizione', 'File', 'Permesso'])}
               <select
                 className={field}
@@ -694,12 +810,12 @@ export function LibraryPage() {
             </div>
           )}
           <div className="flex items-center justify-between">
-            <strong>{results.length} schede</strong>
+            <strong>{displayed.length} schede</strong>
             <button className={button} onClick={reset}>
               {focus ? 'Torna all’elenco' : 'Azzera filtri'}
             </button>
           </div>
-          {rights && (
+          {(rights || (approval && queue !== 'documents')) && (
             <fieldset className={panel} disabled={busy}>
               <legend className="font-bold">Gestione dei PDF completi</legend>
               <button type="button" className={action} disabled={loading || !targets.length}
@@ -707,18 +823,18 @@ export function LibraryPage() {
                   setBulkReason('');
                   bulkDialog.current?.showModal();
                 }}>
-                Autorizzazione massiva ({targets.length} PDF)
+                {approval ? 'Autorizza tutti i filtrati' : 'Autorizzazione massiva'} ({targets.length} PDF)
               </button>
               <p>Include i PDF ancora da autorizzare in tutte le pagine dei risultati filtrati.
-                {pending.length > 500 && ' Si procede in gruppi di 500 PDF. Ripeti dopo il salvataggio.'}
+                {!approval && pending.length > 500 && ' Si procede in gruppi di 500 PDF. Ripeti dopo il salvataggio.'}
               </p>
               <dialog ref={bulkDialog} aria-labelledby="bulk-heading"
                 className="w-[92vw] max-w-lg rounded-xl p-5 text-slate-900 backdrop:bg-slate-900/50">
                 <form className="space-y-4" onSubmit={event => {
                   event.preventDefault();
-                  if (!bulkReason.trim() || !targets.length || busy || !rights) return;
+                  if (!bulkReason.trim() || !targets.length || busy) return;
                   bulkDialog.current?.close();
-                  decision(true, false, targets, bulkReason);
+                  void authorizeFiltered();
                 }}>
                   <h2 id="bulk-heading" className="text-lg font-bold">Autorizzazione massiva</h2>
                   <p>Stai autorizzando il download di <strong>{targets.length} PDF completi</strong> per tutti gli utenti autenticati.
@@ -726,9 +842,7 @@ export function LibraryPage() {
                   <p>Verifica i diritti di diffusione dell’intero contenuto dei fascicoli prima di confermare.</p>
                   {targets.some(i => i.decision?.allowed === false || i.rule?.allowed === false) &&
                     <p className="font-semibold text-red-800">Sono inclusi PDF con revoche o regole di esclusione. La nuova autorizzazione prevale.</p>}
-                  <label className="block font-semibold" htmlFor="bulk-reason">Motivazione della diffusione (obbligatoria)</label>
-                  <textarea id="bulk-reason" required maxLength={500} className={field}
-                    value={bulkReason} onChange={event => setBulkReason(event.target.value)} />
+                  <Reason value={bulkReason} onChange={setBulkReason} label="Motivazione della diffusione (obbligatoria)" />
                   <div className="flex flex-wrap justify-end gap-2">
                     <button type="button" className={button} onClick={() => bulkDialog.current?.close()}>Annulla</button>
                     <button className={action} type="submit" disabled={!bulkReason.trim() || !targets.length}>
@@ -737,6 +851,7 @@ export function LibraryPage() {
                   </div>
                 </form>
               </dialog>
+              {rights && <>
               <h3 className="border-t pt-3 font-semibold">Selezione manuale</h3>
               <p>
                 Seleziona uno o più articoli. L’autorizzazione riguarda il fascicolo completo, anche le pagine
@@ -795,19 +910,20 @@ export function LibraryPage() {
                   </button>
                 ))}
               </div>
+              </>}
             </fieldset>
           )}
-          {!loading && !error && !results.length && (
+          {!loading && !error && !displayed.length && (
             <p className={panel}>Nessun documento disponibile con questa selezione.</p>
           )}
           <div className="space-y-3">
-            {results.slice(0, limit).map((i) => {
+            {displayed.slice(0, limit).map((i) => {
               const pos = principals.findIndex((p) => p.id === i.id);
               return (
                 <article
                   key={i.id}
                   className={panel + ' break-words'}
-                  draggable={manage && i.main}
+                  draggable={manage && !approval && i.main}
                   onDragStart={() => {
                     drag.current = i.id;
                   }}
@@ -880,7 +996,7 @@ export function LibraryPage() {
                       </a>
                     )}
                     {manage && <strong>{i.visible ? 'Pubblicato' : i.hidden ? 'Sospeso' : 'Bozza'}</strong>}
-                    {manage && i.main && (
+                  {manage && i.main && !approval && (
                       <>
                         <button
                           className={button}
@@ -938,18 +1054,34 @@ export function LibraryPage() {
                       )}
                     </div>
                   ) : (
-                    manage && (
+                    manage && !approval && (
                       <details>
                         <summary className="cursor-pointer font-semibold">Modifica scheda</summary>
-                        <Editor item={i} save={(edit) => post('edit', { edit, id: i.id })} />
+                        <fieldset disabled={busy}>
+                          <Editor item={i} save={(edit, publish) => post('edit', { edit, publish, id: i.id })} />
+                        </fieldset>
                       </details>
                     )
+                  )}
+                  {approval && draft(i) && queue !== 'pdf' && (
+                    <fieldset disabled={busy}>
+                      <legend className="font-semibold">Scheda da pubblicare</legend>
+                      <Editor item={i} save={(edit, publish) => post('edit', { edit, publish, id: i.id })} />
+                    </fieldset>
+                  )}
+                  {approval && pdfCards.has(i.id) && (
+                    <fieldset className="space-y-2" disabled={busy}>
+                      <legend className="font-semibold">PDF da autorizzare</legend>
+                      <button type="button" className={button} onClick={() => open(i, true)}>Anteprima PDF</button>
+                      <p>L’autorizzazione riguarda il PDF completo e tutte le schede associate.</p>
+                      <PdfApproval item={i} approve={(motivation) => decision(true, false, [i], motivation)} />
+                    </fieldset>
                   )}
                 </article>
               );
             })}
           </div>
-          {limit < results.length && (
+          {limit < displayed.length && (
             <button className={button} onClick={() => more(limit + 16)}>
               Mostra altri risultati
             </button>

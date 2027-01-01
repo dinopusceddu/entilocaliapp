@@ -4,6 +4,7 @@ import { allowanceTable, fixedKeys, fixedUses, type FixedCohort, type FixedUse, 
 import { mapLegacyTipologiaEnteToArt33EntityType } from '../shared/art33ApplicationPolicy';
 import FinancialMath from '../../utils/financialMath';
 import { resolvePersonnelUses2027 } from './personnelUses2027';
+import type { VariableEvidence2027 } from '../../domain/constitution2027';
 
 const sum = FinancialMath.sumAll;
 const round = FinancialMath.roundTo2DP;
@@ -121,7 +122,7 @@ export function resolveUses2027(annual: AnnualData, distribution: DistribuzioneR
     const effective = ignoredSchool ? 0 : chosen == null ? undefined
       : sum(chosen, e.releaseMode === 'before' && e.mode !== 'personnel' ? -released : 0);
     const issues = ignoredSchool ? [] : [
-      (!e.mode || e.imported)
+      (!e.mode || (e.imported && e.mode !== 'personnel'))
         && 'Seleziona l’origine del dato del servizio personale o attesta l’inapplicabilità.',
       e.mode && chosen == null && e.mode !== 'personnel' && 'Completa il totale documentato o i dati aggregati selezionati.',
       ...(e.mode === 'personnel' ? personnelIssues : []),
@@ -134,10 +135,25 @@ export function resolveUses2027(annual: AnnualData, distribution: DistribuzioneR
       e.mode === 'notApplicable' && ((document ?? 0) > 0 || released > 0)
         && 'Riconcilia gli importi presenti con l’inapplicabilità indicata.',
     ].filter((issue): issue is string => typeof issue === 'string');
+    const comparisonIssues = [
+      ...issues,
+      ...personnelIssues,
+      ...(e.releaseMode === 'before' && released > 0
+        ? ['L’importo applicato è al netto di somme liberate. Riconciliale prima del confronto con il prospetto del personale.'] : []),
+    ];
+    const personnelComparable = personnelAmount != null && effective != null
+      && e.mode !== 'notApplicable' && !comparisonIssues.length;
+    const amountStatus = effective == null ? 'Da acquisire' : issues.length ? 'Provvisorio' : 'Verificato';
     return { kind, title: fixedUses[kind], document, comparableDocument, aggregate, personnelAmount, personnelIssues, mode: e.mode, released, effective,
+      amountStatus, comparisonIssues,
+      personnelDifference: personnelComparable ? sum(personnelAmount, -effective) : undefined,
       difference: comparableDocument != null && aggregate != null ? sum(comparableDocument, -aggregate) : undefined, issues };
   });
   const fixed = sum(...rows.map(row => row.effective));
+  const fixedComplete = rows.every(row => row.amountStatus === 'Verificato');
+  const fixedReportAmount = fixedComplete || rows.some(row => row.mode && row.effective != null) ? fixed : undefined;
+  const fixedReportLabel = fixedComplete ? 'Oneri fissi già spettanti'
+    : fixedReportAmount == null ? 'Oneri fissi · da acquisire' : 'Oneri fissi · subtotale provvisorio';
   const released = sum(...rows.map(row => row.released));
   const rowsWithResidues = review.residues ?? [];
   const residueIdentity = (row: typeof rowsWithResidues[number]) =>
@@ -153,9 +169,10 @@ export function resolveUses2027(annual: AnnualData, distribution: DistribuzioneR
   const usable = residues.filter(row => !row.issue);
   const residueTotal = sum(...usable.map(row => row.amount));
   const restrictions = canonical?.entries.flatMap(row => {
-    const provenance = row.provenance as { destination?: string; act?: string; description?: string } | undefined;
+    const provenance = row.provenance as Pick<VariableEvidence2027, 'destination' | 'act' | 'kind' | 'destinationRestricted'> | undefined;
     if (row.status !== 'VALID' || row.economicEffect === false || row.operation !== 'ADDITION' ||
       !provenance?.destination?.trim() || row.amount == null || row.amount <= 0) return [];
+    if (provenance.kind === 'a' && provenance.destinationRestricted === false) return [];
     return [{ id: row.id, act: provenance.act, destination: provenance.destination, component: row.component,
       classification: row.art23Treatment, amount: Math.max(0, sum(row.amount, -currentReductions(row.id))) }];
   }) ?? [];
@@ -187,5 +204,6 @@ export function resolveUses2027(annual: AnnualData, distribution: DistribuzioneR
     restrictions, restrictedStable, restrictedVariable, restrictedResidues, restricted, stable, variable, stableGap,
     stableFree: stable == null ? undefined : sum(stable, -fixed, -restrictedStable),
     variableFree: variable == null ? undefined : sum(variable, -restrictedVariable),
-    residueFree: sum(residueTotal, -restrictedResidues), total, fixed, released, residues, residueTotal, available, free, issues };
+    residueFree: sum(residueTotal, -restrictedResidues), total, fixed, fixedComplete, fixedReportAmount, fixedReportLabel,
+    released, residues, residueTotal, available, free, issues };
 }

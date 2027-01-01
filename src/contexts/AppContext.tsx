@@ -9,6 +9,7 @@ import {
   DEFAULT_USER,
 } from '../constants.ts';
 import { createEmptyFundData } from '../domain/emptyFund';
+import { reconcileArt33Personnel } from '../logic/shared/art33PersonnelReview';
 import { hydrateFundData } from '../application/input/hydrateFundData';
 import { validateMonetaryProcessing } from '../application/input/monetaryProcessingSafety';
 import { validateMonetaryData, monetaryPolicyForControl, normalizeMonetaryData, monetaryIssueMessages, type MonetaryIssue } from '../domain/monetaryBoundary';
@@ -37,6 +38,7 @@ import { serializeSnapshotPayload } from '../application/snapshots/snapshotPersi
 import { DraftConcurrencyController, type SaveAttempt, type DraftSession } from '../application/snapshots/DraftConcurrencyController';
 import { absentBaseline, baselineFromRow, persistenceError, saveFailure, StatePersistenceError } from '../application/snapshots/versionedSnapshotContract';
 import { loadAnnualSnapshot } from '../application/snapshots/snapshotWorkflow';
+import { checkpointSnapshotRecovery, readSnapshotRecovery, removeSnapshotRecovery, type SnapshotRecoveryCopy } from '../application/snapshots/snapshotRecovery';
 
 
 
@@ -50,6 +52,7 @@ import { resolveChecklist } from '../logic/cabina/resolveChecklist';
 import { resolveClosureInstructionReadiness, type ClosureInstructionReadiness } from '../logic/closure/resolveClosureInstructionReadiness';
 import { calculateFundCompletely } from '../logic/calculation/fundEngine';
 import { normalizeInput } from '../application/input/inputNormalizer';
+import { refreshGuidedAllocationChecks2027 } from '../logic/verification/complianceChecks';
 
 export const createEmptyAppState = (): AppState => ({
   currentUser: { ...DEFAULT_USER },
@@ -100,10 +103,12 @@ const AppContext = createContext<{
   restorePendingDraft: () => void;
   discardPendingDraft: () => void;
   savePendingDraftRemotely: () => Promise<void>;
-  persistence: { dirty: boolean; blocked: boolean; busy: boolean; message?: string; review?: any; retained: DraftSession[] };
+  persistence: { dirty: boolean; blocked: boolean; busy: boolean; saved?: boolean; message?: string; review?: any; retained: DraftSession[] };
   reviewCurrentSnapshot: () => Promise<void>;
   acceptReviewedSnapshot: () => Promise<void>;
   discardRetainedDrafts: () => Promise<void>;
+  snapshotRecovery?: { copies: SnapshotRecoveryCopy[]; canRestore: (copy: SnapshotRecoveryCopy) => boolean;
+    restore: (id: string) => void; discard: (id: string) => void };
 }>({
 
   state: defaultInitialState,
@@ -296,13 +301,16 @@ const appReducerCore = (state: AppState, action: AppAction): AppState => {
       'ADD_ART23_EMPLOYEE_DETAIL',
       'UPDATE_ART23_EMPLOYEE_DETAIL',
       'REMOVE_ART23_EMPLOYEE_DETAIL',
+      'RECONCILE_ART33_PERSONNEL_2027',
       'ADD_PERSONALE_SERVIZIO_DETTAGLIO',
       'UPDATE_PERSONALE_SERVIZIO_DETTAGLIO',
       'REMOVE_PERSONALE_SERVIZIO_DETTAGLIO',
       'SET_PERSONALE_SERVIZIO_DETTAGLI',
+      'UPDATE_PERSONALE_SERVIZIO_LOTTO',
       'UPDATE_PERSONALE_SERVIZIO_MANUAL_MODE',
       'UPDATE_ENTITY_NAME',
       'IMPORT_FUND_DATA',
+      'RESTORE_SNAPSHOT_RECOVERY',
       'IMPORT_DATI_GENERALI_CSV'
     ]);
     if (MUTATING_ACTIONS.has(action.type)) {
@@ -538,6 +546,16 @@ const appReducerCore = (state: AppState, action: AppAction): AppState => {
         const filteredProventi = state.fundData.annualData.proventiSpecifici.filter((_, index) => index !== action.payload);
         return { ...state, fundData: { ...state.fundData, annualData: { ...state.fundData.annualData, proventiSpecifici: filteredProventi } } };
       }
+    case 'RECONCILE_ART33_PERSONNEL_2027': {
+      const { scope, userId, basis, choices, newIds } = action.payload;
+      const { fundData } = state;
+      if (state.currentYear !== 2027 || fundData.annualData.annoRiferimento !== 2027
+        || fundData.metadata?.snapshotStatus !== AnnualSnapshotStatus.OPEN || scope !== state.hydratedSnapshotKey
+        || scope !== state.currentEntity?.id + ':2027' || state.currentUser.id !== userId) return state;
+      const patch = reconcileArt33Personnel(fundData.annualData, fundData.personaleServizio.dettagli ?? [], choices, basis, newIds);
+      if (!patch) return state;
+      return { ...state, fundData: { ...fundData, annualData: { ...fundData.annualData, ...patch } } };
+    }
     case 'ADD_ART23_EMPLOYEE_DETAIL':
       {
         const { yearType, detail } = action.payload;
@@ -660,6 +678,29 @@ const appReducerCore = (state: AppState, action: AppAction): AppState => {
           },
         },
       };
+    }
+    case 'UPDATE_PERSONALE_SERVIZIO_LOTTO': {
+      const { payload } = action;
+      if (state.currentYear !== 2027 || state.fundData.annualData.annoRiferimento !== 2027
+        || state.fundData.metadata?.snapshotStatus !== AnnualSnapshotStatus.OPEN
+        || payload.scope !== state.hydratedSnapshotKey || payload.scope !== state.currentEntity?.id + ':2027'
+        || payload.userId !== state.currentUser.id) return state;
+      const current = state.fundData.personaleServizio.dettagli ?? [];
+      let dettagli;
+      if (payload.operation === 'append') {
+        const ids = new Set(current.map(row => row.id));
+        if (!payload.rows.length) return state;
+        for (const row of payload.rows) {
+          if (!row.id || ids.has(row.id)) return state;
+          ids.add(row.id);
+        }
+        dettagli = [...current, ...payload.rows];
+      } else {
+        const ids = new Set(payload.ids);
+        dettagli = current.filter(row => !ids.has(row.id));
+        if (dettagli.length === current.length) return state;
+      }
+      return { ...state, fundData: { ...state.fundData, personaleServizio: { ...state.fundData.personaleServizio, dettagli } } };
     }
     case 'SET_PERSONALE_SERVIZIO_DETTAGLI':
       return {
@@ -818,6 +859,9 @@ const appReducerCore = (state: AppState, action: AppAction): AppState => {
           }
         }
       };
+    case 'RESTORE_SNAPSHOT_RECOVERY':
+      return { ...state, error: undefined, localSources: action.payload.sources ?? {},
+        fundData: { ...action.payload.values, metadata: state.fundData.metadata } };
     case 'IMPORT_FUND_DATA':
       return {
         ...state,
@@ -891,6 +935,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const latestStateRef = React.useRef(state); latestStateRef.current = state;
   const authRef = React.useRef(user); authRef.current = user;
   const draftsRef = React.useRef(new DraftConcurrencyController());
+  const recoveryIds = React.useRef(new WeakMap<DraftSession, string>());
+  const restoredCopies = React.useRef(new WeakMap<DraftSession, SnapshotRecoveryCopy>());
+  const [recoveryCopies, setRecoveryCopies] = React.useState<SnapshotRecoveryCopy[]>([]);
+  const checkpointRecovery = useCallback((session: DraftSession) => {
+    if (session.baseline.year !== 2027 || session.baseline.principalId !== authRef.current?.id || !session.dirty) return;
+    const id = recoveryIds.current.get(session) ?? crypto.randomUUID();
+    const state = latestStateRef.current;
+    const sources = state.currentEntity?.id === session.baseline.entityId && state.currentYear === session.baseline.year
+      ? state.localSources : undefined;
+    if (checkpointSnapshotRecovery(session.baseline, id, session.values, sources)) recoveryIds.current.set(session, id);
+  }, []);
   const reconciliationRevisionRef = React.useRef(0);
   const [, setPersistenceTick] = React.useState(0);
   const notifyPersistence = useCallback(() => setPersistenceTick(n => n + 1), []);
@@ -916,6 +971,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const dispatch = useCallback<Dispatch<AppAction>>((action) => {
     const previous = latestStateRef.current;
     const drafts = draftsRef.current;
+    if ((action.type === 'UPDATE_PERSONALE_SERVIZIO_LOTTO' || action.type === 'RECONCILE_ART33_PERSONNEL_2027') && drafts.isBlocked()) return;
     if ((action.type === 'SET_ACTIVE_TAB' || action.type === 'SET_NAVIGATION_SCOPE')
       && (drafts.isBlocked() || monetaryDraftIssues.current.size)) {
       reducerDispatch({ type: 'SET_ERROR', payload: 'La bozza e gli importi in modifica restano disponibili. Completa la revisione prima di cambiare pagina.' });
@@ -932,6 +988,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     if (action.type === 'SET_USER' && previous.currentUser.id !== action.payload.id) {
       contextSwitchRequestIdRef.current += 1; drafts.invalidate();
+      setRecoveryCopies([]);
     }
     if (action.type === 'LOAD_STATE_FROM_DB') {
       const b = action.payload.snapshotBaseline;
@@ -941,6 +998,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           reducerDispatch({ type: 'SET_ERROR', payload: 'La bozza locale è conservata. Completa la revisione prima di ricaricare.' });
           return;
         }
+        const hydrated = serializeSnapshotPayload(action.payload.fundData);
+        setRecoveryCopies(readSnapshotRecovery(b).filter(copy => {
+          if (serializeSnapshotPayload(copy.values) !== hydrated) return true;
+          removeSnapshotRecovery(copy.scope, copy.id, copy);
+          return false;
+        }));
       } else if (drafts.hasPendingWork() && !action.meta?.approvedReplacement) return;
     }
     const next = appReducer(previous, action);
@@ -948,11 +1011,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (action.type !== 'LOAD_STATE_FROM_DB' && action.type !== 'SET_USER' && next.fundData !== previous.fundData) {
       drafts.touch();
       if (authRef.current && next.currentEntity) drafts.observe(authRef.current.id, next.currentEntity.id, next.currentYear, next.fundData);
+      if (drafts.current && (drafts.current.status === 'saving' || drafts.current.error)) checkpointRecovery(drafts.current);
     }
     // Follow the accepted reducer state, including invalidation on actual input edits.
     calculationFreshnessAuthorityRef.current = getCalculationFreshnessAuthority(next);
     reducerDispatch(action);
-  }, []);
+  }, [checkpointRecovery]);
   const calculationRequestIdRef = React.useRef(0);
   const { data: normativeData } = useNormativeData();
 
@@ -1127,12 +1191,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (localIssues.length) return { success: false, reason: 'VALIDATION_ERROR', issues: localIssues,
         error: 'Correggere gli importi prima di salvare. La bozza non è stata inviata.' };
       attempt = drafts.begin(actor.id, entity.id, year, latestStateRef.current.fundData);
+      checkpointRecovery(attempt.session);
       notifyPersistence();
       const result = await saveAppStateWorkflow(overriddenDeps || deps, actor, entity, year, current.currentUser.role,
         attempt.values, async () => {}, attempt.baseline);
       if (!result.success) { drafts.fail(attempt, result.technicalCause ?? new StatePersistenceError(
         (result.reason as any) || 'STATE_PERSISTENCE_ERROR', result.error || 'Salvataggio non confermato.')); }
-      else drafts.succeed(attempt, result);
+      else {
+        drafts.succeed(attempt, result);
+        const { session } = attempt;
+        if (session.dirty) checkpointRecovery(session);
+        else {
+          const id = recoveryIds.current.get(session);
+          if (id) removeSnapshotRecovery(session.baseline, id);
+          const restored = restoredCopies.current.get(session);
+          if (restored) {
+            removeSnapshotRecovery(restored.scope, restored.id, restored);
+            restoredCopies.current.delete(session);
+            setRecoveryCopies(copies => copies.filter(copy => copy.id !== restored.id));
+          }
+        }
+      }
       if (authRef.current?.id === actor.id && result.success && result.baseline) {
         dispatch({ type: 'SNAPSHOT_WRITE_CONFIRMED', payload: { baseline: result.baseline, clearSources: !attempt.session.dirty } });
         void loadAvailableYears();
@@ -1149,7 +1228,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       dispatch({ type: 'SET_ERROR', payload: result.error });
       return result;
     } finally { notifyPersistence(); }
-  }, [deps, dispatch, loadAvailableYears, notifyPersistence]);
+  }, [checkpointRecovery, deps, dispatch, loadAvailableYears, notifyPersistence]);
 
   useEffect(() => {
     if (!state.calculationRuntime?.postHydrationCalculationPending || !normativeData) {
@@ -1202,16 +1281,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveState
   });
 
-  // Drafts remain in memory. No new sensitive payload is written to localStorage.
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
+      const session = draftsRef.current.current;
+      if (session) checkpointRecovery(session);
       if (draftsRef.current.hasPendingWork() || draftsRef.current.retained.length || monetaryDraftIssues.current.size) {
         event.preventDefault(); event.returnValue = '';
       }
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, []);
+  }, [checkpointRecovery]);
 
   const switchYear = useCallback(async (
     targetYear: number,
@@ -1646,6 +1726,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       draftsRef.current.discardRetained(user.id); notifyPersistence();
     }
   };
+  const activeRecoverySession = () => {
+    const session = draftsRef.current.current;
+    const current = latestStateRef.current;
+    if (!session || session.baseline.principalId !== authRef.current?.id || session.baseline.year !== 2027
+      || current.currentYear !== session.baseline.year || current.currentEntity?.id !== session.baseline.entityId
+      || current.hydratedSnapshotKey !== session.baseline.entityId + ':2027') return undefined;
+    return session;
+  };
+  const canRestoreRecovery = (copy: SnapshotRecoveryCopy) => {
+    const session = activeRecoverySession();
+    return !!session && !draftsRef.current.hasPendingWork() && !monetaryDraftIssues.current.size
+      && latestStateRef.current.fundData.metadata?.snapshotStatus !== AnnualSnapshotStatus.CLOSED
+      && (!session.baseline.exists || !!session.baseline.version)
+      && session.baseline.version === copy.scope.version && session.baseline.exists === copy.scope.exists;
+  };
+  const restoreSnapshotRecovery = (id: string) => {
+    const session = activeRecoverySession();
+    if (!session) return;
+    const copy = readSnapshotRecovery(session.baseline).find(entry => entry.id === id);
+    if (!copy || !canRestoreRecovery(copy) || validateMonetaryProcessing(copy.values).length) return;
+    const previous = latestStateRef.current.fundData;
+    dispatch({ type: 'RESTORE_SNAPSHOT_RECOVERY', payload: { values: copy.values, sources: copy.sources } });
+    if (latestStateRef.current.fundData !== previous) restoredCopies.current.set(session, copy);
+  };
+  const discardSnapshotRecovery = (id: string) => {
+    const session = activeRecoverySession();
+    if (!session) return;
+    const copy = recoveryCopies.find(entry => entry.id === id && entry.scope.principalId === session.baseline.principalId
+      && entry.scope.entityId === session.baseline.entityId);
+    if (copy && removeSnapshotRecovery(copy.scope, id, copy)) setRecoveryCopies(copies => copies.filter(entry => entry.id !== id));
+  };
+  const recoverySession = activeRecoverySession();
   const contextValue = {
     state,
     dispatch,
@@ -1718,9 +1830,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     savePendingDraftRemotely,
     persistence: { dirty: !!draftsRef.current.current?.dirty, blocked: draftsRef.current.isBlocked(),
       busy: ['saving', 'closing'].includes(draftsRef.current.current?.status || ''),
+      saved: draftsRef.current.current?.status === 'saved' && !draftsRef.current.current.dirty && !visibleMonetaryDraftIssues.length,
       message: draftsRef.current.current?.error?.message, review: draftsRef.current.current?.review,
       retained: user ? draftsRef.current.visibleRetained(user.id) : [] },
-    reviewCurrentSnapshot, acceptReviewedSnapshot, discardRetainedDrafts
+    reviewCurrentSnapshot, acceptReviewedSnapshot, discardRetainedDrafts,
+    snapshotRecovery: {
+      copies: recoverySession ? recoveryCopies.filter(copy => copy.scope.principalId === recoverySession.baseline.principalId
+        && copy.scope.entityId === recoverySession.baseline.entityId) : [],
+      canRestore: canRestoreRecovery, restore: restoreSnapshotRecovery, discard: discardSnapshotRecovery,
+    }
   };
 
 
@@ -1738,7 +1856,17 @@ export const useAppContext = () => useContext(AppContext);
 /** Central mutation gate; persisted hydration remains lossless and diagnosable. */
 export const appReducer = (state: AppState, action: AppAction): AppState => {
   const next = appReducerCore(state, action);
-  if (next.fundData === state.fundData) return next;
+  const refreshAllocation = (view: AppState): AppState => {
+    const result = view.calculationResult;
+    if (view.currentYear !== 2027 || !view.fundData.annualData.costituzione2027
+      || !result || result.compliance.art23c2.status === 'STALE') return view;
+    const checks = refreshGuidedAllocationChecks2027(view.fundData, result, view.complianceChecks);
+    return { ...view, complianceChecks: checks,
+      calculationResult: { ...result, compliance: { ...result.compliance, checks } } };
+  };
+  if (next.fundData === state.fundData) {
+    return action.type === 'CALCULATE_FUND_SUCCESS' && next !== state ? refreshAllocation(next) : next;
+  }
   const issues = validateMonetaryData(next.fundData);
   if (action.type === 'LOAD_STATE_FROM_DB') return { ...next, validationErrors: { ...next.validationErrors, ...monetaryIssueMessages(issues) },
     ...(issues.length ? { calculationResult: undefined, error: 'Snapshot con importi non validi: correggere i campi prima di salvare.' } : {}) };
@@ -1752,19 +1880,25 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
   // Metadata acknowledgements and distribution choices do not change Art23 inputs.
   // Constitutive edits invalidate the result and outstanding calculation requests.
   const calculationInputs = (data: FundData) => {
-    const { metadata, distribuzioneRisorseData, annualData, ...inputs } = data;
+    const { metadata, distribuzioneRisorseData, annualData, personaleServizio, ...inputs } = data;
     const { ccdi2027, riparto2027, utilizzi2027, ...constitutiveAnnualData } = annualData ?? {};
     void metadata; void distribuzioneRisorseData; void ccdi2027; void riparto2027; void utilizzi2027;
     // Keep invalid numeric evidence distinct from null during freshness checks.
-    return JSON.stringify({ ...inputs, annualData: constitutiveAnnualData }, (_key, value) => typeof value === 'number' && !Number.isFinite(value)
+    const personnel = personaleServizio?.dettagli?.map(({ sigla, ...employee }) => { void sigla; return employee; });
+    return JSON.stringify({ ...inputs, annualData: constitutiveAnnualData,
+      personaleServizio: { ...personaleServizio, dettagli: personnel } }, (_key, value) => typeof value === 'number' && !Number.isFinite(value)
       ? { nonFiniteNumber: String(value) } : value);
   };
   const inputsChanged = getCalculationRuntime(next).contextEpoch === getCalculationRuntime(state).contextEpoch
     && calculationInputs(next.fundData) !== calculationInputs(state.fundData);
   const staleResult = inputsChanged ? markArt23ResultStale(next.calculationResult) : undefined;
-  return { ...next, ...(inputsChanged ? { calculationResult: staleResult,
+  const updated = { ...next, ...(inputsChanged ? { calculationResult: staleResult,
     complianceChecks: staleResult?.compliance.checks.filter(check => check.id === 'limite_art23_c2') ?? [], isLoading: false,
     calculationRuntime: { contextEpoch: getCalculationRuntime(next).contextEpoch + 1, latestRequest: undefined, postHydrationCalculationPending: false } } : {}),
     fundData: issues.length ? next.fundData : normalizeMonetaryData(next.fundData),
     validationErrors: { ...validationErrors, ...monetaryIssueMessages(issues) }, ...(issues.length === 0 && state.error?.startsWith('Snapshot con importi') ? { error: undefined } : {}) };
+  const allocationChanged = next.fundData.annualData.riparto2027 !== state.fundData.annualData.riparto2027
+    || next.fundData.annualData.utilizzi2027 !== state.fundData.annualData.utilizzi2027
+    || next.fundData.distribuzioneRisorseData !== state.fundData.distribuzioneRisorseData;
+  return !inputsChanged && !issues.length && allocationChanged ? refreshAllocation(updated) : updated;
 };

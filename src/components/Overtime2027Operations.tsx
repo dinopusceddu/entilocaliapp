@@ -519,7 +519,7 @@ export function Overtime2027Operations() {
                     </span>
                   )}
                 </div>
-                {row.issue && <p className="text-xs text-amber-900">{row.issue}</p>}
+                {row.issue && <p id={'specific-issue-' + row.id} className="text-xs text-amber-900">{row.issue}</p>}
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <button
                     type="button"
@@ -536,6 +536,7 @@ export function Overtime2027Operations() {
                       type="button"
                       className={smallAction}
                       disabled={Boolean(row.issue)}
+                      aria-describedby={row.issue ? 'specific-issue-' + row.id : undefined}
                       onClick={() =>
                         edit({
                           specific: specific.map(item =>

@@ -1,19 +1,28 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { supabase } from '../services/supabase';
 import { useAppContext } from '../contexts/AppContext';
 import { useGo, changed, useLoad, useAction, Status, access, date } from './core';
 import { Profile } from './Access';
-const labels: Record<string, string> = {
-  userManagement: 'Richieste di accesso',
-  adminPareri: 'Pareri ARAN da valutare',
+const approval = {
+  aranDrafts: 'Nuovi pareri ARAN',
+  aranReviews: 'Revisioni ARAN',
   documents: 'Schede da pubblicare',
   pdf: 'PDF da autorizzare',
-  missing: 'Originali da verificare',
-  feedbackAdmin: 'Segnalazioni da esaminare',
-  sync: 'Problemi di sincronizzazione',
-  messages: 'Messaggi ricevuti',
-  notifications: 'Notifiche personali',
+  userManagement: 'Richieste di accesso',
+  feedbackAdmin: 'Segnalazioni',
+};
+const personal = { messages: 'Messaggi', notifications: 'Notifiche' };
+const groups = [
+  { title: 'Da approvare / pubblicare', entries: approval },
+  { title: 'Diagnostica / anomalie', entries: {
+    missing: 'Originali da verificare', sync: 'Problemi di sincronizzazione',
+  } },
+  { title: 'Comunicazioni personali', entries: personal },
+];
+const destinations: Record<string, string> = {
+  aranDrafts: 'adminPareri/draft',
+  aranReviews: 'adminPareri/review',
 };
 const deliveryLabels = {
   receipt: 'Ricevuta',
@@ -40,7 +49,7 @@ export function Center() {
   const { rows, error, loading } = useLoad<Record<string, number>>('counts', {}, {}),
     go = useGo();
   const modal = useRef<HTMLDialogElement>(null);
-  const total = Object.values(rows).reduce((a, b) => a + b, 0);
+  const total = Object.keys({ ...approval, ...personal }).reduce((sum, key) => sum + (rows[key] ?? 0), 0);
   useEffect(() => {
     const timer = setInterval(() => {
       if (!document.hidden) changed();
@@ -67,8 +76,8 @@ export function Center() {
       >
         <Bell size={19} />
         {(error || total > 0) && (
-          <span className="absolute -top-2 -right-2 bg-[#C8102E] text-white text-xs rounded-full px-1.5">
-            {error ? '!' : total}
+          <span aria-hidden="true" className="fl24-count absolute -top-2 -right-2 bg-[#C8102E] text-white text-xs rounded-full px-1.5 whitespace-nowrap">
+            {error ? '!' : total > 99 ? '99+' : total}
           </span>
         )}
       </button>
@@ -85,26 +94,28 @@ export function Center() {
           ) : loading ? (
             'Aggiornamento…'
           ) : (
-            Object.entries(labels).map(
-              ([k, title]) =>
-                k in rows &&
-                (k !== 'sync' || rows[k] > 0) && (
-                  <React.Fragment key={k}>
-                    {k === 'userManagement' && <h3>Attività amministrative</h3>}
-                    {k === 'messages' && <h3>Comunicazioni personali</h3>}
+            groups.map(({ title, entries }) => {
+              const items = Object.entries(entries).filter(([key]) => key in rows);
+              if (!items.length) return null;
+              return (
+                <section key={title} aria-label={title} className="fl24-notification-group">
+                  <h3>{title}</h3>
+                  {items.map(([key, label]) => (
                     <button
-                      className="flex justify-between"
+                      key={key}
+                      className="flex justify-between gap-3"
                       onClick={() => {
                         modal.current?.close();
-                        go(k);
+                        go(destinations[key] || key);
                       }}
                     >
-                      {title}
-                      <b className="text-[#C8102E]">{rows[k]} →</b>
+                      {label}
+                      <b className="fl24-count whitespace-nowrap text-[#C8102E]">{rows[key]} →</b>
                     </button>
-                  </React.Fragment>
-                ),
-            )
+                  ))}
+                </section>
+              );
+            })
           )}
           <button
             onClick={() => {

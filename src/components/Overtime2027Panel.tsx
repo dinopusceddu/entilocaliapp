@@ -433,7 +433,7 @@ export function Overtime2027Panel({
     }
     const effectiveT = (selectedSource.limitRegime === 'EXCLUDED' ? 'excluded' : treatment) as 'included' | 'excluded';
     const fixedExcluded = selectedSource.limitRegime === 'EXCLUDED';
-    const verifiedExcl = fixedExcluded ? true : (exclusionVerified || Boolean(exclusionTitle.trim()));
+    const verifiedExcl = fixedExcluded || exclusionVerified;
     const confirmed = effectiveT === 'included' || verifiedExcl;
     onSave({
       kind: 'specific',
@@ -860,7 +860,7 @@ export function Overtime2027Panel({
                           <input
                             type="checkbox"
                             className="rounded border-slate-300 text-red-800 focus:ring-red-800"
-                            checked={exclusionVerified || Boolean(exclusionTitle.trim())}
+                            checked={exclusionVerified}
                             onChange={event => setExclusionVerified(event.target.checked)}
                           />
                           <span>Titolo di esclusione dal limite verificato</span>

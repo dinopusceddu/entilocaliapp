@@ -16,6 +16,9 @@ import { formatCurrency } from '../utils/formatters.ts';
 import { calculateAbsorbedProgression, calculateAbsorbedIndennitaComparto, calculateTotalDipendentiEquivalenti } from '../logic/accessory.ts';
 import { resolvePersonnelUses2027 } from '../logic/distribution/personnelUses2027';
 import { calculateAllowance2027 } from '../logic/distribution/uses2027';
+import { PersonnelGrid2027 } from '../components/PersonnelGrid2027';
+import type { PersonnelImportEmployee } from '../logic/distribution/personnelImport2027';
+import { unlinkedArt33Personnel } from '../logic/shared/art33PersonnelReview';
 
 const getPeoOptionsForArea = (area?: AreaQualifica, progressionEconomicValues?: any): { value: string; label: string }[] => {
   const baseOptions = [{ value: NESSUNA_PEO_VALUE, label: "Nessuna PEO" }];
@@ -54,7 +57,7 @@ const getMaggiorazioniOptionsForArea = (area?: AreaQualifica): { value: string; 
 };
 
 export const PersonaleServizioPage: React.FC = () => {
-  const { state, dispatch, setScopeAndTab } = useAppContext();
+  const { state, dispatch, persistence, setScopeAndTab } = useAppContext();
   const { data: normativeData } = useNormativeData();
   const [isConfirmModalOpen, setConfirmModalOpen] = useState(false);
   const [employeeIdToDelete, setEmployeeIdToDelete] = useState<string | null>(null);
@@ -64,9 +67,11 @@ export const PersonaleServizioPage: React.FC = () => {
   const employeeList = employees || [];
   const isClosed = state.fundData?.metadata?.snapshotStatus === 'CLOSED';
   const is2027 = annoRiferimento === 2027;
-  const guidedUses = is2027 && !!state.fundData.annualData.costituzione2027;
-  const isManualMode = !guidedUses && storedManualMode;
-  const personnel2027 = useMemo(() => (guidedUses || is2027) ? resolvePersonnelUses2027(employees) : undefined, [guidedUses, is2027, employees]);
+  const readOnly = isClosed || (is2027 && (state.fundData.metadata?.snapshotStatus !== 'OPEN'
+    || state.hydratedSnapshotKey !== (state.currentEntity?.id + ':' + state.currentYear)
+    || !!persistence?.blocked));
+  const isManualMode = !is2027 && storedManualMode;
+  const personnel2027 = useMemo(() => is2027 ? resolvePersonnelUses2027(employees) : undefined, [is2027, employees]);
 
   const handleOpenConfirmModal = useCallback((id: string) => {
     if (isClosed) return;
@@ -93,11 +98,26 @@ export const PersonaleServizioPage: React.FC = () => {
   }, []);
 
   const handleSyncFromArt23 = useCallback(() => {
-    if (isClosed) return;
+    if (readOnly) return;
     const sourceList = art23SourceEmployees || [];
 
     if (sourceList.length === 0) {
       alert("Nessun dato del personale trovato nella sezione Art. 23. Inserire i dati lì prima di sincronizzare.");
+      return;
+    }
+
+    if (is2027) {
+      const newRows = unlinkedArt33Personnel(state.fundData.annualData, employeeList);
+      if (!newRows.length) {
+        alert('Le posizioni del dettaglio art. 33 sono già collegate.');
+        return;
+      }
+      const scope = state.hydratedSnapshotKey;
+      if (!scope || !window.confirm('Aggiungere ' + newRows.length + ' posizioni art. 33 ancora da collegare? L’elenco corrente sarà conservato.')) return;
+      dispatch({ type: 'UPDATE_PERSONALE_SERVIZIO_LOTTO', payload: { scope, userId: state.currentUser.id, operation: 'append',
+        rows: newRows.map(detail => ({ id: crypto.randomUUID(), art33DetailId: detail.id,
+          partTimePercentage: detail.partTimePercentage, fullYearService: false })),
+      } });
       return;
     }
 
@@ -122,18 +142,19 @@ export const PersonaleServizioPage: React.FC = () => {
 
     dispatch({ type: 'SET_PERSONALE_SERVIZIO_DETTAGLI', payload: newTargetList });
     alert("Sincronizzazione completata con successo!");
-  }, [dispatch, art23SourceEmployees, employeeList, isClosed]);
+  }, [dispatch, art23SourceEmployees, employeeList, readOnly, is2027, state.fundData.annualData, state.hydratedSnapshotKey, state.currentUser.id]);
 
   const handleUpdateEmployee = useCallback((id: string, field: keyof PersonaleServizioDettaglio, value: any) => {
-    if (isClosed) return;
+    if (readOnly) return;
     const changes: Partial<PersonaleServizioDettaglio> = { [field]: value };
     dispatch({ type: 'UPDATE_PERSONALE_SERVIZIO_DETTAGLIO', payload: { id, changes } });
-  }, [dispatch, isClosed]);
+  }, [dispatch, readOnly]);
 
-  const handleAddEmployee = useCallback(() => {
-    if (isClosed) return;
-    const newEmployee: PersonaleServizioDettaglio = {
-      id: crypto.randomUUID(),
+  const handleAddEmployee = useCallback((source?: PersonaleServizioDettaglio) => {
+    if (readOnly) return undefined;
+    const id = crypto.randomUUID();
+    const newEmployee: PersonaleServizioDettaglio = source ? { ...source, id, sigla: undefined, art33DetailId: undefined } : {
+      id,
       fullYearService: true,
       partTimePercentage: 100,
       numeroDifferenziali: 0,
@@ -141,24 +162,44 @@ export const PersonaleServizioPage: React.FC = () => {
       livelloPeoStoriche: undefined,
     };
     dispatch({ type: 'ADD_PERSONALE_SERVIZIO_DETTAGLIO', payload: newEmployee });
-  }, [dispatch, isClosed]);
+    return id;
+  }, [dispatch, readOnly]);
+
+  const removeGridEmployee = (id: string) => {
+    if (!readOnly) dispatch({ type: 'REMOVE_PERSONALE_SERVIZIO_DETTAGLIO', payload: { id } });
+  };
+
+  const appendPersonnelBatch = (employees: readonly PersonnelImportEmployee[]) => {
+    const scope = state.hydratedSnapshotKey;
+    if (readOnly || !scope || !employees.length) return [];
+    const rows = employees.map(employee => ({ ...employee, id: crypto.randomUUID() }));
+    dispatch({ type: 'UPDATE_PERSONALE_SERVIZIO_LOTTO', payload: { scope, userId: state.currentUser.id, operation: 'append', rows } });
+    return rows.map(row => row.id);
+  };
+
+  const undoPersonnelBatch = (ids: string[]) => {
+    const scope = state.hydratedSnapshotKey;
+    if (readOnly || !scope) return false;
+    dispatch({ type: 'UPDATE_PERSONALE_SERVIZIO_LOTTO', payload: { scope, userId: state.currentUser.id, operation: 'undo', ids } });
+    return true;
+  };
 
   const handleToggleManualMode = useCallback((enabled: boolean) => {
-    if (isClosed) return;
+    if (readOnly) return;
     dispatch({
       type: 'UPDATE_PERSONALE_SERVIZIO_MANUAL_MODE',
       payload: { isManualMode: enabled }
     });
-  }, [dispatch, isClosed]);
+  }, [dispatch, readOnly]);
 
   const handleUpdateManualField = useCallback((field: 'manualProgressioni' | 'manualIndennita' | 'manualDipendentiEquivalenti', value: string) => {
-    if (isClosed) return;
+    if (readOnly) return;
     const numValue = value === '' ? undefined : Number(value);
     dispatch({
       type: 'UPDATE_PERSONALE_SERVIZIO_MANUAL_MODE',
       payload: { isManualMode: true, [field]: numValue }
     });
-  }, [dispatch, isClosed]);
+  }, [dispatch, readOnly]);
 
   const totalAbsorbedProgression = useMemo(() => {
     if (!normativeData) return 0;
@@ -175,7 +216,7 @@ export const PersonaleServizioPage: React.FC = () => {
   }, [employeeList, annoRiferimento]);
 
   useEffect(() => {
-    if (isClosed || guidedUses) return;
+    if (isClosed || is2027) return;
     const usedProg = isManualMode ? (manualProgressioni || 0) : totalAbsorbedProgression;
     const usedInd = isManualMode ? (manualIndennita || 0) : totalAbsorbedIndennitaComparto;
 
@@ -186,7 +227,7 @@ export const PersonaleServizioPage: React.FC = () => {
         u_indennitaComparto: usedInd,
       }
     });
-  }, [isClosed, guidedUses, isManualMode, manualProgressioni, manualIndennita, totalAbsorbedProgression, totalAbsorbedIndennitaComparto, dispatch]);
+  }, [isClosed, is2027, isManualMode, manualProgressioni, manualIndennita, totalAbsorbedProgression, totalAbsorbedIndennitaComparto, dispatch]);
 
   const displayProgression = personnel2027 ? personnel2027.progressionIssues.length ? undefined : personnel2027.progression
     : isManualMode ? (manualProgressioni || 0) : totalAbsorbedProgression;
@@ -213,15 +254,20 @@ export const PersonaleServizioPage: React.FC = () => {
           <span>Annualità Chiusa (Sola Lettura): I dati del personale in servizio non possono essere modificati.</span>
         </div>
       )}
+      {is2027 && readOnly && !isClosed && (
+        <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          {persistence?.message ?? 'La griglia è consultabile. Attendi il caricamento della pratica per modificare l’elenco.'}
+        </p>
+      )}
 
-      {guidedUses ? <Card title="Elenco del personale e calcoli automatici 2027">
+      {is2027 ? <Card title="Elenco del personale e calcoli automatici 2027">
         <p className="text-[13.5px] text-slate-700">
           L’elenco alimenta il calcolo automatico 2027 di <strong>differenziali storici e già attribuiti</strong> (tabelle aggiornate del modulo Arretrati e Cedolino),{' '}
           <strong>indennità di comparto</strong> (con incremento dal 1° luglio 2027) e <strong>indennità giornaliera durante le ferie (art. 30, c. 1-bis)</strong>.
           Puoi sempre scegliere in Distribuzione tra calcolo automatico da elenco o inserimento manuale dell’importo.
         </p>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-[13.5px] text-slate-800"><input type="checkbox" className="accent-[#C8102E]" checked={!!storedManualMode} disabled={isClosed}
+          <label className="flex items-center gap-2 text-[13.5px] text-slate-800"><input type="checkbox" className="accent-[#C8102E]" checked={!!storedManualMode} disabled={readOnly}
             onChange={event => handleToggleManualMode(event.target.checked)} /> Usa il dato manuale del personale equivalente (FTE)</label>
           <button
             type="button"
@@ -232,7 +278,7 @@ export const PersonaleServizioPage: React.FC = () => {
           </button>
         </div>
         {storedManualMode && <Input label="Personale equivalente 2027 (FTE)" type="number" step="0.01"
-          value={manualDipendentiEquivalenti ?? ''} disabled={isClosed} onChange={event => handleUpdateManualField('manualDipendentiEquivalenti', event.target.value)} />}
+          value={manualDipendentiEquivalenti ?? ''} disabled={readOnly} onChange={event => handleUpdateManualField('manualDipendentiEquivalenti', event.target.value)} />}
       </Card>
         : <Card title="Modalità di Inserimento">
         <div className="space-y-4">
@@ -301,17 +347,23 @@ export const PersonaleServizioPage: React.FC = () => {
           <p className="text-[13px] text-slate-600 flex-1 min-w-[200px]">
             {isManualMode
               ? "L'elenco dipendenti è disabilitato in modalità manuale."
-              : "Gestisci l'elenco dei dipendenti per l'anno di riferimento. Puoi partire sincronizzando i dati dal calcolo Art. 23."
+              : is2027
+                ? "Puoi aggiungere le posizioni art. 33 ancora da collegare e completarne area e periodo."
+                : "Gestisci l'elenco dei dipendenti per l'anno di riferimento. Puoi partire sincronizzando i dati dal calcolo Art. 23."
             }
           </p>
           {!isManualMode && (
-            <Button variant="secondary" onClick={handleSyncFromArt23} disabled={isClosed}>
+            <Button variant="secondary" onClick={handleSyncFromArt23} disabled={readOnly}>
               Sincronizza con dati Art. 23
             </Button>
           )}
         </div>
 
-        {employeeList.map((employee, index) => {
+        {personnel2027 ? <PersonnelGrid2027 key={state.currentUser.id + ':' + state.currentEntity?.id + ':' + state.hydratedSnapshotKey}
+          employees={employeeList} issuesByEmployee={personnel2027.issuesByEmployee} vacationByEmployee={personnel2027.vacationByEmployee}
+          readOnly={readOnly} onAdd={handleAddEmployee} onEdit={handleUpdateEmployee} onRemove={removeGridEmployee}
+          onImport={appendPersonnelBatch} onUndoImport={undoPersonnelBatch} />
+          : employeeList.map((employee, index) => {
           const peoOptions = getPeoOptionsForArea(employee.areaQualifica, normativeData.progression_economic_values);
           const differenzialiOptions = getDifferenzialiOptionsForArea(employee.areaQualifica);
           const maggiorazioniOptions = getMaggiorazioniOptionsForArea(employee.areaQualifica);
@@ -394,7 +446,7 @@ export const PersonaleServizioPage: React.FC = () => {
                   disabled={isClosed || !employee.areaQualifica}
                 />
                 <Select
-                  label={guidedUses ? 'Differenziali già attribuiti entro il 2026' : 'Numero Differenziali'}
+                  label="Numero Differenziali"
                   id={`numDiff_${employee.id}`}
                   options={differenzialiOptions}
                   value={employee.numeroDifferenziali ?? '0'}
@@ -414,61 +466,6 @@ export const PersonaleServizioPage: React.FC = () => {
                   disabled={isClosed || !employee.areaQualifica || isMaggiorazioneDisabled}
                 />
               </div>
-              {guidedUses && <div className="grid gap-2 text-[13px] text-slate-800 sm:grid-cols-2">
-                <label className="flex items-center gap-2"><input type="checkbox" className="accent-[#C8102E]" checked={!!employee.compartmentOutsideFund} disabled={isClosed}
-                  onChange={event => handleUpdateEmployee(employee.id, 'compartmentOutsideFund', event.target.checked)} /> Indennità di comparto non a carico del Fondo</label>
-                <label className="flex items-center gap-2"><input type="checkbox" className="accent-[#C8102E]" checked={!!employee.progressionOutsideFund} disabled={isClosed}
-                  onChange={event => handleUpdateEmployee(employee.id, 'progressionOutsideFund', event.target.checked)} /> Progressioni e differenziali non a carico del Fondo</label>
-              </div>}
-              {is2027 && (() => {
-                const vacPreview = personnel2027?.vacationByEmployee[employee.id];
-                return (
-                  <div className="mt-4 rounded-[8px] border border-slate-200 bg-[#F8F9FA] p-3.5 space-y-2.5">
-                    <p className="text-xs font-semibold text-slate-900">
-                      Indennità giornaliera durante le ferie 2027 (Art. 30, c. 1-bis, CCNL 28.10.2026 · O16)
-                    </p>
-                    <p className="text-xs text-slate-600 fp-tabular">
-                      Inserisci la somma 2026 delle tre indennità ammesse (turno + servizio esterno + condizioni di lavoro) e i giorni di ferie 2027. Spetta se il quoziente (÷ 312) è almeno € 3,00/giorno (€ 936,00/anno).
-                    </p>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <Input
-                        label="Somma 2026 indennità turno + esterno + condizioni lavoro (€)"
-                        type="number"
-                        id={`prevAllowances_${employee.id}`}
-                        monetaryPath="previousYearAllowancesTotal"
-                        step="0.01"
-                        min="0"
-                        value={employee.previousYearAllowancesTotal ?? ''}
-                        onChange={(e) => handleUpdateEmployee(employee.id, 'previousYearAllowancesTotal', e.target.value === '' ? undefined : Number(e.target.value))}
-                        placeholder="Es. 1560"
-                        containerClassName="mb-0"
-                        disabled={isClosed}
-                      />
-                      <Input
-                        label="Giornate di ferie 2027"
-                        type="number"
-                        id={`vacationDays_${employee.id}`}
-                        step="1"
-                        min="0"
-                        value={employee.vacationDays2027 ?? ''}
-                        onChange={(e) => handleUpdateEmployee(employee.id, 'vacationDays2027', e.target.value === '' ? undefined : Number(e.target.value))}
-                        placeholder="Es. 28"
-                        containerClassName="mb-0"
-                        disabled={isClosed}
-                      />
-                    </div>
-                    {vacPreview && (
-                      <p className="text-xs text-slate-800 fp-tabular" data-testid={`employee-vacation-preview-${employee.id}`}>
-                        Valore giornaliero: <strong>{formatCurrency(vacPreview.dailyAmount)}</strong> ·{' '}
-                        <span className={vacPreview.eligible ? 'text-emerald-800 font-semibold' : 'text-amber-900 font-semibold'}>
-                          {vacPreview.eligible ? 'Soglia ≥ € 3,00 raggiunta' : 'Soglia € 3,00 non raggiunta (€ 0,00)'}
-                        </span>{' '}
-                        · Spettanza 2027: <strong>{formatCurrency(vacPreview.amount)}</strong>
-                      </p>
-                    )}
-                  </div>
-                );
-              })()}
               <div className="mt-4 flex justify-end">
                 <Button variant="danger" size="sm" onClick={() => handleOpenConfirmModal(employee.id)} disabled={isClosed}>
                   {TEXTS_UI.remove} Dipendente
@@ -478,14 +475,14 @@ export const PersonaleServizioPage: React.FC = () => {
           );
         })}
 
-        <div className="mt-5">
-          <Button variant="primary" onClick={handleAddEmployee} disabled={isClosed}>
+        {!is2027 && <div className="mt-5">
+          <Button variant="primary" onClick={() => handleAddEmployee()} disabled={isClosed}>
             {TEXTS_UI.add} Dipendente
           </Button>
-        </div>
+        </div>}
       </Card>
 
-      <Card title="Riepilogo Risorse Assorbite" className="mt-6">
+      <Card title={is2027 ? 'Riepilogo risorse assorbite · intero elenco' : 'Riepilogo Risorse Assorbite'} className="mt-6">
         <div className="divide-y divide-slate-100">
           <div className="flex justify-between items-center py-2.5 text-[13.5px]">
             <span className="text-slate-600">Progressioni Economiche Assorbite</span>
@@ -506,8 +503,9 @@ export const PersonaleServizioPage: React.FC = () => {
             </div>
           )}
           <div className="flex justify-between items-center py-2.5 text-[13.5px]">
-            <span className="text-slate-600">Personale Equivalente (FTE) {isManualMode ? "(Manuale)" : "(Calcolato)"}</span>
-            <span className="font-semibold text-slate-900 fp-tabular">{storedManualMode ? (manualDipendentiEquivalenti || 0) : totalDipendentiEquivalenti.toFixed(2)}</span>
+            <span className="text-slate-600">Personale Equivalente (FTE) {storedManualMode ? "(Manuale)" : "(Calcolato)"}
+              {!storedManualMode && !!personnel2027?.issuesByEmployee.size && ' · da verificare'}</span>
+            <span className="font-semibold text-slate-900 fp-tabular">{(storedManualMode ? (manualDipendentiEquivalenti ?? 0) : totalDipendentiEquivalenti).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
           </div>
           <div className="flex justify-between items-center pt-3.5 mt-1">
             <span className="font-bold text-slate-900 text-sm">TOTALE RISORSE ASSORBITE</span>

@@ -12,7 +12,7 @@ const keys={
 };
 
 export function originalLayout(doc:Contract, amounts:Record<string,number>, values:Record<number,string>,
-  external:number[], split:string[][], euro:(n?:number|null)=>string, ask:(q:Question)=>string){
+  external:(number|undefined)[], split:string[][], euro:(n?:number|null)=>string, ask:(q:Question)=>string){
   const short=doc.edition==='breve';
   const layout=short?breve:lunga;
   // Positions follow the same nine articles in both supplied Word documents.
@@ -51,6 +51,7 @@ export function originalLayout(doc:Contract, amounts:Record<string,number>, valu
     }
     if(!text.includes('…'))return text;
     const value=values[i]??ask({key:'allegato'+i,label:text.replace('…',''),type:'number'});
+    if(values[i]===euro())return text.replace(/(?:€\s*)?…/,()=>value);
     return text.replace('…',()=>value);
   });
   const tables=layout.tables.map(table=>table.map(row=>[...row]));
@@ -77,7 +78,7 @@ export function originalLayout(doc:Contract, amounts:Record<string,number>, valu
   const percentage=(n:number,base:number)=>base?euro(100*n/base)+' %':'—';
   const distribution=tables[0];
   const last=distribution.pop()!;
-  const money=(n:number)=>'€ '+euro(n);
+  const money=(n?:number)=>n==null?euro(n):'€ '+euro(n);
   const refs:Record<string,string>={};
   if(doc.annual)Object.keys(amounts).forEach((key,i)=>refs[key]=String(i+2));
   distribution.slice(1).forEach((row,i)=>{
@@ -97,11 +98,12 @@ export function originalLayout(doc:Contract, amounts:Record<string,number>, valu
   last[2]=money(total);
   distribution.push(last);
   const outside=external.slice(0,tables[1].length-1);
-  const base=outside.reduce((a,b)=>a+b,0);
+  const base=outside.every(n=>n!=null)?outside.reduce<number>((a,b)=>a+(b??0),0):undefined;
   tables[1].slice(1).forEach((row,i)=>{
     row[0]=doc.annual?'—':ref(row[0]);
-    row[2]=money(outside[i]);
-    if(row.length===4)row[3]=percentage(outside[i],base);
+    const amount=outside[i];
+    row[2]=money(amount);
+    if(row.length===4)row[3]=base==null || amount==null?euro():percentage(amount,base);
   });
   return {paragraphs,tables};
 }

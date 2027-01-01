@@ -73,7 +73,9 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ modules, children, showS
   const isFondoScope = state.navigationScope === NavigationScope.FONDO;
   const isFondiEnti = isFondoScope && activeTab === 'fondiEnti';
   const showFondoSaveAction = isFondoScope && activeTab !== 'wizard2026Preview' && !isFondo2027Suspended(state.currentYear);
-  const saveDisabled = isSaving || isClosed || Boolean(persistence?.blocked) || Boolean(persistence?.busy);
+  const saved = Boolean(persistence?.saved);
+  const saving = isSaving || Boolean(persistence?.busy);
+  const saveDisabled = saving || isClosed || Boolean(persistence?.blocked) || saved;
 
   return (
     <div className={`relative flex size-full min-h-screen flex-col font-display text-text-light overflow-x-clip ${isFondoScope && !isFondiEnti ? 'bg-[#F8F9FA]' : 'bg-background-light dark:bg-background-dark dark:text-text-dark'}`}>
@@ -88,9 +90,10 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ modules, children, showS
           pageTitle={activeTab === 'home' ? undefined : pageTitle}
           showSaveAction={showFondoSaveAction}
           onSave={handleSave}
-          isSaving={isSaving}
+          isSaving={saving}
+          saved={saved}
           saveDisabled={saveDisabled}
-          saveMessage={saveMessage}
+          saveMessage={saveMessage?.type === 'success' && !saved ? null : saveMessage}
         />
       )}
 

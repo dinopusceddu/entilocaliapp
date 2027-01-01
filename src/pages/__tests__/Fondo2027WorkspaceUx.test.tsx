@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { FondoAccessorioDipendentePage } from '../FondoAccessorioDipendentePage';
 import { AreaFondoSidebar } from '../../components/areaFondo/AreaFondoSidebar';
+import { returnToArt23, takeArt23Return } from '../../components/art23Navigation';
 import mockNormativeData from '../../../public/normativa.json';
 import { createEmptyFundData } from '../../domain/emptyFund';
 import { normalizeInput } from '../../application/input/inputNormalizer';
@@ -144,6 +145,27 @@ describe('FondoAccessorioDipendentePage 2027 — Workspace a 5 fasi, KPI Strip e
     cleanup();
     vi.clearAllMocks();
     Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it.each([
+    ['apertura-stabile-2026', 'stabili'],
+    ['risorse-stabili-2027', 'stabili'],
+    ['variabili-decurtazioni-2027', 'variabili'],
+    ['prospetto-costituzione-2027', 'verifica'],
+  ])('apre la fase %s raggiunta da un’altra pagina', (target, phase) => {
+    setupCantello2027State();
+    returnToArt23('cantello:2027', target);
+
+    const { unmount } = render(<FondoAccessorioDipendentePage />);
+
+    expect(screen.getByTestId(`phase-tab-${phase}`)).toHaveAttribute('aria-current', 'step');
+    expect(document.getElementById(target)?.closest('[hidden]')).toBeNull();
+    expect(takeArt23Return('cantello:2027')).toBeUndefined();
+    expect(mockDispatch).not.toHaveBeenCalled();
+
+    unmount();
+    render(<FondoAccessorioDipendentePage />);
+    expect(screen.getByTestId('phase-tab-inquadramento')).toHaveAttribute('aria-current', 'step');
   });
 
   it('mostra KPI Strip sempre visibile, 5 fasi lineari con toggle Mostra tutto e nessuna vista duplicata', () => {

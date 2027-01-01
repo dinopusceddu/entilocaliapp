@@ -27,6 +27,12 @@ const block = 'space-y-3 rounded-[8px] border border-slate-200 bg-white p-4';
 const badgeFixed = 'inline-block rounded-[6px] bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-white';
 const path = 'annualData.utilizzi2027.';
 const money = (value?: number | null) => (value == null ? 'Da acquisire' : formatCurrency(value));
+const fixedSourceLabels = {
+  document: 'Prospetto documentato',
+  personnel: 'Personale in servizio',
+  aggregate: 'Calcolo aggregato per gruppi',
+  notApplicable: 'Inapplicabilità attestata',
+};
 const local = (id: string, label: string) => (
   <button type="button" className={link} onClick={() => focusArt23Source(id)}>
     {label}
@@ -42,7 +48,7 @@ const legacyPaths = {
 } as const;
 
 export function Uses2027Section() {
-  const { state, dispatch, saveState, setScopeAndTab, performLocalCalculation } = useAppContext();
+  const { state, dispatch, persistence, saveState, setScopeAndTab, performLocalCalculation } = useAppContext();
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
   const [reading, setReading] = useState(false);
@@ -76,7 +82,7 @@ export function Uses2027Section() {
   const doc = (label: string, value: string | undefined, edit: (value: string) => void) => (
     <DocumentReference2027 label={label} value={value} onChange={edit} />
   );
-  const amount = (label: string, value: number | undefined, policy: string, edit: (value?: number) => void) => (
+  const amount = (label: string, value: number | undefined, policy: string, edit: (value?: number) => void, placeholder = '0,00') => (
     <label className="block text-sm font-medium text-slate-900">
       {label}
       <MonetaryInput
@@ -84,7 +90,7 @@ export function Uses2027Section() {
         monetaryPath={policy}
         acceptLocaleDecimal
         value={value ?? ''}
-        placeholder="0,00"
+        placeholder={placeholder}
         onChange={event => edit(event.target.value === '' ? undefined : Number(event.target.value))}
       />
     </label>
@@ -140,7 +146,9 @@ export function Uses2027Section() {
     try {
       const result = await saveState();
       if (result.success && needsCalculation) await performLocalCalculation();
-      setNotice(result.success ? 'Disponibilità salvate nella pratica 2027.' : result.error ?? 'Salvataggio da verificare.');
+      if (!result.success) setNotice(result.error ?? 'Salvataggio da verificare.');
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Operazione da verificare.');
     } finally {
       setSaving(false);
     }
@@ -240,8 +248,7 @@ export function Uses2027Section() {
           Composizione netta · stabile {money(view.stable)} · variabile {money(view.variable)}
         </p>
         <p>
-          Oneri fissi già spettanti {view.rows.some(row => row.issues.length) && '(subtotale) '}
-          <strong data-testid="uses-fixed">{money(view.fixed)}</strong>
+          {view.fixedReportLabel} <strong data-testid="uses-fixed">{money(view.fixedReportAmount)}</strong>
         </p>
         <p>
           Totale disponibile per gli utilizzi <strong data-testid="uses-available">{money(view.available)}</strong>
@@ -351,7 +358,7 @@ export function Uses2027Section() {
                 {amount('Importo manuale a carico del Fondo (€)', row.document, 'distribuzioneRisorseData.' + legacyPaths[kind], value => {
                   dispatch({ type: 'UPDATE_DISTRIBUZIONE_RISORSE_DATA', payload: fixedAmountPatch(distribution, kind, value) });
                   editFixed(kind, { imported: false });
-                })}
+                }, 'Da acquisire')}
 
                 {kind === 'allowance' && (
                   <label className="block text-sm font-medium text-slate-900">
@@ -371,7 +378,7 @@ export function Uses2027Section() {
                 )}
               </div>
 
-              {e.imported && (
+              {e.imported && row.mode !== 'personnel' && (
                 <label className="flex items-center gap-2 text-xs text-slate-800 cursor-pointer">
                   <input
                     type="checkbox"
@@ -387,9 +394,30 @@ export function Uses2027Section() {
               {(kind === 'allowance' || kind === 'progression') && (
                 <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    Calcolo automatico dall’elenco personale 2027{kind === 'progression' ? ' (tabelle modulo Arretrati e Cedolino)' : ' (Tabella C 12 mesi)'}:{' '}
-                    <strong>{row.personnelIssues.length ? 'Da completare' : money(row.personnelAmount)}</strong>
+                    <p>Fonte selezionata · {row.mode ? fixedSourceLabels[row.mode] : 'Da acquisire'}
+                      {e.imported && row.mode === 'document' && ' · riporto 2026 da verificare'}</p>
+                    <p>Importo nel calcolo · <strong>{money(row.effective)}</strong>
+                      {row.effective != null && ' · ' + row.amountStatus.toLowerCase()}</p>
+                    <p>Calcolo da Personale in servizio ·{' '}
+                      <strong>{row.personnelIssues.length ? 'Da completare' : money(row.personnelAmount)}</strong></p>
+                    {row.mode !== 'personnel' && row.personnelDifference != null && (
+                      <p className={row.personnelDifference !== 0 ? 'font-semibold text-amber-900' : undefined}>
+                        Scostamento da personale (calcolato meno applicato) · {row.personnelDifference > 0 ? '+' : ''}{money(row.personnelDifference)}
+                      </p>
+                    )}
+                    {(row.mode === 'document' || row.mode === 'aggregate')
+                      && row.personnelDifference == null && row.comparisonIssues.length > 0 && (
+                        <div>
+                          <p>Confronto sospeso</p>
+                          <ul className="list-disc pl-4">{row.comparisonIssues.map(issue => <li key={issue}>{fundMessage(issue)}</li>)}</ul>
+                        </div>
+                      )}
                   </div>
+                  {row.mode !== 'personnel' && row.personnelAmount != null && !row.personnelIssues.length && (
+                    <button type="button" className={btn} onClick={() => editFixed(kind, { mode: 'personnel' })}>
+                      Usa calcolo da personale
+                    </button>
+                  )}
                   <button type="button" className={link} onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'personale')}>
                     Apri Personale in servizio
                   </button>
@@ -548,8 +576,8 @@ export function Uses2027Section() {
         )}
 
         <div>
-          <button type="button" className={btn} onClick={save}>
-            Salva risorse disponibili
+          <button type="button" className={btn} onClick={save} disabled={saving || persistence?.busy || persistence?.blocked || persistence?.saved}>
+            {saving || persistence?.busy ? 'Salvataggio…' : persistence?.saved ? 'Salvato' : 'Salva risorse disponibili'}
           </button>
           {notice && (
             <p className="mt-2 text-xs font-medium text-slate-700" role="status">

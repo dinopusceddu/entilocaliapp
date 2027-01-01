@@ -88,7 +88,8 @@ export const monetaryPolicies: readonly MonetaryPolicy[] = [
   ...['fixed.*.budget', 'fixed.*.releaseAmount', 'fixed.*.cohorts.*.fundMonthly', 'residues.*.amount'].map(path => ({
     root: 'fund' as const, path: 'annualData.utilizzi2027.' + path, scale: 2, sign: 'NONNEGATIVE_RESOURCE' as const,
   })),
-  ...['resources.*.amount', 'resources.*.managementPayroll', 'resources.*.managementSaving', 'resources.*.consolidated', 'reductions.*.amount', 'reductions.*.absorbed', 'enactedTotal',
+  ...['resources.*.amount', 'resources.*.managementPayroll', 'resources.*.managementSaving', 'resources.*.consolidated',
+    'resources.*.reconfirmationAmount', 'existing.*.reconfirmationAmount', 'reductions.*.amount', 'reductions.*.absorbed', 'enactedTotal',
     'split2018.salary', 'split2018.staffBase', 'split2018.eqBase', 'split2018.amount', 'split2018.derogationEqAmount',
     'split2021.amount', 'split2021.derogationEqAmount'].map(path => ({
     root: 'fund' as const, path: 'annualData.costituzione2027.' + path, scale: 2, sign: 'NONNEGATIVE_RESOURCE' as const,

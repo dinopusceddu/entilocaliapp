@@ -148,18 +148,33 @@ function evidenceTreatment(row?: VariableEvidence2027): FundLedgerEntry['art23Tr
   return row.treatment ?? 'UNDETERMINED';
 }
 
+export function variablePrerequisiteIssue(amount: number | null, evidence?: VariableEvidence2027) {
+  if (!evidence?.kind || amount == null || !evidence.title?.trim()) {
+    return 'Indica il titolo giuridico e l’importo. Puoi salvare i dati disponibili in bozza.';
+  }
+  if (evidence.amountStatus === 'estimated' || (!evidence.amountStatus && !evidence.confirmed)) {
+    return 'Indica se l’importo è effettivamente stanziato. L’importo provvisorio resta nella simulazione.';
+  }
+  if (evidence.kind !== 'a') {
+    const destination = evidence.destination?.trim();
+    const duration = evidence.duration?.trim();
+    if (!destination && !duration) return 'Indica i destinatari, il vincolo e il periodo finanziato.';
+    if (!destination) return 'Indica i destinatari e il vincolo di destinazione.';
+    if (!duration) return 'Indica il periodo finanziato.';
+  }
+  if (evidence.kind === 'a' && evidence.destinationRestricted && !evidence.destination?.trim()) {
+    return 'Descrivi il vincolo di destinazione prima di confermare la voce.';
+  }
+  return evidenceTreatment(evidence) === 'UNDETERMINED'
+    ? 'Qualifica il trattamento ai fini del limite e indica il titolo dell’eventuale esclusione.' : '';
+}
+
 function economicRow(id: string, amount: number | null, evidence: VariableEvidence2027 | undefined, previous?: FundLedgerEntry): FundLedgerEntry {
   const kind = evidence?.kind;
   const treatment = evidenceTreatment(evidence);
   const statutoryLaw = kind === 'e' ? findStatutoryLaw(evidence?.statutoryCode) : undefined;
-  const issue = !kind || amount == null || !evidence?.title?.trim()
-    ? 'Indica il titolo giuridico e l’importo. Puoi salvare i dati disponibili in bozza.'
-    : evidence.amountStatus === 'estimated' || (!evidence.amountStatus && !evidence.confirmed)
-      ? 'Indica se l’importo è effettivamente stanziato. L’importo provvisorio resta nella simulazione.'
-    : (kind !== 'a' && (!evidence.destination?.trim() || !evidence.duration?.trim()))
-      ? 'Indica i destinatari, il vincolo e il periodo finanziato.'
-      : treatment === 'UNDETERMINED' ? 'Qualifica il trattamento ai fini del limite e indica il titolo dell’eventuale esclusione.'
-      : !evidence.confirmed ? 'Conferma la voce dopo il riscontro dello stanziamento. Puoi proseguire in bozza.' : '';
+  const issue = variablePrerequisiteIssue(amount, evidence)
+    || (!evidence?.confirmed ? 'Conferma la voce dopo il riscontro dello stanziamento. Puoi proseguire in bozza.' : '');
   const normativeRef = kind ? variableCatalog[kind].shortRef : previous?.normativeRef;
   const statutorySource = statutoryLaw?.normativeSource ?? (kind === 'e' ? evidence?.reason : undefined);
   const limitReference = statutoryLaw?.limitReference ?? (kind ? variableCatalog[kind].limitReference : undefined);
@@ -177,6 +192,27 @@ function regionalIssue(row: VariableEvidence2027, amount: number | undefined, re
   const cap = new Big(managementPayroll).times('0.002').round(2, Big.roundDown);
   return new Big(amount ?? 0).plus(consolidated).gt(Math.min(Number(cap), managementSaving))
     ? 'La nuova quota e quella consolidata superano i minori oneri documentati o lo 0,2% del monte salari della dirigenza.' : '';
+}
+
+export function variableResourceChecks(annual: AnnualData) {
+  const facts = annual.costituzione2027;
+  const resources = facts?.resources ?? [];
+  const region = annual.entityClassification?.entityType === 'REGIONE';
+  const identities = new Map<string, number>();
+  const identity = (e?: VariableEvidence2027) => e?.act?.trim() && e.title?.trim()
+    ? [e.act, e.title].map(x => x.trim().toLocaleLowerCase('it-IT')).join('|') : undefined;
+  for (const e of [...Object.values(facts?.existing ?? {}), ...resources]) {
+    const key = identity(e);
+    if (key) identities.set(key, (identities.get(key) ?? 0) + 1);
+  }
+  const seenIds = new Set<string>();
+  return resources.map(row => {
+    const duplicate = (identities.get(identity(row) ?? '') ?? 0) > 1 || seenIds.has(row.id);
+    seenIds.add(row.id);
+    const specialIssue = duplicate ? 'Riconcilia la risorsa già registrata con lo stesso atto e titolo.'
+      : regionalIssue(row, row.amount, region);
+    return { specialIssue, issue: specialIssue || variablePrerequisiteIssue(row.amount ?? null, row) };
+  });
 }
 
 export function resolveReduction2027(
@@ -215,7 +251,6 @@ export function resolveReduction2027(
 
 export function applyConstitution2027(annual: AnnualData, fad: Partial<FondoAccessorioDipendenteData>, entries: FundLedgerEntry[]) {
   const facts = annual.costituzione2027!;
-  const region = annual.entityClassification?.entityType === 'REGIONE';
   const overtime = resolveOvertime2027(annual, fad);
   const out = entries.flatMap(entry => {
     if (utilisation.has(entry.id) || entry.source === 'RECOVERY' || entry.id === 'CCNL_014_RECOVERY_LEGACY_2024_2025' || ['CCNL_022_CURRENT', 'CCNL_022_ANNUAL_CAP', split2018Id, savingsId].includes(entry.id)) return [];
@@ -243,17 +278,10 @@ export function applyConstitution2027(annual: AnnualData, fad: Partial<FondoAcce
     amount: documentedSavings ? overtime.variableAddition : null, art23Treatment: 'EXCLUDED', source: 'MANUAL',
     status: documentedSavings ? 'VALID' : 'UNDETERMINED', normativeRef: variableCatalog.d.shortRef,
     provenance: { act: savings?.act, limitReference: variableCatalog.d.limitReference, description: variableTitles.d, reason: documentedSavings ? undefined : 'Acquisisci l’accertamento a consuntivo o il riscontro di assenza nella scheda straordinario.' } });
-  const identities = new Map<string, number>();
-  const identity = (e?: VariableEvidence2027) => e?.act?.trim() && e.title?.trim() ? [e.act, e.title].map(x => x.trim().toLocaleLowerCase('it-IT')).join('|') : undefined;
-  for (const e of [...Object.values(facts.existing ?? {}), ...facts.resources ?? []]) {
-    const key = identity(e);
-    if (key) identities.set(key, (identities.get(key) ?? 0) + 1);
-  }
+  const checks = variableResourceChecks(annual);
   (facts.resources ?? []).forEach((row, i) => {
     const entry = economicRow('ART37_VAR:' + row.id, row.amount ?? null, row);
-    const duplicate = identities.get(identity(row) ?? '')! > 1 || facts.resources!.findIndex(x => x.id === row.id) !== i;
-    const issue = duplicate ? 'Riconcilia la risorsa già registrata con lo stesso atto e titolo.'
-      : regionalIssue(row, row.amount, region);
+    const issue = checks[i].specialIssue;
     out.push(issue ? { ...entry, id: entry.id + ':check:' + i, status: 'UNDETERMINED', art23Treatment: 'UNDETERMINED',
       provenance: { ...row, description: row.kind ? variableTitles[row.kind] : undefined, reason: issue } } : entry);
   });

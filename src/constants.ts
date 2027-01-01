@@ -1,7 +1,9 @@
 // constants.ts
 import { UserRole, TipologiaEnte, LivelloPeo, TipoMaggiorazione, AreaQualifica } from './enums.ts';
+import { version } from '../package.json';
 
-export const APP_NAME = "Toolbox Funzioni Locali - Versione 2.4.1";
+export const APP_VERSION = version;
+export const APP_NAME = `Toolbox Funzioni Locali - Versione ${APP_VERSION}`;
 
 export const DEFAULT_CURRENT_YEAR = new Date().getFullYear();
 

@@ -9,6 +9,19 @@ export interface Art23FteEntry {
   id?: string;
   partTimePercentage?: number;
   cedoliniEmessi?: number;
+  cedoliniConfermati?: boolean;
+  cedoliniNumeroConfermato?: number;
+}
+
+export function hasCurrentPayslipConfirmation(entry: Art23FteEntry): boolean {
+  const count = entry.cedoliniEmessi;
+  return entry.cedoliniConfermati === true && count != null && Number.isInteger(count)
+    && count >= 1 && count <= 12 && entry.cedoliniNumeroConfermato === count;
+}
+
+export function requiresPayslipConfirmation(entry: Art23FteEntry): boolean {
+  return (entry.cedoliniConfermati !== undefined || entry.cedoliniNumeroConfermato !== undefined)
+    && !hasCurrentPayslipConfirmation(entry);
 }
 
 export type Art23FteReferenceMode =
@@ -87,6 +100,7 @@ export function calculateArt23Fte(
       }
     } else {
       // CURRENT_YEAR
+      if (requiresPayslipConfirmation(entry)) continue;
       let cedValid = false;
       let cedFactor = 0;
 
