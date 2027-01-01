@@ -123,6 +123,8 @@ export const Art23EmployeeDetailSchema = z.object({
   id: z.string(),
   partTimePercentage: numberOrUndefined,
   cedoliniEmessi: numberOrUndefined,
+  cedoliniConfermati: z.boolean().optional(),
+  cedoliniNumeroConfermato: z.number().int().min(1).max(12).optional(),
 }).passthrough();
 
 export const ProventoSpecificoSchema = z.object({
@@ -268,6 +270,7 @@ const VariableEvidence2027Schema = z.object({
   kind: z.enum(['a', 'e', 'f', 'messi', 'gioco', 'regione']).optional(),
   statutoryCode: z.enum(statutoryLawSelectionValues).optional(),
   title: z.string().optional(), act: z.string().optional(), destination: z.string().optional(),
+  destinationRestricted: z.boolean().optional(), reconfirmationAmount: MonetarySchema,
   duration: z.string().optional(), treatment: z.enum(['SUBJECT', 'EXCLUDED']).optional(),
   managementPayroll: MonetarySchema, managementSaving: MonetarySchema, consolidated: MonetarySchema,
   reason: z.string().optional(), confirmed: z.boolean().optional(),
@@ -538,6 +541,10 @@ export const AnnualDataSchema = z.object({
   condizioniVirtuositaFinanziariaSoddisfatte: z.boolean().optional(),
   personale2018PerArt23: z.array(Art23EmployeeDetailSchema),
   personaleAnnoRifPerArt23: z.array(Art23EmployeeDetailSchema),
+  art33PersonnelReview: z.array(z.object({
+    id: z.string(), label: z.string(), signature: z.string().optional(), detailId: z.string().optional(),
+    exclusionReason: z.string().optional(), archived: Art23EmployeeDetailSchema.optional(),
+  })).optional(),
 
   manualDipendentiEquivalenti2018: numberOrUndefined,
   manualDipendentiEquivalentiAnnoRif: numberOrUndefined.nullable(),
@@ -735,6 +742,8 @@ export const PersonaleServizioDettaglioSchema = z.object({
   areaQualifica: AreaQualificaSchema.optional(),
   previousYearAllowancesTotal: MonetarySchema,
   vacationDays2027: z.number().int().nonnegative().optional(),
+  sigla: z.string().optional(),
+  art33DetailId: z.string().optional(),
 }).passthrough();
 
 export const FundDataSchema = z.object({

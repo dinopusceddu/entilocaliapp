@@ -132,7 +132,7 @@ export function clauses(edition:Contract['edition'],annual:boolean,period:string
           return numeric?value.replace(/^(\d+)\./,'$1,'):value;
         });
       positions.push(index);
-      content.push(text);
+      content.push(text.replace(/(?:euro|€)\s+(?=Da verificare\b)/gi,''));
     }
     if(id===27){
       const start=short?(active(184)==='A'?185:188):684;

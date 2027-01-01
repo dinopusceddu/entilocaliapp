@@ -3,7 +3,7 @@ import { presentArt23Verification } from '../domain/art23Verification';
 import { current2027Labels } from '../domain/current2027';
 import { presentTransferredArt23 } from '../features/wizard2026/art23Presentation';
 // pages/FondoAccessorioDipendentePage.tsx
-import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useAppContext } from '../contexts/AppContext.tsx';
 import { FondoAccessorioDipendenteData } from '../types.ts';
 import { Card } from '../components/shared/Card.tsx';
@@ -482,7 +482,8 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
     state.hydratedSnapshotKey === entityId + ':2027' &&
     !state.isYearSwitching;
 
-  useEffect(() => {
+  // Art23Verification2027 reads cross-page destinations in its mount effect.
+  useLayoutEffect(() => {
     if (!show2027Path) {
       registerFondo2027Navigator(null);
       return;
@@ -510,6 +511,7 @@ export const FondoAccessorioDipendentePage: React.FC = () => {
         targetId === 'totale-stabile-2027' ||
         targetId.startsWith('stabile-lettera-')
       ) {
+        if (targetId === 'totale-stabile-2027') setDl25DrawerOpen(false);
         setActivePhase('stabili');
         return;
       }

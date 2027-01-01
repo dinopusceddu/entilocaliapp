@@ -2,6 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
+#root:has(> .staging-banner) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+#root:has(> .staging-banner) > :is(.min-h-screen, .h-screen) {
+  flex: 1 0 auto;
+  height: auto;
+  min-height: 0;
+}
+
 :root {
   --fp-primary: #c8102e;
   --fp-primary-hover: #9e0b22;

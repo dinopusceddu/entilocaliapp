@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.mock('../services/supabase', () => ({ supabase: { from: () => { throw new Error('Unexpected transport in source unit'); }, rpc: () => { throw new Error('Unexpected RPC in source unit'); }, auth: {} } }));
 import { renderHook, act } from '@testing-library/react';
 import { useFundDataAutosave } from '../hooks/useFundDataAutosave';
-import { appReducer } from '../contexts/AppContext';
+import { appReducer, createEmptyAppState } from '../contexts/AppContext';
 import { saveAppStateWorkflow } from '../application/stateWorkflow';
 
 vi.mock('../application/stateWorkflow', () => ({
@@ -39,12 +39,8 @@ describe('Costituzione Fondo Autosave e Workflow', () => {
   };
 
   it('1. modifica di fundData non produce automaticamente salvataggio remoto nel reducer', () => {
-    const initialState: any = {
-      fundData: {
-        fondoAccessorioDipendenteData: {}
-      }
-    };
-    
+    const initialState = createEmptyAppState();
+
     const newState = appReducer(initialState, {
       type: 'UPDATE_FONDO_ACCESSORIO_DIPENDENTE_DATA',
       payload: { st_incrementoDL25_2025: 100 }

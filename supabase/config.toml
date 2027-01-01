@@ -21,6 +21,10 @@ entrypoint = "./functions/process-rag-chunk/index.ts"
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/process-rag-chunk/*.html" ]
 
+[functions.aran-sync]
+# Session and scheduler token verified in the handler.
+verify_jwt = false
+
 [functions.library]
 # Session verified by auth.getUser or dedicated scheduler token inside the handler.
 verify_jwt = false

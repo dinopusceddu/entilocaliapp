@@ -9,6 +9,7 @@ import { getDl25ApplicabilityStatus } from '../wizard2026/dl25Increment';
 import { resolveDl25Instruction2027 } from './dl25Instruction2027';
 
 const sum = FinancialMath.sumAll;
+export const PENDING_ART43_RIPARTO = 'Verifica se l’ente è destinatario del provvedimento di riparto ex art. 43 e registra il riscontro per le lettere b) e c).';
 
 export function resolveStable2027(
   annual: AnnualData,
@@ -66,7 +67,7 @@ export function resolveStable2027(
     const classificationIssue = !entity ? 'Indica la tipologia dell’ente nella scheda di apertura.' : '';
     const issue = inapplicable ? '' : classificationIssue
       || ((letter === 'b' || letter === 'c') && ripartoStatus === 'pending'
-        ? 'Verifica se l’ente è destinatario del provvedimento di riparto ex art. 43 e registra il riscontro.' : '')
+        ? PENDING_ART43_RIPARTO : '')
       || (!absent && letter === 'b' && (gross == null)
         ? 'Manca il provvedimento di riparto del Comune. Inserisci l’importo assegnato al netto di oneri riflessi e IRAP.' : '')
       || (!absent && letter === 'e' && !cessationReady

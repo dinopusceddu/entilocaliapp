@@ -1,5 +1,5 @@
 import Big from 'big.js';
-import { AreaQualifica, TipoMaggiorazione, type PersonaleServizioDettaglio } from '../../domain';
+import { AreaQualifica, LivelloPeo, TipoMaggiorazione, type PersonaleServizioDettaglio } from '../../domain';
 import type { AllowanceArea, FixedCohort } from '../../domain/uses2027';
 import {
   HISTORICAL_LEVELS_MAP,
@@ -10,13 +10,6 @@ import {
 } from '../../data/ccnl2025_2027Tables';
 import { calculateVacationAccessoryDailyAllowance } from '../ccnl2025_2027PayslipEngine';
 import { money } from '../ccnl2025_2027Math';
-
-const areas: Record<AreaQualifica, [AllowanceArea, ContractualArea]> = {
-  OPERATORE: ['operators', 'OPERATORI'],
-  OPERATORE_ESPERTO: ['experts', 'OPERATORI_ESPERTI'],
-  ISTRUTTORI: ['instructors', 'ISTRUTTORI'],
-  FUNZIONARIO_EQ: ['officials', 'FUNZIONARI_EQ'],
-} as unknown as Record<AreaQualifica, [AllowanceArea, ContractualArea]>;
 
 const areaMapping: Record<AreaQualifica, [AllowanceArea, ContractualArea]> = {
   [AreaQualifica.OPERATORE]: ['operators', 'OPERATORI'],
@@ -31,6 +24,17 @@ const specialSections: Record<TipoMaggiorazione, SpecialSectionKey> = {
   [TipoMaggiorazione.POLIZIA_LOCALE]: 'POLIZIA_LOCALE_COORDINAMENTO_ART96',
   [TipoMaggiorazione.ISCRITTO_ALBI_ORDINI]: 'ALBI_ORDINI_SANITARI_ART102_106',
 };
+
+export function personnelOptions2027(area?: AreaQualifica) {
+  const contractualArea = area ? areaMapping[area]?.[1] : undefined;
+  const rule = contractualArea ? NEW_DIFFERENTIALS_RULES[contractualArea] : undefined;
+  return {
+    peo: Object.values(LivelloPeo).filter(level => HISTORICAL_LEVELS_MAP[level].area === contractualArea),
+    differentialLimit: rule?.maxAllowedCount ?? 0,
+    allowances: Object.values(TipoMaggiorazione).filter(value =>
+      value === TipoMaggiorazione.NESSUNA || rule?.specialAddonsAnnual13m[specialSections[value]] != null),
+  };
+}
 
 const day = 86400000;
 const yearStart = Date.UTC(2027, 0, 1);
@@ -76,9 +80,8 @@ export function resolvePersonnelUses2027(employees: readonly PersonaleServizioDe
   let vacationEligibleCount = 0;
   let vacationEvaluatedCount = 0;
   const vacationByEmployee: Record<string, EmployeeVacationPreview2027> = {};
+  const issuesByEmployee = new Map<string, string[]>();
   let inService = false;
-
-  void areas;
 
   for (const [index, employee] of employees.entries()) {
     // Calcolo automatico indennità giornaliera durante le ferie (Art. 30, c. 1-bis, CCNL 28.10.2026)
@@ -111,10 +114,16 @@ export function resolvePersonnelUses2027(employees: readonly PersonaleServizioDe
     }
 
     const label = 'Dipendente ' + (index + 1);
-    const area = employee.areaQualifica;
+    const area = employee.areaQualifica ? areaMapping[employee.areaQualifica] : undefined;
     const months = serviceMonths(employee);
     const percent = employee.partTimePercentage ?? 100;
     if (!area || !months || !Number.isFinite(percent) || percent <= 0 || percent > 100) {
+      const issues = [
+        !area && 'Seleziona l’area di inquadramento.',
+        (!Number.isFinite(percent) || percent <= 0 || percent > 100) && 'Indica una percentuale maggiore di 0 e non superiore a 100.',
+        !months && 'Completa o correggi le date di servizio.',
+      ].filter((issue): issue is string => !!issue);
+      issuesByEmployee.set(employee.id, issues);
       const message = label + ' · Verifica area, percentuale di lavoro e date di servizio.';
       if (!employee.compartmentOutsideFund) allowanceIssues.push(message);
       if (!employee.progressionOutsideFund) progressionIssues.push(message);
@@ -123,7 +132,7 @@ export function resolvePersonnelUses2027(employees: readonly PersonaleServizioDe
     const [first, second] = months;
     if (first.plus(second).eq(0)) continue;
     inService = true;
-    const [allowanceArea, contractualArea] = areaMapping[area];
+    const [allowanceArea, contractualArea] = area;
     if (!employee.compartmentOutsideFund) {
       allowanceCohorts.push({
         id: employee.id,
@@ -153,7 +162,9 @@ export function resolvePersonnelUses2027(employees: readonly PersonaleServizioDe
       count > rule.maxAllowedCount ||
       (count > 0 && section !== 'NONE' && addon == null)
     ) {
-      progressionIssues.push(label + ' · Verifica PEO, differenziali già attribuiti e maggiorazione.');
+      const issue = 'Verifica PEO, differenziali già attribuiti e maggiorazione.';
+      issuesByEmployee.set(employee.id, [issue]);
+      progressionIssues.push(label + ' · ' + issue);
       continue;
     }
     const annual = new Big(rule.baseAnnualAmount13m).plus(addon ?? 0).times(count).plus(peo);
@@ -177,5 +188,6 @@ export function resolvePersonnelUses2027(employees: readonly PersonaleServizioDe
     vacationEligibleCount,
     vacationEvaluatedCount,
     vacationByEmployee,
+    issuesByEmployee,
   };
 }

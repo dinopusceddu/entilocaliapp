@@ -32,7 +32,7 @@ Deno.serve(async req=>{
   if(error) return reply({error:error.message},500);
   const job=data?.[0];
   if(!job) return reply({message:'Controllo già in corso'});
-  const stats={new:0,changed:0,unchanged:0,failed:0,...job.stats};
+  const stats={new:0,changed:0,unchanged:0,failed:0,skipped:0,...job.stats};
   const save=async (patch:Record<string,unknown>)=>{
     const {error}=await db.from('aran_jobs').update({...patch,stats,updated_at:new Date().toISOString()})
       .eq('id',job.id).eq('lease',job.lease).select('id').single();
@@ -44,7 +44,7 @@ Deno.serve(async req=>{
       const robots=await get('/robots.txt');
       if(/^Disallow:\s*\/(?:orient[^\n]*)?\s*$/im.test(robots)) throw Error('Verificare regole ARAN');
     }
-    const {results,more}=list(load(await get(path)));
+    const {results,more,skipped}=list(load(await get(path)));
     const cutoff=job.mode==='history'?0:job.mode==='daily'?Date.now()-90*86400000:Date.parse('2026-04-06');
     for(const entry of results) {
       if(!entry.relevant || entry.date<cutoff) continue;
@@ -58,7 +58,8 @@ Deno.serve(async req=>{
         ...(job.mode==='history'?{history_job:job.id}:{})},{onConflict:'aran_id'});
       if(observed.error) throw Error(observed.error.message);
     }
-    const again=more && results.some((x:{date:number})=>x.date>=cutoff);
+    stats.skipped+=skipped;
+    const again=more && (skipped>0 || results.some((x:{date:number})=>x.date>=cutoff));
     if(again && job.page>=1500) throw Error('Limite pagine raggiunto');
     let warning=null;
     if(!again && job.mode==='history'){

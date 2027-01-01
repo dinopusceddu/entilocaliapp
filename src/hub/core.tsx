@@ -5,7 +5,18 @@ import { NavigationScope as Scope } from '../types';
 import { accessEmailFeedback, authErrorMessage } from '../utils/authFeedback';
 import './hub.css';
 export const changed = () => window.dispatchEvent(new Event('fl24'));
-export const err = (e: unknown) => String((e as Error)?.message || 'Operazione non riuscita. Riprova.');
+function isAbort(error: unknown) {
+  const { name, code, message } = (error ?? {}) as { name?: unknown; code?: unknown; message?: unknown };
+  const description = typeof error === 'string' ? error : message;
+  return name === 'AbortError' || code === 'ABORT_ERR' ||
+    (typeof description === 'string' && /^(?:(?:DOMException:\s*)?AbortError\b|(?:The )?(?:operation|request|signal|user) (?:was |is |has )?aborted\b)/i.test(description.trim()));
+}
+
+export function err(error: unknown) {
+  if (isAbort(error)) return 'La richiesta è stata interrotta. Riprova.';
+  return String((error as Error)?.message || 'Operazione non riuscita. Riprova.');
+}
+
 export async function hub<T = any>(op: string, p: object = {}): Promise<T> {
   const { data, error } = await supabase.rpc('fl24_hub', { op, p });
   if (error) throw error;
@@ -24,33 +35,50 @@ export async function access(op: string, p: object) {
   if (!data.ok) throw Error(data.message);
   return accessEmailFeedback(op, data.message);
 }
+const readOperations = new Set(['account', 'counts', 'requests', 'users', 'mail', 'tickets']);
+const readRetryDelay = 250;
+
 export function useLoad<T>(op: string, p: object, initial: T) {
   const [rows, set] = useState<T>(initial),
     [error, fail] = useState(''),
     [loading, busy] = useState(true);
   const key = JSON.stringify(p);
   useEffect(() => {
-    let seq = 0,
-      live = true;
-    const refresh = async () => {
+    let seq = 0;
+    let live = true;
+    let retryTimer: number | undefined;
+    const refresh = () => {
       const id = ++seq;
-      try {
-        const data = await hub<T>(op, JSON.parse(key));
-        if (live && id === seq) {
-          set(data ?? initial);
-          fail('');
+      window.clearTimeout(retryTimer);
+      const isCurrent = () => live && id === seq;
+      fail('');
+      busy(true);
+      const load = async (retried: boolean) => {
+        if (!isCurrent()) return;
+        let willRetry = false;
+        try {
+          const data = await hub<T>(op, JSON.parse(key));
+          if (isCurrent()) set(data ?? initial);
+        } catch (e) {
+          if (!isCurrent()) return;
+          if (!retried && readOperations.has(op) && isAbort(e)) {
+            willRetry = true;
+            retryTimer = window.setTimeout(() => void load(true), readRetryDelay);
+          } else {
+            fail(err(e));
+          }
+        } finally {
+          if (isCurrent() && !willRetry) busy(false);
         }
-      } catch (e) {
-        if (live) fail(err(e));
-      } finally {
-        if (live) busy(false);
-      }
+      };
+      void load(false);
     };
     refresh();
     window.addEventListener('fl24', refresh);
     window.addEventListener('focus', refresh);
     return () => {
       live = false;
+      window.clearTimeout(retryTimer);
       window.removeEventListener('fl24', refresh);
       window.removeEventListener('focus', refresh);
     };
@@ -101,7 +129,7 @@ export function useGo() {
         JSON.stringify({
           mode: key === 'biblioteca' ? 2 : 3,
           queue: key,
-          section: key === 'pdf' ? 3 : key === 'sync' ? 4 : 2,
+          section: key === 'sync' || key === 'missing' ? 4 : 0,
         }),
       );
     sessionStorage.setItem('fl24.route', JSON.stringify({ key, id }));
@@ -115,9 +143,10 @@ export function route() {
 }
 export function Status({ error, loading }: { error: string; loading: boolean }) {
   return error ? (
-    <p role="alert">
-      Caricamento non riuscito. {error} <button onClick={changed}>Riprova</button>
-    </p>
+    <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span>Caricamento non riuscito. {error}</span>
+      <button type="button" onClick={changed}>Riprova</button>
+    </div>
   ) : loading ? (
     <p>Caricamento…</p>
   ) : null;

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { takeArt23Return } from '../../components/art23Navigation';
 import { createEmptyFundData } from '../../domain/emptyFund';
-import { AreaQualifica, TipologiaEnte } from '../../domain/enums';
+import { AreaQualifica, TipologiaEnte, NavigationScope } from '../../domain/enums';
 import { deriveCanonicalFundResult } from '../../logic/calculation/canonicalFundLedger';
 import { DistribuzioneRisorsePage } from '../DistribuzioneRisorsePage';
 import normative from '../../../public/normativa.json';
@@ -78,6 +79,9 @@ function renderDistribuzione2027(configure?: (fund: ReturnType<typeof createEmpt
   ]);
 
   let latestFund = fund;
+  const setScopeAndTab = vi.fn();
+  const saveState = vi.fn().mockResolvedValue({ success: true });
+  const dispatch = vi.fn();
   const Wrapper = () => {
     const [fundState, setFundState] = useState(fund);
     latestFund = fundState;
@@ -96,6 +100,7 @@ function renderDistribuzione2027(configure?: (fund: ReturnType<typeof createEmpt
         },
       },
       dispatch: (action: any) => {
+        dispatch(action);
         if (action.type === 'UPDATE_ANNUAL_DATA') {
           setFundState(prev => {
             const next = { ...prev, annualData: { ...prev.annualData, ...action.payload } };
@@ -113,21 +118,81 @@ function renderDistribuzione2027(configure?: (fund: ReturnType<typeof createEmpt
           });
         }
       },
-      saveState: vi.fn().mockResolvedValue({ success: true }),
+      saveState,
       performLocalCalculation: vi.fn().mockResolvedValue(undefined),
-      setScopeAndTab: vi.fn(),
+      setScopeAndTab,
     };
     return <DistribuzioneRisorsePage />;
   };
 
   const view = render(<Wrapper />);
-  return { ...view, getFund: () => latestFund };
+  return { ...view, getFund: () => latestFund, dispatch, saveState, setScopeAndTab };
 }
 
 describe('DistribuzioneRisorsePage — Revisione 2027', () => {
   beforeEach(() => {
     cleanup();
     vi.clearAllMocks();
+  });
+
+  it.each([
+    [false, 'Apri Risorse stabili 2027', 'risorse-stabili-2027'],
+    [true, 'Apri Variabili e Straordinario', 'variabili-decurtazioni-2027'],
+  ])('guida l’avvio della Distribuzione 2027 con parte stabile avviata = %s', (stableStarted, label, sourceId) => {
+    const { getFund, dispatch, saveState, setScopeAndTab } = renderDistribuzione2027(fund => {
+      delete fund.annualData.costituzione2027;
+      if (stableStarted) fund.annualData.risorseStabili2027 = {};
+      fund.distribuzioneRisorseData.p_indennitaTurno = { stanziate: 1800 };
+    });
+
+    expect(screen.getByRole('heading', { name: 'Distribuzione 2027 da avviare' })).toBeVisible();
+    expect(screen.getByText(/Avvia risorse variabili/)).toBeVisible();
+    expect(screen.queryByTestId('phase-switch-2027')).not.toBeInTheDocument();
+    expect(screen.queryByText('Totale da Distribuire')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: label }));
+    expect(setScopeAndTab).toHaveBeenCalledWith(NavigationScope.FONDO, 'fondoDipendenti');
+    expect(takeArt23Return('e1:2027')).toEqual({ key: 'e1:2027', sourceId });
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(saveState).not.toHaveBeenCalled();
+    expect(getFund().annualData.costituzione2027).toBeUndefined();
+    expect(getFund().distribuzioneRisorseData.p_indennitaTurno?.stanziate).toBe(1800);
+  });
+
+  it.each([
+    ['riparto salvato', 'riparto-turni-storici'],
+    ['dati storici', 'riparto-storico:p_indennitaTurno'],
+  ])('consente di consultare %s in un 2027 chiuso senza prospetto di costituzione', (source, rowId) => {
+    const { dispatch, saveState } = renderDistribuzione2027(fund => {
+      fund.metadata = { snapshotStatus: 'CLOSED' };
+      delete fund.annualData.costituzione2027;
+      delete fund.annualData.utilizzi2027;
+      if (source === 'riparto salvato') {
+        fund.annualData.riparto2027 = { rows: [{ id: 'turni-storici', institute: 'shifts', proposed: 1800 }] };
+      } else {
+        fund.distribuzioneRisorseData.p_indennitaTurno = { stanziate: 1800 };
+      }
+    });
+
+    expect(screen.getByText(/Puoi consultare il riparto salvato/)).toBeVisible();
+    expect(document.getElementById(rowId)).toHaveTextContent('1.800,00');
+    expect(screen.getByRole('button', { name: /Fase 1 · Contrattazione/ })).toBeDisabled();
+    expect(screen.queryByText('Totale da Distribuire')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Apri Variabili|Apri Risorse stabili|Prosegui alla contrattazione/ })).not.toBeInTheDocument();
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(saveState).not.toHaveBeenCalled();
+  });
+
+  it('non chiede di avviare il riparto in una pratica 2027 chiusa e priva di dati di distribuzione', () => {
+    renderDistribuzione2027(fund => {
+      fund.metadata = { snapshotStatus: 'CLOSED' };
+      delete fund.annualData.costituzione2027;
+      delete fund.annualData.utilizzi2027;
+    });
+
+    expect(screen.getByText(/non contiene un riparto 2027 da consultare/)).toBeVisible();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByText('Totale da Distribuire')).not.toBeInTheDocument();
   });
 
   it('mostra lo switch Fase 1/2 in cima, esclude performance da Destinazioni e semplifica Stanziato/Concordato CCI', () => {

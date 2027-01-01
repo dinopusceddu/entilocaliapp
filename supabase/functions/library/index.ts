@@ -1,5 +1,14 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.49.8';
-import { allowed, visible, type Entry, type Edit, type Decision } from './catalog.ts';
+import {
+  allowed,
+  invalidCoverMessage,
+  isValidCover,
+  mainPublication,
+  visible,
+  type Entry,
+  type Edit,
+  type Decision,
+} from './catalog.ts';
 import { archive, binary, connect, env, principal, configure } from './drive.ts';
 
 const cors = {
@@ -27,46 +36,35 @@ async function records<T>(table: string): Promise<Record<string, T>> {
   }
 }
 async function sync(actor: string | null) {
-  const {data:run,error:lockError}=await db.rpc('fl24_sync',{stage:'begin',scheduled:!actor});
-  if(lockError) throw lockError;
-  if(!run) return reply({error:'Sincronizzazione in corso'},409);
-  let failed=false;
   const started = new Date().toISOString();
   const results: Record<string, string> = {};
   for (const section of ['archive', 'main']) {
-    let step="Accesso Drive";
     try {
       const read = await connect();
-      step='Catalogo precedente';
       const { data: old, error } = await db
         .from('library_catalog')
         .select('cache')
         .eq('section', section)
         .maybeSingle();
       if (error) throw error;
-      step='Lettura documenti';
       const data = section === 'main' ? { items: await principal(read) } : await archive(read, old?.cache);
-      step='Salvataggio catalogo';
       const saved = await db.rpc('library_publish', { p_section: section, p_data: data, p_started: started });
       if (saved.error) throw saved.error;
       results[section] = saved.data
         ? data.items.length + ' schede'
         : 'Aggiornamento più recente già disponibile';
     } catch (err) {
-      failed=true;
       const msg = err instanceof Error ? err.message : '';
       results[section] =
         /^(Configurazione mancante|Struttura del registro|Accesso Google|Lettura Google|Identificativo|Elenco Drive|Corpus tematici|Nessuna acquisizione|Cartella non)/.test(
           msg,
         )
           ? msg
-          : step + ' · ' + (String((err as {code?:string})?.code || (err instanceof Error ? err.name : 'errore')).replace(/[^a-zA-Z0-9_]/g,'').slice(0,20)) + '. Catalogo precedente conservato.';
+          : 'Sincronizzazione non riuscita. Catalogo precedente conservato.';
     }
   }
   const { error } = await db.from('library_events').insert({ action: 'sync', actor, detail: results });
   if (error) throw error;
-  const finished=await db.rpc('fl24_sync',{stage:failed?'error':'ok',scheduled:!actor,run_id:run,results});
-  if(finished.error)throw finished.error;
   return reply(results);
 }
 const clean = (value: unknown, max = 500) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
@@ -198,7 +196,9 @@ Deno.serve(async (req) => {
     }
     if (!item) return reply({}, 404);
     if (action === 'file') {
-      if (!authorized(item) || !((manage && item.main) || visible(item, edits[item.id] || {})))
+      const editorialPreview = manage && input.preview === true && !item.main && !edits[item.id]?.hidden &&
+        !!item.file && /^[a-f0-9]{64}$/.test(item.version) && rights['file:' + item.file]?.version !== item.version;
+      if (!editorialPreview && (!authorized(item) || !((manage && item.main) || visible(item, edits[item.id] || {}))))
         return reply({}, 403);
       const { response, target } = await binary(await connect(), item, !!input.preview);
       return new Response(response.body, {
@@ -211,18 +211,19 @@ Deno.serve(async (req) => {
       const value: Edit = { hidden: !!v.hidden };
       for (const k of ['title', 'description'] as const)
         if (clean(v[k])) value[k] = clean(v[k], k === 'title' ? 300 : 1500);
+      if (input.publish === true && !item.main && (!value.description || value.hidden)) return reply({}, 400);
       if (item.main) {
         value.category = clean(v.category, 90);
         value.edition = clean(v.edition, 80);
         value.featured = !!v.featured;
         value.position = Number.isSafeInteger(v.position) ? v.position : 999;
-        value.published = !!value.description && !!edits[item.id]?.published;
-        if (
-          v.cover &&
-          /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v.cover) &&
-          v.cover.length < 130000
-        )
+        const published = mainPublication(value, edits[item.id], input.publish);
+        if (published === null) return reply({}, 400);
+        value.published = published;
+        if (v.cover !== undefined && v.cover !== '') {
+          if (!isValidCover(v.cover)) return reply({ message: invalidCoverMessage }, 422);
           value.cover = v.cover;
+        }
       } else if (/^(0[1-9]|1[0-7])$/.test(v.area)) value.area = v.area;
       const { error } = await db
         .from('library_edits')
@@ -239,17 +240,9 @@ Deno.serve(async (req) => {
         !ids.every((id) => entries.some((e) => e.id === id && e.main))
       )
         return reply({}, 409);
-      const { error } = await db
-        .from('library_edits')
-        .upsert(
-          ids.map((id, position) => ({
-            id,
-            actor: user.id,
-            updated: new Date().toISOString(),
-            value: { ...edits[id], position },
-          })),
-        );
+      const { data: ordered, error } = await db.rpc('library_order_main', { p_ids: ids, p_actor: user.id });
       if (error) throw error;
+      if (!ordered) return reply({}, 409);
       return reply({ ok: true });
     }
     return reply({}, 400);

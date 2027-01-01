@@ -2,13 +2,18 @@ import { originalLayout } from './original';
 import { constitutionReport2027 } from '../logic/calculation/constitutionReport2027';
 import type { CalculationResult, FundData } from '../domain';
 import { allocationInstitutes } from '../domain/allocation2027';
+import { presentArt23Verification } from '../domain/art23Verification';
+import type { Current2027Component } from '../domain/current2027';
+import { defaultMonetaryPolicy, parseMonetaryValue } from '../domain/monetaryBoundary';
 import { resolveAllocation2027 } from '../logic/distribution/allocation2027';
 import { resolveEq2027Analysis } from '../logic/calculation/eq2027';
 import { resolveOvertime2027 } from '../logic/calculation/overtime2027';
 import { clauses } from './clauses';
 import type { Answers, Archive, Contract, Phase, Question } from './model';
 
-const euro=(n?:number|null)=>n==null?'Da verificare':n.toLocaleString('it-IT',{useGrouping:false,minimumFractionDigits:2,maximumFractionDigits:2}).replace(/\B(?=(\d{3})+,)/g,'.');
+const pending='Da verificare';
+const euro=(n?:number|null)=>n==null?pending:n.toLocaleString('it-IT',{useGrouping:false,minimumFractionDigits:2,maximumFractionDigits:2}).replace(/\B(?=(\d{3})+,)/g,'.');
+const money=(n?:number|null)=>n==null?pending:'€ '+euro(n);
 const date=(s:string)=>s.split('-').reverse().join('/');
 const safe=(s:string)=>s.replace(/[^\p{L}\d-]+/gu,'_');
 export function prepare(fund:FundData,result:CalculationResult|null|undefined,mode:Archive['active'],answers:Answers,stage:Phase){
@@ -22,7 +27,43 @@ export function prepare(fund:FundData,result:CalculationResult|null|undefined,mo
   const {uses,rows}=allocation, check=draft?allocation.proposal:allocation.agreed;
   const eq=resolveEq2027Analysis(data,fund.fondoElevateQualificazioniData||{},fund.fondoAccessorioDipendenteData||{});
   const overtime=resolveOvertime2027(data,fund.fondoAccessorioDipendenteData||{});
-  const limit=result?.compliance.art23c2;
+  const limit=result?.compliance?.art23c2;
+  const verification=presentArt23Verification(result);
+  const review=limit?.review2027;
+  const current=verification.status==='STALE'?[]:review?.rows??[];
+  const limitAmount=verification.ready || (verification.status!=='STALE' && review?.limitReady)?limit?.limite:undefined;
+  const comparisonComplete=verification.ready && !verification.forecast;
+  const subjectTotal=comparisonComplete?limit?.valoreSoggetto:undefined;
+  const margin=comparisonComplete?limit?.delta:undefined;
+  const documentedSubtotal=!comparisonComplete && !verification.forecast && verification.status!=='STALE'
+    ? review?.documentedSubtotal : undefined;
+  const subject=(id:Current2027Component)=>{
+    const row=current.find(item=>item.id===id);
+    if(row?.notApplicable && !row.issues.length)return 0;
+    return row?.documented && !row.evidence?.forecast?row.subject:undefined;
+  };
+  const exclusions=comparisonComplete && current.length
+    ? current.reduce((sum,row)=>sum+Math.round((row.excluded??0)*100),0)/100 : undefined;
+  const economicPending=report.report.unresolvedItems.filter(row=>row.economicEffect!==false);
+  const gross=(component:'STABLE'|'VARIABLE')=>
+    !report.stale && !economicPending.some(row=>row.component===component && row.operation==='ADDITION')
+      ? report[component==='STABLE'?'stable':'variable'] ??
+        report.report.rows.find(row=>row.component===component && row.operation==='ADDITION' && row.status==='VALID' && row.amount===0)?.amount
+      : undefined;
+  const stable=gross('STABLE'), variable=gross('VARIABLE');
+  const reductions=!report.stale && !economicPending.some(row=>row.operation==='DEDUCTION')
+    ? report.reductionAmount ?? report.report.rows.find(row=>row.operation==='DEDUCTION' && row.status==='VALID' && row.amount===0)?.amount
+    : undefined;
+  const fundTotal=!report.stale && !economicPending.length?report.total:undefined;
+  const fundSubtotal=fundTotal==null && !report.stale?report.verifiedEconomicTotal:undefined;
+  const fixedTotal=uses.rows.every(row=>row.effective!=null && !row.issues.length)?uses.fixed:undefined;
+  const residueTotal=uses.residues.every(row=>!row.issue)?uses.residueTotal:undefined;
+  const available=fundTotal!=null && fixedTotal!=null && residueTotal!=null?uses.available:undefined;
+  const restricted=fundTotal!=null && residueTotal!=null?uses.restricted:undefined;
+  const eqZero=current.some(row=>row.id==='eq' && row.status==='Zero attestato' && !row.evidence?.forecast);
+  const eqPosition=eq.posizione??(eqZero?0:undefined);
+  const eqResult=eq.risultato??(eqZero?0:undefined);
+  const eqTotal=eq.netTotal>0 || eqZero?eq.netTotal:undefined;
   const errors:string[]=[], blockers:string[]=[], questions:Question[]=[];
   const ask=(q:Question)=>{
     questions.push(q);
@@ -72,7 +113,7 @@ export function prepare(fund:FundData,result:CalculationResult|null|undefined,mo
   }
   if(!signatures.some(s=>s.startsWith('Presidente'))||!signatures.some(s=>/^(RSU|Organizzazioni)/.test(s)))errors.push('Individuare i firmatari di entrambe le delegazioni.');
   opening.splice(2,0,'Seduta del '+date(day)+' alle ore '+time+' presso '+place+'.');
-  if(report.stale || limit?.review2027?.forecast || allocation.simulation || !uses.constituted || !limit?.isCompliant || !limit.comparisonReady || result?.canonicalFund?.status!=='VALID')
+  if(verification.forecast || allocation.simulation || !uses.constituted || !verification.isCompliant || result?.canonicalFund?.status!=='VALID')
     errors.push('Completare la costituzione e la verifica del limite in Controllo dei limiti.');
   if(!draft && (!allocation.hasAgreement || rows.some(r=>r.agreed==null && (r.proposed??0)>0)))errors.push('Indicare il concordato su ciascuna proposta, anche quando è pari a zero.');
   if(check.freeBalance!==0 || check.over.length || check.restrictions.some(x=>x.unassigned!==0) ||
@@ -96,12 +137,12 @@ export function prepare(fund:FundData,result:CalculationResult|null|undefined,mo
   const perf=(amounts.individual||0)+(amounts.individualPremium||0)+(amounts.organisational||0);
   const org=perf?Math.round((amounts.organisational||0)*10000/perf)/100:0;
   const percent=(n:number)=>String(n).replace('.',',');
-  const auto:Answers={B12_0:entity,L17_0:entity,B20_0:euro(overtime.total),B71_0:euro(eq.risultato),
-    L359_0:euro(eq.risultato),L397_0:euro(eq.netTotal),B17_0:euro(amounts.cdsPrevidenza||0),B17_1:euro(amounts.cdsWelfare||0),B17_2:euro(amounts.cdsProjects||0)};
+  const auto:Answers={B12_0:entity,L17_0:entity,B20_0:euro(overtime.ordinary),B71_0:euro(eqResult),
+    L359_0:euro(eqResult),L397_0:euro(eqTotal),B17_0:euro(amounts.cdsPrevidenza||0),B17_1:euro(amounts.cdsWelfare||0),B17_2:euro(amounts.cdsProjects||0)};
   // The financial decisions are read afresh for every phase and never copied into saved answers.
   if(amounts.welfare>0)auto.Bopt229='B';
   auto.L61_0=auto.B17_0;
-  auto.L72_0=auto.B20_0;
+  auto.L72_0=euro(overtime.total);
   const increase=data.incrementoFondoStraordinario;
   if(increase!=null && !overtime.incrementIssue && data.straordinario2027?.increment?.confirmed){
     auto.Bopt22=auto.Lopt74=increase>0?'B':'A';
@@ -161,33 +202,50 @@ export function prepare(fund:FundData,result:CalculationResult|null|undefined,mo
     if(ask({key:'unchanged',label:'Confermare la conformità del testo all’ipotesi sottoposta a controllo',options:['Confermo','Da verificare']})!=='Confermo')errors.push('Verificare la conformità all’ipotesi.');
     opening.push('Ipotesi del '+date(pre)+', trasmessa il '+date(sent)+'. '+outcome+(opinion?' · '+opinion+' del '+date(reviewed):'')+'. Autorizzazione alla sottoscrizione definitiva · '+auth+' del '+date(authorized)+'.');
   }
+  const externalAmount=(key:string,label:string,hint:string)=>{
+    const value=ask({key,label,hint,type:'number'});
+    if(value==='[da compilare]')return undefined;
+    const parsed=parseMonetaryValue(value.replace(',','.'),defaultMonetaryPolicy,key);
+    if(parsed.status==='VALID')return parsed.value;
+    errors.push(label);
+    return undefined;
+  };
+  const plExternalLabel='Previdenza complementare e welfare della Polizia Locale fuori dal Fondo';
+  const otherExternalLabel='Altre risorse per trattamenti accessori fuori dal Fondo';
+  const plExternal=externalAmount('allegatoExternalPl',plExternalLabel+' (€)',
+    'Indicare la sola quota finanziata fuori dal Fondo, al netto delle somme già comprese nel riparto. Inserire 0 se assente. Usare al massimo due decimali.');
+  const otherExternal=externalAmount('allegatoExternalOther',otherExternalLabel+' (€)',
+    'Indicare le sole risorse previste dalla legge, al netto delle quote già esposte per Polizia Locale, straordinario ed Elevate Qualificazioni e di quelle comprese nel Fondo. Inserire 0 se assenti. Usare al massimo due decimali.');
   const annex=[
     {title:'Oggetto e fonti',rows:[['Destinazione del Fondo 2027','Artt. 37 e 38 CCNL 28.10.2026']]},
     {title:'Costituzione annuale',rows:[['Determinazione',act]]},
-    {title:'Risorse stabili',rows:[...detail('STABLE'),['Parte stabile lorda',euro(report.stable)],['Parte stabile netta',euro(uses.stable)]]},
-    {title:'Risorse variabili',rows:[...detail('VARIABLE'),['Parte variabile lorda',euro(report.variable)],['Parte variabile netta',euro(uses.variable)]]},
-    {title:'Riduzioni',rows:[...detail('DEDUCTION'),['Totale decurtazioni già applicate',euro(report.reductionAmount)]]},
-    {title:'Fondo costituito',rows:[['Totale',euro(uses.total)],['Residui',euro(uses.residueTotal)]]},
+    {title:'Risorse stabili',rows:[...detail('STABLE'),['Parte stabile lorda',euro(stable)],['Parte stabile netta',euro(report.stale?undefined:report.ledger?.stableTotal)]]},
+    {title:'Risorse variabili',rows:[...detail('VARIABLE'),['Parte variabile lorda',euro(variable)],['Parte variabile netta',euro(report.stale?undefined:report.ledger?.variableTotal)]]},
+    {title:'Riduzioni',rows:[...detail('DEDUCTION'),['Totale decurtazioni già applicate',euro(reductions)]]},
+    {title:'Fondo costituito',rows:[['Totale',euro(fundTotal)],...(fundSubtotal==null?[]:[['Subtotale delle poste verificate',euro(fundSubtotal)]]),['Residui',euro(residueTotal)]]},
     {title:'Disponibilità e riparto 2027',rows:[...uses.rows.filter(r=>r.effective).map(r=>[r.title,euro(r.effective)]),
-      ['Totale utilizzi fissi',euro(uses.fixed)],['Disponibile',euro(uses.available)],['Di cui vincolato',euro(uses.restricted)],
+      ['Totale utilizzi fissi',euro(fixedTotal)],['Disponibile',euro(available)],['Di cui vincolato',euro(restricted)],
       ['Istituto','Fonte',draft?'Proposta (€)':'Concordato (€)'],...split,['Totale ripartito',euro(check.allocated/100)],
       ['Partecipanti alla distribuzione',String(data.riparto2027?.performanceParticipants??'Da indicare')]]},
-    {title:'Elevate qualificazioni e poste esterne al Fondo',rows:[['Posizione',euro(eq.posizione)],['Risultato',euro(eq.risultato)],['Straordinario',euro(overtime.total)]]},
-    {title:'Verifica del limite dell’art. 23, comma 2, D.Lgs. 75/2017',rows:[['Limite adeguato',euro(limit?.limite)],['Trattamento accessorio soggetto',euro(limit?.valoreSoggetto)]]}
+    {title:'Elevate qualificazioni e poste esterne al Fondo',rows:[['Posizione',euro(eqPosition)],['Risultato',euro(eqResult)],['Straordinario',euro(overtime.total)],
+      [plExternalLabel,euro(plExternal)],[otherExternalLabel,euro(otherExternal)]]},
+    {title:'Verifica del limite dell’art. 23, comma 2, D.Lgs. 75/2017',rows:[
+      [verification.forecast?'Limite adeguato · quadro previsionale':'Limite adeguato',euro(limitAmount)],
+      ['Trattamento accessorio soggetto',euro(subjectTotal)],['Margine o superamento',euro(margin)],
+      ...(documentedSubtotal==null?[]:[['Subtotale delle quote documentate',euro(documentedSubtotal)]])
+    ]}
   ];
   const filename=(annual?'Accordo_Economico_':'CCDI_')+safe(entity)+(annual?'_2027_CCDI_':'_')+period+'_'+stage.toUpperCase()+'.docx';
   const document:Contract={title,entity,period,edition:model,stage,annual,opening,articles,annex,signatures,filename};
-  const fixed=(kind:string)=>euro(uses.rows.find(row=>row.kind===kind)?.effective??0);
-  const review=limit?.review2027?.rows??[];
-  const subject=(id:string)=>euro(review.find(row=>row.id===id)?.subject);
+  const fixed=(kind:string)=>euro(uses.rows.find(row=>row.kind===kind)?.effective);
   const values:Record<number,string>={
-    26:'2027',47:'2027',43:euro(report.reductionAmount),48:euro(report.stable),49:euro(report.variable),
-    50:euro(report.expenses),51:euro(report.reductionAmount),52:euro(uses.total),63:euro(uses.total),
+    26:'2027',47:'2027',43:euro(reductions),48:euro(stable),49:euro(variable),
+    50:euro(stable!=null && variable!=null?report.expenses:undefined),51:euro(reductions),52:euro(fundTotal),63:euro(fundTotal),
     64:fixed('progression'),65:fixed('allowance'),66:fixed('nursery'),67:fixed('formerVIII'),68:fixed('school'),
-    69:euro(uses.available),74:euro(eq.posizione),75:euro(eq.risultato),76:euro(eq.risultato),78:euro(eq.netTotal),
-    82:subject('dipendente'),83:subject('eq'),84:subject('straordinario'),85:subject('segretario'),
-    86:subject('dirigenza'),87:euro(review.reduce((sum,row)=>sum+(row.excluded??0),0)),
-    88:euro(limit?.valoreSoggetto),89:euro(limit?.limite),90:euro(limit?.delta)
+    69:euro(available),74:euro(eqPosition),75:euro(eqResult),76:euro(eqResult),78:euro(eqTotal),
+    82:euro(subject('dipendente')),83:euro(subject('eq')),84:euro(subject('straordinario')),85:euro(subject('segretario')),
+    86:euro(subject('dirigenza')),87:euro(exclusions),
+    88:euro(subjectTotal),89:euro(limitAmount),90:euro(margin)
   };
   values[77]=euro(eq.compensoInterim);
   const cuts=[0,0,0,0];
@@ -198,8 +256,8 @@ export function prepare(fund:FundData,result:CalculationResult|null|undefined,mo
       code==='D.04'||code==='D.05'?2:3;
     cuts[group]+=Math.round(row.amount*100);
   }
-  cuts.forEach((c,i)=>values[39+i]=euro(report.reductionAmount==null ? undefined : c/100));
-  if(report.reductionAmount!=null && cuts.reduce((s,n)=>s+n,0)!==Math.round(report.reductionAmount*100))
+  cuts.forEach((c,i)=>values[39+i]=euro(reductions==null ? undefined : c/100));
+  if(reductions!=null && cuts.reduce((s,n)=>s+n,0)!==Math.round(reductions*100))
     errors.push('Allegato A · Verificare le decurtazioni nella costituzione del Fondo.');
   if(savedAct){
     const same=ask({key:'attoUnico',label:'L’atto di costituzione comprende sia le risorse stabili sia quelle variabili?',
@@ -208,9 +266,10 @@ export function prepare(fund:FundData,result:CalculationResult|null|undefined,mo
       values[11]=values[12]=savedAct;
     }
   }
-  const external=[0,overtime.ordinary??0,Math.max(0,(overtime.total??0)-(overtime.ordinary??0)),eq.netTotal??0,0];
+  const additionalOvertime=overtime.total!=null && overtime.ordinary!=null?Math.max(0,overtime.total-overtime.ordinary):undefined;
+  const external=[plExternal,overtime.ordinary,additionalOvertime,eqTotal,otherExternal];
   const layout=originalLayout(document,amounts,values,external,split,euro,ask);
-  const schedule=(component:'STABLE'|'VARIABLE',total:number|undefined)=>{
+  const schedule=(component:'STABLE'|'VARIABLE',total?:number|null)=>{
     const rows=report.report.rows.filter(row=>row.component===component&&row.operation==='ADDITION'
       &&row.status==='VALID'&&row.amount!=null&&row.amount!==0);
     const table=rows.map(row=>{
@@ -218,19 +277,22 @@ export function prepare(fund:FundData,result:CalculationResult|null|undefined,mo
       const origin=entry?.provenance;
       const title=origin&&typeof origin==='object'&&'title' in origin?String(origin.title??''):'';
       const description=[...new Set([row.description,title,row.normativeRef].filter(Boolean))].join(' · ');
-      return [description,'€ '+euro(row.amount)];
+      return [description,money(row.amount)];
     });
     const kind=component==='STABLE'?'stabili':'variabili';
-    table.push(['Totale risorse '+kind+' prima delle riduzioni',total==null?'Da verificare':'€ '+euro(total)]);
+    table.push(['Totale risorse '+kind+' prima delle riduzioni',money(total)]);
     return table;
   };
-  layout.tables[2]=schedule('STABLE',report.stable);
-  layout.tables[3]=schedule('VARIABLE',report.variable);
-  layout.paragraphs[61]+=' Residui utilizzabili per il 2027: € '+euro(uses.residueTotal)+'.';
-  layout.paragraphs[68]+='. Totale impieghi fissi: € '+euro(uses.fixed)+'.';
-  layout.paragraphs[69]+='. Di cui risorse vincolate: € '+euro(uses.restricted)+'.';
+  layout.tables[2]=schedule('STABLE',stable);
+  layout.tables[3]=schedule('VARIABLE',variable);
+  if(fundSubtotal!=null)layout.paragraphs[52]+='. Subtotale delle poste verificate: '+money(fundSubtotal)+'.';
+  layout.paragraphs[61]+=' Residui utilizzabili per il 2027: '+money(residueTotal)+'.';
+  layout.paragraphs[68]+='. Totale impieghi fissi: '+money(fixedTotal)+'.';
+  layout.paragraphs[69]+='. Di cui risorse vincolate: '+money(restricted)+'.';
+  if(documentedSubtotal!=null)layout.paragraphs[88]+='. Subtotale delle quote documentate: '+money(documentedSubtotal)+'.';
+  if(verification.forecast)layout.paragraphs[89]+='. Quadro previsionale.';
   const figurative=report.ledger?.entries.find(row=>row.id==='ART60_ART23_FIGURATIVE'&&row.status==='VALID')?.amount;
-  if(figurative && !report.subjectPending && report.total!=null){
+  if(figurative && subject('dipendente')!=null && !report.subjectPending && fundTotal!=null){
     layout.paragraphs[82]+='. Di cui € '+euro(report.knownSubject-figurative)+
       ' per risorse economiche e € '+euro(figurative)+
       ' per la quota figurativa di cui all’art. 60, comma 2, del CCNL 23.2.2026, computata esclusivamente ai fini del limite.';
@@ -240,7 +302,7 @@ export function prepare(fund:FundData,result:CalculationResult|null|undefined,mo
 
   document.original={...layout,names,place,day:date(day),hour:time,authorization:final?answers.auth||'':'',
     authorized:final?date(answers.authorized||''):'',silent:final&&!!answers.outcome?.startsWith('Decorso')};
-  if(/\[da compilare\]|"Da verificare"|"Da indicare"|"Da identificare"|…|\.{3}|_{2,}/i.test(JSON.stringify([articles,opening,layout.paragraphs,annex])))
+  if(/\[da compilare\]|\bDa verificare\b|"Da indicare"|"Da identificare"|…|\.{3}|_{2,}/i.test(JSON.stringify([articles,opening,layout.paragraphs,layout.tables,annex])))
     errors.push('Completare i dati mancanti indicati nell’anteprima.');
   return {document,questions,errors:[...new Set(errors)],blockers,allocation,amounts};
 }

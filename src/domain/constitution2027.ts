@@ -610,6 +610,7 @@ export interface VariableEvidence2027 {
   title?: string;
   act?: string;
   destination?: string;
+  destinationRestricted?: boolean;
   duration?: string;
   managementPayroll?: number;
   managementSaving?: number;
@@ -617,6 +618,7 @@ export interface VariableEvidence2027 {
   treatment?: 'SUBJECT' | 'EXCLUDED';
   reason?: string;
   confirmed?: boolean;
+  reconfirmationAmount?: number;
   amountStatus?: 'estimated' | 'allocated';
 }
 

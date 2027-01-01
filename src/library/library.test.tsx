@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { cleanup, render, screen, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, within } from '@testing-library/react';
 import {
   articles,
   rows,
   allowed,
+  isValidCover,
+  mainPublication,
   visible,
   summaries,
   type Entry,
@@ -47,9 +49,16 @@ describe('Biblioteca documentale', () => {
   beforeEach(() => {
     sessionStorage.clear();
     mocks.role = 'USER';
+    mocks.invoke.mockReset();
     mocks.invoke.mockResolvedValue({ data: { items: list.map((x) => ({ ...x, available: false })) } });
   });
   afterEach(() => cleanup());
+  it('accetta copertine da 500 KB e rifiuta quelle di un byte più grandi', () => {
+    const cover = (bytes: number) => 'data:image/jpeg;base64,' + Buffer.alloc(bytes).toString('base64');
+    expect(isValidCover(cover(500_000))).toBe(true);
+    expect(isValidCover(cover(500_001))).toBe(false);
+    expect(isValidCover('data:image/png;base64,abc==')).toBe(false);
+  });
   it('separa gli articoli acquisiti senza promuovere gli scarti del fascicolo', () => {
     expect(list.map((a) => a.id)).toEqual(['KB-0000', 'KB-0001']);
     expect(list.map((a) => a.file)).toEqual([file, file]);
@@ -78,12 +87,17 @@ describe('Biblioteca documentale', () => {
       desc;
     expect(summaries(text)).toEqual({ 'KB-0001': desc });
   });
-  it('mantiene le bozze fino alla sincronizzazione e rispetta le sospensioni', () => {
+  it('pubblica con descrizione su richiesta esplicita e rispetta le sospensioni', () => {
     const doc = { ...item, main: true, description: '' };
     expect(visible(doc, { description: desc })).toBe(false);
     expect(visible(doc, { published: true, description: desc })).toBe(true);
     expect(visible(doc, { published: true, description: ' ' })).toBe(false);
     expect(visible(item, { hidden: true })).toBe(false);
+    expect(mainPublication({ description: desc }, undefined, false)).toBe(false);
+    expect(mainPublication({ description: desc }, undefined, true)).toBe(true);
+    expect(mainPublication({ description: desc }, { published: true }, undefined)).toBe(true);
+    expect(mainPublication({ description: ' ' }, undefined, true)).toBeNull();
+    expect(mainPublication({ description: desc, hidden: true }, undefined, true)).toBeNull();
   });
   it('richiede una decisione sul documento misto e la invalida se cambia il contenuto', () => {
     const permit = { allowed: true, reason: 'Licenza', version };
@@ -116,9 +130,8 @@ describe('Biblioteca documentale', () => {
     fireEvent.click(screen.getByText('Archivio approfondimenti'));
     await screen.findByText('Altro 1');
     fireEvent.click(screen.getByText('Gestione biblioteca e fonti'));
-    await screen.findByText(/20 articoli/);
     fireEvent.click(screen.getByText('Autorizzazioni'));
-    fireEvent.click(screen.getByText('Seleziona tutti i PDF filtrati (18)'));
+    fireEvent.click(await screen.findByText('Seleziona tutti i PDF filtrati (18)'));
     const button = screen.getByText('Autorizza PDF (18)') as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Motivazione'), { target: { value: 'Prova' } });
@@ -147,12 +160,11 @@ describe('Biblioteca documentale', () => {
     fireEvent.click(screen.getByText('Archivio approfondimenti'));
     await screen.findByText(list[1].title);
     fireEvent.click(screen.getByText('Gestione biblioteca e fonti'));
-    await screen.findByText(/4 articoli/);
     fireEvent.click(screen.getByText('Autorizzazioni'));
     const dialog = screen.getByText('Autorizzazione massiva').closest('dialog')!;
     dialog.showModal = () => dialog.setAttribute('open','');
     dialog.close = () => dialog.removeAttribute('open');
-    fireEvent.click(screen.getByText('Autorizzazione massiva (1 PDF)'));
+    fireEvent.click(await screen.findByText('Autorizzazione massiva (1 PDF)'));
     const submit = screen.getByText('Conferma autorizzazione (1 PDF)') as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText(/Motivazione della diffusione/),{target:{value:'Prova massiva'}});
@@ -161,6 +173,74 @@ describe('Biblioteca documentale', () => {
     expect(mocks.invoke).toHaveBeenCalledWith('library',{body:expect.objectContaining({
       action:'permission', allowed:true, reason:'Prova massiva', ids:[item.id], source:false
     })});
+  });
+  it('salva e pubblica il documento principale direttamente dalla coda', async () => {
+    mocks.role = 'ADMIN';
+    sessionStorage.setItem('library.open', '{"mode":3}');
+    const doc = { ...item, id: 'doc-1', title: 'Documento nuovo', main: true, description: '' };
+    let edit = {};
+    let published = false;
+    mocks.invoke.mockImplementation(async (_name, { body }) => {
+      if (body.action === 'edit') {
+        published = body.publish === true;
+        edit = body.edit;
+        return { data: { ok: true } };
+      }
+      return { data: { items: [{ ...doc, original: doc, edit, visible: published, available: true }] } };
+    });
+    render(<LibraryPage />);
+    const publish = await screen.findByRole('button', { name: 'Salva e pubblica' }) as HTMLButtonElement;
+    expect(publish.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Descrizione obbligatoria'), { target: { value: desc } });
+    fireEvent.click(publish);
+    await screen.findByText('Documento pubblicato.');
+    await screen.findByText('Nessun documento disponibile con questa selezione.');
+    expect(mocks.invoke).toHaveBeenCalledWith('library', { body: {
+      action: 'edit', id: doc.id, edit: { description: desc }, publish: true,
+    } });
+    expect(mocks.invoke.mock.calls.some(([, { body }]) => body.action === 'sync')).toBe(false);
+  });
+
+  it('autorizza un PDF dalla card o in blocco con una motivazione predefinita', async () => {
+    mocks.role = 'ADMIN';
+    sessionStorage.setItem('library.open', '{"mode":3}');
+    const candidates = [
+      { ...item, visible: true, available: false },
+      { ...item, id: 'separate', file: 'second', title: 'Secondo PDF', visible: true, available: false },
+      { ...item, id: 'missing', version: '', title: 'Versione assente', visible: true, available: false },
+    ];
+    mocks.invoke.mockImplementation(async (_name, { body }) => {
+      if (body.action === 'permission') {
+        for (const candidate of candidates) if (body.ids.includes(candidate.id)) candidate.available = true;
+        return { data: { ok: true } };
+      }
+      return { data: { items: candidates.map((candidate) => ({ ...candidate })) } };
+    });
+    render(<LibraryPage />);
+    const card = within((await screen.findByText(item.title)).closest('article')!);
+    const authorize = card.getByRole('button', { name: 'Autorizza PDF' }) as HTMLButtonElement;
+    expect(authorize.disabled).toBe(true);
+    expect(card.getByRole('button', { name: 'Anteprima PDF' })).toBeTruthy();
+    fireEvent.click(card.getByRole('button', { name: 'Documento pubblico / istituzionale' }));
+    fireEvent.click(authorize);
+    await screen.findByText('Operazione registrata.');
+    expect(mocks.invoke).toHaveBeenCalledWith('library', { body: expect.objectContaining({
+      action: 'permission', allowed: true, reason: 'Documento pubblico / istituzionale',
+      versions: { [item.id]: version }, ids: [item.id],
+    }) });
+    const dialog = screen.getByText('Autorizzazione massiva').closest('dialog')!;
+    dialog.showModal = () => dialog.setAttribute('open', '');
+    dialog.close = () => dialog.removeAttribute('open');
+    fireEvent.click(await screen.findByText('Autorizza tutti i filtrati (1 PDF)'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Materiale sindacale FP CGIL' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Conferma autorizzazione (1 PDF)' }));
+    await screen.findByText('Operazione registrata.');
+    expect(mocks.invoke).toHaveBeenCalledWith('library', { body: expect.objectContaining({
+      action: 'permission', allowed: true, reason: 'Materiale sindacale FP CGIL', ids: ['separate'],
+    }) });
+    expect(screen.queryByText('Versione assente')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Diagnostica fonti' }));
+    expect(screen.getByText(/Versione assente/)).toBeTruthy();
   });
   it('blocca la navigazione forzata verso la wiki e le azioni sui PDF', async () => {
     sessionStorage.setItem('library.open', '{"mode":4}');

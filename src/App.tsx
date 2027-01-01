@@ -14,6 +14,7 @@ import {
 import { NavigationScope } from './types';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { MainLayout } from './components/layout/MainLayout';
+import { StagingBanner } from './components/layout/StagingBanner';
 import { LoadingSpinner } from './components/shared/LoadingSpinner';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { AuthPage } from './pages/AuthPage';
@@ -100,7 +101,7 @@ const AppContent: React.FC = () => {
     dispatch,
     restorePendingDraft,
     discardPendingDraft,
-    persistence, reviewCurrentSnapshot, acceptReviewedSnapshot, discardRetainedDrafts
+    persistence, reviewCurrentSnapshot, acceptReviewedSnapshot, discardRetainedDrafts, snapshotRecovery
   } = useAppContext();
   const { currentUser, activeTab, navigationScope, isLoading, fundData, currentEntity } = state;
   const { hasDirigenza } = fundData.annualData;
@@ -198,7 +199,7 @@ const AppContent: React.FC = () => {
   const persistenceNotice = (persistence.blocked || persistence.retained.length > 0) && (
     <section role="alert" className="border border-amber-400 bg-amber-50 text-slate-900 p-4">
       <p>{persistence.message || 'Sono presenti copie locali conservate per la revisione.'}</p>
-      <p className="text-sm">Le copie sono disponibili soltanto in questa sessione. Non chiudere la pagina prima di averle verificate.</p>
+      <p className="text-sm">Verifica le copie in questa sessione. Le bozze 2027 registrate da questo browser possono essere recuperate riaprendo la pratica.</p>
       {state.currentYear === 2027 && persistence.blocked && persistence.retained.length > 0 && (
         <p className="text-sm">Apri «Copia locale conservata» per ritrovare i dati inseriti. Consulta la versione server, confronta le due copie e riporta nella scheda della parte stabile le sole modifiche che vuoi conservare.</p>
       )}
@@ -215,6 +216,21 @@ const AppContent: React.FC = () => {
       {persistence.retained.length > 0 && <button onClick={() => void discardRetainedDrafts()} className="underline mt-2">Elimina esplicitamente le copie conservate</button>}
     </section>
   );
+  const recoveryNotice = snapshotRecovery && snapshotRecovery.copies.length > 0 && (
+    <section aria-label="Bozze recuperabili" className="border border-amber-400 bg-amber-50 text-slate-900 p-4">
+      <p className="font-semibold">Bozze recuperabili su questo browser</p>
+      {snapshotRecovery.copies.map(copy => <details key={copy.id}>
+        <summary>Bozza del {new Date(copy.updatedAt).toLocaleString('it-IT')}</summary>
+        <pre className="overflow-auto max-h-64 text-xs">{JSON.stringify(copy.values, null, 2)}</pre>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" disabled={!snapshotRecovery.canRestore(copy)} onClick={() => snapshotRecovery.restore(copy.id)}
+            className="underline disabled:opacity-50">Ripristina bozza recuperata</button>
+          <button type="button" onClick={() => snapshotRecovery.discard(copy.id)} className="underline">Elimina questa copia</button>
+        </div>
+        {!snapshotRecovery.canRestore(copy) && <p className="text-sm">Per applicare la copia serve la stessa versione server e una pratica aperta senza altre modifiche da salvare.</p>}
+      </details>)}
+    </section>
+  );
 
   if (isFondo2027Suspended(state.currentYear) && (activeTab === 'wizard2026Preview' ||
     (navigationScope === NavigationScope.FONDO && activeTab !== 'fondiEnti' && activeTab !== 'checklist'))) {
@@ -229,6 +245,7 @@ const AppContent: React.FC = () => {
     }
     return (<>
       {persistenceNotice}
+      {recoveryNotice}
       <ErrorBoundary resetKey={activeTab}>
         {isLoading ? (
           <div className="flex justify-center items-center h-screen">
@@ -244,6 +261,7 @@ const AppContent: React.FC = () => {
   return (
     <MainLayout modules={sidebarModules} showSidebar={showSidebar}>
       {persistenceNotice}
+      {recoveryNotice}
       {state.currentUser.role === 'ADMIN' && state.currentEntity && state.currentEntity.user_id !== state.currentUser.id && (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-900 font-medium px-4 py-2 text-center text-sm flex items-center justify-center gap-2">
           <Globe className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
@@ -327,6 +345,7 @@ const AuthWrapper: React.FC = () => {
 const App: React.FC = () => {
   return (
     <ErrorBoundary>
+      <StagingBanner origin={window.location.origin} />
       <QueryClientProvider client={queryClient}>
         <Suspense fallback={
           <div className="flex h-screen items-center justify-center">

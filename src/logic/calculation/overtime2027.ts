@@ -68,7 +68,7 @@ export function resolveOvertime2027(annual: AnnualData, fad: FondoAccessorioDipe
       : !hasKindOrSource || row.amount == null ? 'Indicare la fattispecie e l’importo documentato.'
       : needsCustomTitle ? 'Indicare il titolo giuridico della disposizione speciale.'
       : effectiveTreatment === 'excluded' && !exclusionOk
-        ? 'Verificare il titolo di esclusione dal limite.'
+        ? 'Verifica il titolo di esclusione dal limite, poi apri Modifica e seleziona «Titolo di esclusione dal limite verificato».'
       : !effectiveTreatment
         ? 'Indicare se la quota è esclusa o rilevante ai fini del limite.' : '';
     if (issue || !row.confirmed) issues.push(issue || 'Confermare la risorsa per disposizione di legge.');

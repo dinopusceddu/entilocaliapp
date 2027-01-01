@@ -211,6 +211,68 @@ describe('Maschera disposizioni di legge e sincronizzazione con Distribuzione 20
     return () => latestFund;
   }
 
+  it('blocca la conferma dei rimborsi messi incompleti anche dopo la riapertura di una vecchia bozza', () => {
+    const fund = createEmptyFundData(2027, 'Comune di Valchiara');
+    fund.metadata = { snapshotStatus: 'OPEN' };
+    fund.annualData.costituzione2027 = { resources: [{
+      id: 'messi-valchiara', kind: 'messi', title: 'Rimborsi notifiche messi', amount: 300,
+      amountStatus: 'allocated', confirmed: true,
+    }] };
+    const current = renderStatefulResources(fund);
+    const card = within(screen.getByTestId('variable-resource-messi'));
+    expect(card.getByText(/Incompleta · esclusa dal totale/)).toBeInTheDocument();
+    expect(card.getByRole('button', { name: 'Conferma risorsa', hidden: true })).toBeDisabled();
+    fireEvent.change(card.getByLabelText('Destinatari e vincolo di destinazione'), { target: { value: 'Messi notificatori' } });
+    expect(card.getByRole('button', { name: 'Conferma risorsa', hidden: true })).toBeDisabled();
+    fireEvent.change(card.getByLabelText('Periodo finanziato'), { target: { value: '2027' } });
+    const confirm = card.getByRole('button', { name: 'Conferma risorsa', hidden: true });
+    expect(confirm).toBeEnabled();
+    fireEvent.click(confirm);
+    expect(card.getByText('Confermata · inclusa nel totale')).toBeInTheDocument();
+    fireEvent.change(card.getByLabelText('Periodo finanziato'), { target: { value: '   ' } });
+    expect(current().annualData.costituzione2027?.resources?.[0].confirmed).toBe(false);
+    expect(card.getByText(/Incompleta · esclusa dal totale/)).toBeInTheDocument();
+  });
+
+  it('mantiene libero il testo descrittivo e segnala l’importo precedente fino alla riconferma', () => {
+    const fund = createEmptyFundData(2027, 'Valchiara');
+    fund.metadata = { snapshotStatus: 'OPEN' };
+    fund.annualData.costituzione2027 = { resources: [{
+      id: 'a', kind: 'a', title: 'Risorsa per la performance', amount: 2500,
+      amountStatus: 'allocated', confirmed: true,
+    }] };
+    const current = renderStatefulResources(fund);
+    const card = within(screen.getByTestId('variable-resource-a'));
+    const destination = card.getByLabelText('Destinatari o descrizione della destinazione');
+    const restriction = card.getByLabelText('Applica un vincolo di destinazione');
+    expect(restriction).not.toBeChecked();
+    fireEvent.input(destination, { target: { value: 'Personale dipendente - performance' } });
+    expect(current().annualData.costituzione2027?.resources?.[0]).toMatchObject({
+      confirmed: false, destinationRestricted: false, reconfirmationAmount: 2500,
+    });
+    expect(card.getByText(/Modificata · da riconfermare.*2\.500,00/)).toBeInTheDocument();
+    expect(screen.getByText(/2\.500,00 temporaneamente esclusi · da riconfermare/)).toBeInTheDocument();
+    fireEvent.click(restriction);
+    expect(current().annualData.costituzione2027?.resources?.[0]?.reconfirmationAmount).toBe(2500);
+    const confirm = card.getByRole('button', { name: 'Conferma risorsa', hidden: true });
+    expect(confirm).toBeEnabled();
+    (destination as HTMLInputElement).value = '';
+    fireEvent.input(destination);
+    expect(confirm).toBeDisabled();
+    expect(card.getByText(/Descrivi il vincolo di destinazione prima di confermare la voce/)).toBeInTheDocument();
+    fireEvent.click(confirm);
+    expect(current().annualData.costituzione2027?.resources?.[0]).toMatchObject({
+      confirmed: false, destinationRestricted: true, destination: '',
+    });
+    fireEvent.input(destination, { target: { value: '   ' } });
+    expect(confirm).toBeDisabled();
+    fireEvent.input(destination, { target: { value: 'Personale dipendente - performance' } });
+    expect(confirm).toBeEnabled();
+    fireEvent.click(confirm);
+    expect(current().annualData.costituzione2027?.resources?.[0]).toMatchObject({ confirmed: true, destinationRestricted: true });
+    expect(card.queryByText(/Modificata · da riconfermare/)).not.toBeInTheDocument();
+  });
+
   it('espone norma contrattuale CCNL 28.10.2026 e regime rispetto al limite art. 23, c. 2 su tutte le sezioni variabili', () => {
     renderStatefulResources();
     const card = document.getElementById('variabili-decurtazioni-2027')!;

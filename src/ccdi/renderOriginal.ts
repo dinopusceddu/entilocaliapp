@@ -5,6 +5,39 @@ import lunga from './lunga.json';
 const w='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const nodes=(element:Element,tag:string)=>Array.from(element.getElementsByTagNameNS(w,tag));
 const read=(p:Element)=>nodes(p,'t').map(t=>t.textContent).join('');
+const setAttribute=(element:Element,key:string,value:string)=>element.setAttributeNS(w,'w:'+key,value);
+
+function formatFinancialTable(table:Element,rows:Element[],values:string[][],short:boolean,create:(tag:string)=>Element){
+  const grid=nodes(table,'tblGrid')[0];
+  const columns=nodes(grid,'gridCol');
+  // Both source editions have a 9,638-twip text area. Reserve space for the values and the cell padding.
+  const widths=columns.length===3?[1080,6918,1630]:short?[1080,5278,1900,1370]:[1080,5178,1630,1740];
+  columns.forEach((column,index)=>setAttribute(column,'w',String(widths[index])));
+
+  const props=nodes(table,'tblPr')[0];
+  const width=nodes(props,'tblW')[0];
+  setAttribute(width,'w','9628');
+  setAttribute(width,'type','dxa');
+  const layout=nodes(props,'tblLayout')[0]??props.insertBefore(create('tblLayout'),nodes(props,'tblLook')[0]);
+  setAttribute(layout,'type','fixed');
+
+  rows.forEach((row,index)=>{
+    const rowProps=nodes(row,'trPr')[0]??row.insertBefore(create('trPr'),row.firstChild);
+    for(const header of nodes(rowProps,'tblHeader'))header.remove();
+    if(!nodes(rowProps,'cantSplit').length)rowProps.prepend(create('cantSplit'));
+    if(index===0)rowProps.appendChild(create('tblHeader'));
+
+    nodes(row,'tcPr').forEach((cellProps,column)=>{
+      const cellWidth=nodes(cellProps,'tcW')[0];
+      setAttribute(cellWidth,'w',String(widths[column]));
+      setAttribute(cellWidth,'type','dxa');
+      const noWrap=nodes(cellProps,'noWrap')[0];
+      if(index>0&&column>=2&&/\d/.test(values[index][column])){
+        setAttribute(noWrap??cellProps.insertBefore(create('noWrap'),cellWidth.nextSibling),'val','1');
+      }else noWrap?.remove();
+    });
+  });
+}
 
 // Keep formatting on both sides of a substitution, including fields split across runs.
 function write(p:Element,value:string){
@@ -67,18 +100,20 @@ export function renderOriginal(xml:string,doc:Contract){
       table.insertBefore(extra,tr[tr.length-1]);
       tr.splice(tr.length-1,0,extra);
     }
+    if(k<2)formatFinancialTable(table,tr,rows,short,create);
     rows.forEach((row,i)=>nodes(tr[i],'tc').forEach((cell,j)=>{
       const paragraphs=nodes(cell,'p');
-      if(read(cell).trim()===row[j].trim())return;
+      const value=k<2&&i>0&&j>=2?row[j].replace(/^€ (?=\d)/,'€\u00a0').replace(/ (?=%$)/,'\u00a0'):row[j];
+      if(read(cell).trim()===value.trim())return;
       if(k>=2){
-        const p=paragraph(row[j]);
+        const p=paragraph(value);
         const oldStyle=nodes(paragraphs[0],'pPr')[0];
         if(oldStyle)p.firstChild!.replaceWith(oldStyle.cloneNode(true));
         cell.appendChild(p);
         paragraphs.forEach(old=>old.remove());
         return;
       }
-      write(paragraphs[0],row[j]);
+      write(paragraphs[0],value);
       paragraphs.slice(1).forEach(p=>p.remove());
     }));
   });
@@ -160,7 +195,11 @@ export function renderOriginal(xml:string,doc:Contract){
     write(target,read(target).replace(/…|\(firme\)/,()=>lines.join(', ')));
   });
   data.paragraphs.forEach((text,i)=>write(get(base+i),text));
-  entry(get(base),'Allegato A · Fondo 2027',doc.articles.length+1);
+  const annex=get(base);
+  // Keep the page break attached to the heading if the preceding content lands at the page boundary.
+  get(base-1).remove();
+  nodes(annex,'pPr')[0].appendChild(create('pageBreakBefore'));
+  entry(annex,'Allegato A · Fondo 2027',doc.articles.length+1);
   anchor.remove();
   return new XMLSerializer().serializeToString(dom);
 }

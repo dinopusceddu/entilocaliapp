@@ -54,6 +54,7 @@ const tableNames: Record<string, string> = {
   'annualData.ccnlRecovery.instructions': 'Recuperi CCNL',
   'annualData.personale2018PerArt23': 'Personale limite 2018',
   'annualData.personaleAnnoRifPerArt23': 'Personale limite 2027',
+  'annualData.art33PersonnelReview': 'Riconciliazione art. 33',
   'annualData.personaleServizioAttuale': 'Consistenza per categoria',
   'annualData.proventiSpecifici': 'Proventi specifici di legge',
   'annualData.utilizzi2027.residues': 'Residui riutilizzabili',

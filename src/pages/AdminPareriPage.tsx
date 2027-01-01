@@ -12,6 +12,8 @@ import {
 } from '../utils/pareriIngestion';
 import { articles, guides, safeSource, useOpinions, norm } from './normativa/aranArchive';
 import { descriviVoce } from './normativa/vociRaccolta';
+import { AranRevisionDiff } from './normativa/AranRevisionDiff';
+import { changed, route } from '../hub/core';
 import type { NormativaParereAran } from '../types';
 
 const button =
@@ -55,10 +57,9 @@ const split = (s: string) =>
 
 const normalizeCode = (code: string) => code.trim().toUpperCase().replace(/\s+/g, '');
 
-function selectCleanDrafts(rows: Version[], archive: NormativaParereAran[]): Version[] {
-  const preFiltered = rows.filter((r) => {
-    if (r.stato !== 'draft' || r.is_current || r.version_no !== 1) return false;
-    if (r.qa_flags && r.qa_flags.length > 0) return false;
+function publishable(candidates: Version[], rows: Version[], archive: NormativaParereAran[]): Version[] {
+  const preFiltered = candidates.filter((r) => {
+    if (r.is_current) return false;
     const quesito = r.quesito?.trim();
     const risposta = r.risposta?.trim();
     if (!quesito || !risposta || quesito === risposta) return false;
@@ -66,7 +67,7 @@ function selectCleanDrafts(rows: Version[], archive: NormativaParereAran[]): Ver
       return false;
     const currentId = rows.find((o) => o.aran_id === r.aran_id && o.is_current)?.record_id ?? null;
     if ((r.supersedes_record_id ?? null) !== currentId) return false;
-    return aliasConflicts(r.aran_id, r.codici_secondari || [], archive).length === 0;
+    return aliasConflicts(r.aran_id, [r.aran_id, ...(r.codici_secondari || [])], archive).length === 0;
   });
 
   const codeCounts = new Map<string, number>();
@@ -122,9 +123,14 @@ function Dashboard() {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
-  const [filter, setFilter] = useState('pending');
+  const initialFilter = () => {
+    const { key, id } = route();
+    return key === 'adminPareri' && ['draft', 'review'].includes(id) ? id as string : 'pending';
+  };
+  const [filter, setFilter] = useState(initialFilter);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState('');
+  const [checked, setChecked] = useState<string[]>([]);
   const [batch, setBatch] = useState<Candidate[]>([]);
   const [manual, setManual] = useState(false);
   const [confirmBulk, setConfirmBulk] = useState(false);
@@ -153,6 +159,16 @@ function Dashboard() {
     const timer = setInterval(poll, 60000);
     return () => clearInterval(timer);
   }, [refresh]);
+  useEffect(() => {
+    const navigate = () => {
+      setFilter(initialFilter());
+      setQuery('');
+      setSelected('');
+      setChecked([]);
+    };
+    window.addEventListener('fl24-route', navigate);
+    return () => window.removeEventListener('fl24-route', navigate);
+  }, []);
   const run: Run = async (fn) => {
     setBusy(true);
     setError('');
@@ -167,14 +183,28 @@ function Dashboard() {
     }
   };
   const pending = rows.filter((r) => ['review', 'draft'].includes(r.stato));
-  const cleanDrafts = useMemo(() => selectCleanDrafts(rows, archive), [rows, archive]);
+  const cleanDrafts = useMemo(() => publishable(
+    rows.filter((r) => r.stato === 'draft' && !r.qa_flags?.length), rows, archive,
+  ), [rows, archive]);
   const excludedPendingCount = Math.max(0, pending.length - cleanDrafts.length);
   const visible = (
-    filter === 'pending' ? pending : rows.filter((r) => filter === 'all' || r.stato === filter)
+    filter === 'pending' ? pending : filter === 'qa' ? pending.filter((r) => r.qa_flags?.length)
+      : rows.filter((r) => filter === 'all' || r.stato === filter)
   ).filter((r) =>
     norm(r.aran_id + ' ' + r.quesito + ' ' + r.codici_secondari?.join(' ')).includes(norm(query)),
   );
-  const chosen = rows.find((r) => r.record_id === selected);
+  const chosen = visible.find((r) => r.record_id === selected);
+  const visiblePending = visible.filter((r) => pending.includes(r));
+  const selectedRows = visiblePending.filter((r) => checked.includes(r.record_id));
+  const ready = publishable(selectedRows, rows, archive);
+  const advance = (closed: Set<string>) => {
+    setChecked((ids) => ids.filter((id) => !closed.has(id)));
+    if (!closed.has(selected)) return;
+    const index = visiblePending.findIndex((r) => r.record_id === selected);
+    const next = [...visiblePending.slice(index + 1), ...visiblePending.slice(0, index)]
+      .find((r) => !closed.has(r.record_id));
+    setSelected(next?.record_id ?? '');
+  };
   const planned = useMemo(
     () =>
       batch.map((p) => ({
@@ -201,39 +231,37 @@ function Dashboard() {
     setFilter('pending');
     return totals.new + ' nuovi · ' + totals.changed + ' modificati · ' + totals.unchanged + ' invariati';
   }
-  async function publishCleanDrafts() {
-    let published = 0;
-    const publishedIds = new Set<string>();
+  async function decideMany(targets: Version[], decision: 'publish' | 'discard', clean = false) {
+    const completed = new Set<string>();
     const failed: string[] = [];
-    for (const row of cleanDrafts) {
+    for (const row of targets) {
       const { error: rpcError } = await supabase.rpc('aran_decide', {
         rid: row.record_id,
         expected: row.updated_at,
-        decision: 'publish',
-        item: buildBulkPublishItem(row),
+        decision,
+        item: decision === 'publish' ? buildBulkPublishItem(row) : {
+          quesito: row.quesito, risposta: row.risposta, note: row.note_admin,
+          codiciSecondari: row.codici_secondari || [], links: row.reviewed_links,
+          articoliCollegati: row.articoli_collegati || [], schedeCollegate: row.schede_collegate || [],
+        },
       });
       if (rpcError) {
         failed.push(`#${row.aran_id}: ${rpcError.message}`);
       } else {
-        published++;
-        publishedIds.add(row.record_id);
+        completed.add(row.record_id);
       }
     }
-    if (published > 0) {
-      if (selected && publishedIds.has(selected)) setSelected('');
+    if (completed.size) {
+      advance(completed);
       window.dispatchEvent(new Event('aran-published'));
+      changed();
     }
-    if (failed.length > 0 && published === 0) {
-      throw Error('Pubblicazione non riuscita: ' + failed.slice(0, 3).join(' · '));
-    }
-    if (failed.length > 0 && published > 0) {
-      setError(
-        `Pubblicate ${published} bozze pulite; errori su ${failed.length}: ` +
-          failed.slice(0, 3).join(' · '),
-      );
-      return `Pubblicate ${published} bozze pulite (${failed.length} con errori rimaste in coda).`;
-    }
-    return published === 1 ? 'Pubblicata 1 bozza pulita.' : `Pubblicate ${published} bozze pulite.`;
+    const count = completed.size;
+    const summary = clean
+      ? count === 1 ? 'Pubblicata 1 bozza pulita.' : `Pubblicate ${count} bozze pulite.`
+      : `${decision === 'publish' ? 'Pubblicati' : 'Scartati'} ${count} pareri.`;
+    if (failed.length) setError(summary + ` Operazioni non riuscite (${failed.length}) · ` + failed.slice(0, 3).join(' · '));
+    return summary;
   }
   return (
     <div className="max-w-7xl mx-auto p-3 space-y-4 text-slate-900">
@@ -302,7 +330,7 @@ function Dashboard() {
           <p className="text-xs break-all" key={j.updated_at}>
             {new Date(j.updated_at).toLocaleString('it-IT')} · {modeLabels[j.mode]} · {statusLabels[j.state]}{' '}
             · pagina {j.page} · {j.stats.new || 0} nuovi · {j.stats.changed || 0} modificati ·{' '}
-            {j.stats.unchanged || 0} invariati · {j.stats.failed || 0} errori {j.message}
+            {j.stats.unchanged || 0} invariati · {j.stats.failed || 0} errori · {j.stats.skipped || 0} schede saltate {j.message}
           </p>
         ))}
       </header>
@@ -335,7 +363,7 @@ function Dashboard() {
               disabled={busy}
               onClick={() => {
                 setConfirmBulk(false);
-                void run(publishCleanDrafts);
+                void run(() => decideMany(cleanDrafts, 'publish', true));
               }}
             >
               Conferma pubblicazione ({cleanDrafts.length})
@@ -421,16 +449,51 @@ function Dashboard() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <select className={field} value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <select aria-label="Filtro coda ARAN" className={field} value={filter} onChange={(e) => {
+            setFilter(e.target.value);
+            setChecked([]);
+          }}>
             <option value="pending">Da esaminare ({pending.length})</option>
-            <option value="published">Versioni pubblicate</option>
+            <option value="draft">Nuovi (bozze)</option>
+            <option value="review">Modifiche da verificare</option>
+            <option value="qa">Con avvisi QA</option>
+            <option value="published">Pubblicati</option>
             <option value="discarded">Scartati</option>
             <option value="all">Tutto lo storico</option>
           </select>
+          {!!visiblePending.length && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" disabled={busy} checked={selectedRows.length === visiblePending.length}
+                onChange={(e) => setChecked(e.target.checked ? visiblePending.map((r) => r.record_id) : [])} />
+              Seleziona tutti i pareri filtrati in coda
+            </label>
+          )}
+          {!!selectedRows.length && (
+            <div className="flex flex-wrap gap-2" aria-label="Azioni sui pareri selezionati">
+              <button type="button" className={primary} disabled={busy || !ready.length}
+                onClick={() => run(() => decideMany(ready, 'publish'))}>
+                Pubblica selezionati ({ready.length})
+              </button>
+              <button type="button" className={button} disabled={busy}
+                onClick={() => run(() => decideMany(selectedRows, 'discard'))}>
+                Scarta selezionati ({selectedRows.length})
+              </button>
+              {ready.length !== selectedRows.length && <p className="text-sm">
+                {selectedRows.length - ready.length} pareri richiedono la verifica del testo, della versione o dei codici.
+              </p>}
+            </div>
+          )}
           <div className="max-h-[65vh] overflow-auto">
             {visible.map((r) => (
+              <div key={r.record_id} className="flex items-start">
+              {pending.includes(r) && (
+                <input type="checkbox" className="mt-4 shrink-0" disabled={busy}
+                  aria-label={`Seleziona parere ${r.aran_id} versione ${r.version_no}`}
+                  checked={checked.includes(r.record_id)}
+                  onChange={(e) => setChecked(e.target.checked
+                    ? [...checked, r.record_id] : checked.filter((id) => id !== r.record_id))} />
+              )}
               <button
-                key={r.record_id}
                 className={
                   'block w-full text-left text-sm border-b border-slate-200 p-3 transition-colors ' +
                   (r.record_id === selected ? 'bg-[#FDF2F4] text-[#C8102E]' : 'hover:bg-[#F8F9FA]')
@@ -444,6 +507,7 @@ function Dashboard() {
                 {r.qa_flags?.length ? '· Verificare' : ''}
                 <span className="line-clamp-3">{r.quesito}</span>
               </button>
+              </div>
             ))}
             {!visible.length && <p>Nessun parere per questo filtro.</p>}
           </div>
@@ -455,6 +519,7 @@ function Dashboard() {
             archive={archive}
             run={run}
             busy={busy}
+            onClose={() => advance(new Set([chosen.record_id]))}
           />
         ) : (
           <p className={card}>Seleziona un parere per verificare testo, fonte e collegamenti.</p>
@@ -469,11 +534,13 @@ function Review({
   archive,
   run,
   busy,
+  onClose,
 }: {
   row: Version;
   archive: NormativaParereAran[];
   run: Run;
   busy: boolean;
+  onClose: () => void;
 }) {
   const [quesito, setQ] = useState(row.quesito);
   const [risposta, setR] = useState(row.risposta);
@@ -482,14 +549,16 @@ function Review({
   const editable = ['draft', 'review'].includes(row.stato);
   const body = quesito + ' ' + risposta;
   const proposal = suggestCorrelations(body, row.argomenti || []);
-  const [ids, setIds] = useState<string[]>(() =>
+  const [customIds, setIds] = useState<string[] | null>(() =>
     row.reviewed_links || !editable
       ? [...(row.articoli_collegati || []), ...(row.schede_collegate || [])]
-      : [...proposal.cited.keys(), ...proposal.guide],
+      : null,
   );
+  const ids = customIds ?? [...proposal.cited.keys(), ...proposal.guide];
   const [kind, setKind] = useState(row.reviewed_links || {});
+  const [linksEdited, setLinksEdited] = useState(false);
   const old = archive.find((p) => p.id === row.aran_id);
-  const conflicts = aliasConflicts(row.aran_id, split(codes), archive);
+  const conflicts = aliasConflicts(row.aran_id, [row.aran_id, ...split(codes)], archive);
   const decision = (decision: string) =>
     run(async () => {
       const item = {
@@ -511,6 +580,8 @@ function Review({
       });
       if (error) throw error;
       window.dispatchEvent(new Event('aran-published'));
+      changed();
+      if (decision === 'publish' || decision === 'discard') onClose();
       return decision === 'save'
         ? 'Revisione salvata'
         : decision === 'discard'
@@ -539,13 +610,7 @@ function Review({
           {f}
         </p>
       ))}
-      {old && !row.is_current && (
-        <details open>
-          <summary>Confronto con il testo pubblicato</summary>
-          <p className="font-semibold">{old.quesito}</p>
-          <p className="max-h-56 overflow-auto whitespace-pre-wrap">{old.risposta}</p>
-        </details>
-      )}
+      {old && !row.is_current && <AranRevisionDiff old={old} row={row} />}
       {row.source_data && (
         <details>
           <summary>Originale acquisito</summary>
@@ -572,7 +637,8 @@ function Review({
             pubblicare.
           </p>
         )}
-        <h3 className="font-bold">Collegamenti · Pubblicando confermi quelli selezionati</h3>
+        <details className="space-y-2" onChange={() => setLinksEdited(true)}>
+        <summary className="font-bold">Collegamenti · {ids.length} selezionati</summary>
         {targets.map((id) => {
           const pos = proposal.cited.get(id);
           return (
@@ -620,6 +686,7 @@ function Review({
               </option>
             ))}
         </select>
+        </details>
         <label className="block">
           Note riservate
           <textarea className={field} value={note} onChange={(e) => setNote(e.target.value)} />
@@ -638,7 +705,7 @@ function Review({
             }
             onClick={() => decision('publish')}
           >
-            Pubblica
+            {linksEdited || row.reviewed_links ? 'Pubblica' : 'Pubblica con collegamenti suggeriti'}
           </button>
           <button className={button} disabled={busy} onClick={() => decision('save')}>
             Salva in revisione

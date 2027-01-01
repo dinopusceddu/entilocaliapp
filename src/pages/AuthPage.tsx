@@ -1,17 +1,27 @@
-import {LoginOptions} from '../hub/Access';
+import { LoginOptions, type AccessView } from '../hub/Access';
 import { appPath } from '../utils/appPaths';
 import { authErrorMessage } from '../utils/authFeedback';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from '../services/supabase';
 
 import { Mail, Lock, AlertCircle } from 'lucide-react';
 import { APP_NAME } from '../constants.ts';
 
 export const AuthPage: React.FC = () => {
+    const [view, setView] = useState<AccessView>('login');
+    const previousView = useRef(view);
+    const viewTitle = useRef<HTMLHeadingElement>(null);
     const [loading, setLoading] = useState(false);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (previousView.current !== view) {
+            previousView.current = view;
+            viewTitle.current?.focus();
+        }
+    }, [view]);
 
     const handleAuth = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -45,11 +55,11 @@ export const AuthPage: React.FC = () => {
                     <h2 className="mt-2 text-center text-xl font-bold text-slate-900 tracking-tight">
                         {APP_NAME}
                     </h2>
-                    <p className="mt-1 text-center text-sm text-slate-600">
-                        Accedi alla piattaforma
-                    </p>
+                    <h3 id="access-view-title" ref={viewTitle} tabIndex={-1} className="mt-1 text-center text-sm text-slate-600">
+                        {view === 'apply' ? 'Richiesta di accesso' : view === 'recover' ? 'Recupero password' : 'Accedi alla piattaforma'}
+                    </h3>
                 </div>
-                <form className="mt-6 space-y-5" onSubmit={handleAuth}>
+                {view === 'login' && <form aria-labelledby="access-view-title" className="mt-6 space-y-5" onSubmit={handleAuth}>
                     <div className="space-y-4">
                         <div>
                             <label htmlFor="email-address" className="block text-xs font-medium text-slate-700 mb-1.5">Email</label>
@@ -120,7 +130,8 @@ export const AuthPage: React.FC = () => {
                             ) : 'Accedi'}
                         </button>
                     </div>
-                </form><LoginOptions/>
+                </form>}
+                <LoginOptions step={view} onChange={setView} />
             </div>
         </div>
     );

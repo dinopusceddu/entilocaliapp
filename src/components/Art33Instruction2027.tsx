@@ -5,11 +5,13 @@ import { useAppContext } from '../contexts/AppContext';
 import type { AnnualData, NormativeData } from '../domain';
 import { normalizeInput } from '../application/input/inputNormalizer';
 import { hasArt33Evidence, resolveFundArt33Instruction } from '../logic/shared/art33FundInstruction';
-import { calculateArt23Fte } from '../logic/shared/art23Fte';
+import { calculateArt23Fte, requiresPayslipConfirmation } from '../logic/shared/art23Fte';
 import { Art23EmployeeEntryPage } from '../pages/Art23EmployeeEntryPage';
 import { formatCurrency } from '../utils/formatters';
 import { MonetaryInput } from './shared/MonetaryInput';
 import { focusArt23Source } from './art23Navigation';
+import { Art33PersonnelPrefill2027 } from './Art33PersonnelPrefill2027';
+import { art33PersonnelReviewOutdated, buildArt33PersonnelPreview, reconcileArt33Personnel } from '../logic/shared/art33PersonnelReview';
 
 const field = fund2027Input;
 const fte = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 4 });
@@ -20,16 +22,19 @@ const missing: Record<string, string> = {
   ART33_MANUAL_FTE_CURRENT_MISSING: 'Inserisci la consistenza equivalente del 2027. Usa zero solo se attestato.',
   ART33_PERSONALE_CURRENT_MISSING: 'Completa il dettaglio del personale 2027 o registra una consistenza aggregata documentata.',
   ART33_PERSONALE2018_MISSING_OR_ZERO: 'Verifica il personale di riferimento 2018. Una consistenza assente o pari a zero non consente di calcolare il valore medio pro capite.',
-  ART33_ANALYTICAL_FIELDS_MISSING: 'Completa le percentuali di servizio e i cedolini utili 2027 di tutte le righe analitiche.',
+  ART33_ANALYTICAL_FIELDS_MISSING: 'Completa le percentuali di servizio e verifica i cedolini utili 2027 nel dettaglio.',
+  ART33_PERSONNEL_REVIEW_OUTDATED: 'L’elenco del personale è cambiato. Rivedi la platea e riconferma i cedolini interessati.',
   ART33_ANALYTICAL_FTE_INVALID: 'Verifica le percentuali di servizio e i cedolini utili nel dettaglio analitico.',
   ART33_MANUAL_FTE_INVALID: 'Verifica che le consistenze aggregate siano numeri non negativi.',
 };
 
 export function Art33Instruction2027({ normative, defaultOpen = false }: { normative: NormativeData; defaultOpen?: boolean }) {
-  const { state, dispatch, saveState } = useAppContext();
+  const { state, dispatch, persistence, saveState } = useAppContext();
   const [detailOpen, setDetailOpen] = useState(false);
+  const [preview, setPreview] = useState<{ scope: string; userId: string; data: ReturnType<typeof buildArt33PersonnelPreview> }>();
   const [userToggledSources, setUserToggledSources] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
+  const [countDraft, setCountDraft] = useState<{ key: string; value: string }>();
   const [message, setMessage] = useState('');
   const fund = state.fundData;
   const { annualData: annual, historicalData: history } = fund;
@@ -47,6 +52,11 @@ export function Art33Instruction2027({ normative, defaultOpen = false }: { norma
   const manualCurrent = input.calculatedInputs.manualDipendentiEquivalentiAnnoRif;
   const details = 'details' in adjustment ? adjustment.details : undefined;
   const closed = fund.metadata?.snapshotStatus !== 'OPEN';
+  const scope = state.currentEntity?.id + ':2027';
+  const canPrefill = !closed && annual.annoRiferimento === 2027 && state.hydratedSnapshotKey === scope && !persistence?.blocked;
+  const personnel = fund.personaleServizio?.dettagli ?? [];
+  const reviewOutdated = art33PersonnelReviewOutdated(annual, personnel);
+  const previewInScope = preview?.scope === scope && preview.userId === state.currentUser.id && canPrefill;
   const town = policy.effectiveEntityType === 'COMUNE';
   const mountain = policy.effectiveEntityType === 'COMUNITA_MONTANA';
   const changeAnnual = (patch: Partial<AnnualData>) => dispatch({ type: 'UPDATE_ANNUAL_DATA', payload: patch });
@@ -59,17 +69,25 @@ export function Art33Instruction2027({ normative, defaultOpen = false }: { norma
       value={history[key] ?? ''} placeholder="Da acquisire" onChange={event => dispatch({ type: 'UPDATE_HISTORICAL_DATA',
         payload: { [key]: event.target.value === '' ? undefined : Number(event.target.value) } })} /></label>;
   const count = (label: string, key: 'manualDipendentiEquivalenti2018' | 'manualDipendentiEquivalentiAnnoRif', value?: number) =>
-    <label>{label}<input className={field} type="number" min="0" step="any" value={value ?? ''} placeholder="Da acquisire" onChange={event => {
+    <label>{label}<input className={field} type="number" min="0" step="any"
+      value={countDraft?.key === key ? countDraft.value : value == null ? '' : Number(value.toFixed(4))}
+      onBlur={() => setCountDraft(undefined)}
+      placeholder="Da acquisire" onChange={event => {
       const raw = event.target.value;
-      if (raw === '' || (Number.isFinite(Number(raw)) && Number(raw) >= 0)) changeAnnual({ [key]: raw !== '' ? Number(raw) : key === 'manualDipendentiEquivalentiAnnoRif' ? null : undefined });
+      if (raw === '' || (Number.isFinite(Number(raw)) && Number(raw) >= 0)) {
+        setCountDraft({ key, value: raw });
+        changeAnnual({ [key]: raw !== '' ? Number(raw) : key === 'manualDipendentiEquivalentiAnnoRif' ? null : undefined });
+      }
     }} /></label>;
   const analytic2018 = calculateArt23Fte(annual.personale2018PerArt23, 'REFERENCE_2018');
   const analyticCurrent = calculateArt23Fte(annual.personaleAnnoRifPerArt23, 'CURRENT_YEAR');
+  const analyticCurrentReady = !reviewOutdated && !!annual.personaleAnnoRifPerArt23?.length && !analyticCurrent.issues.length
+    && annual.personaleAnnoRifPerArt23.every(row => row.partTimePercentage != null && row.cedoliniEmessi != null && !requiresPayslipConfirmation(row));
   const documented = hasArt33Evidence(evidence);
   const difference = (value: number | undefined, analytic: number, hasDetail: boolean) =>
     value != null && hasDetail && Math.abs(value - analytic) > 0.000001 ? fte.format(value - analytic) : undefined;
   const diff2018 = difference(annual.manualDipendentiEquivalenti2018, analytic2018.totalFte, !!annual.personale2018PerArt23?.length && !analytic2018.issues.length);
-  const diffCurrent = difference(manualCurrent, analyticCurrent.totalFte, !!annual.personaleAnnoRifPerArt23?.length && !analyticCurrent.issues.length);
+  const diffCurrent = difference(manualCurrent, analyticCurrent.totalFte, analyticCurrentReady);
   return <details id="istruttoria-art33-2027" open={defaultOpen || undefined} className={fund2027Surface}>
     <summary className="cursor-pointer text-[15px] font-semibold flex flex-wrap items-center justify-between gap-2">
       <span>Adeguamento del limite per variazione del personale (Art. 33 D.L. 34/2019)</span>
@@ -105,7 +123,7 @@ export function Art33Instruction2027({ normative, defaultOpen = false }: { norma
               manualCurrent)}
           </> : <>
             <p>Personale al 31 dicembre 2018 · {annual.personale2018PerArt23?.length && !analytic2018.issues.length && annual.personale2018PerArt23.every(row => row.partTimePercentage != null) ? fte.format(analytic2018.totalFte) : 'Da acquisire o verificare'}</p>
-            <p>Personale equivalente 2027 · {annual.personaleAnnoRifPerArt23?.length && !analyticCurrent.issues.length && annual.personaleAnnoRifPerArt23.every(row => row.partTimePercentage != null && row.cedoliniEmessi != null) ? fte.format(analyticCurrent.totalFte) : 'Da acquisire o verificare'}</p>
+            <p>Personale equivalente 2027 · {analyticCurrentReady ? fte.format(analyticCurrent.totalFte) : 'Da acquisire o verificare'}</p>
           </>}
           {note('Periodo e criterio del prospetto 2027', evidence.staff2027Period, staff2027Period => edit({ staff2027Period }))}
           <label>Natura dei dati 2027<select className={field} value={evidence.staff2027Kind ?? ''} onChange={event =>
@@ -114,6 +132,16 @@ export function Art33Instruction2027({ normative, defaultOpen = false }: { norma
           </select></label>
         </div>
         <button type="button" className="underline" onClick={() => setDetailOpen(true)}>Apri il dettaglio del personale</button>
+        <div className="space-y-2">
+          <button type="button" className={fund2027PrimaryBtn}
+            disabled={!canPrefill || (!personnel.length && !annual.art33PersonnelReview?.length)}
+            onClick={() => setPreview({ scope, userId: state.currentUser.id, data: buildArt33PersonnelPreview(annual, personnel) })}>
+            Precompila da Personale in servizio
+          </button>
+          {reviewOutdated && <p role="status" className="text-sm font-semibold text-amber-900">{missing.ART33_PERSONNEL_REVIEW_OUTDATED}</p>}
+          {manual && (personnel.length > 0 || !!annual.art33PersonnelReview?.length) &&
+            <p className="text-sm text-slate-700">La precompilazione aggiorna il dettaglio 2027. La modalità aggregata resta selezionata.</p>}
+        </div>
         {(diff2018 || diffCurrent) && <p>Scostamento del prospetto aggregato dal dettaglio · {diff2018 && '2018 ' + diff2018 + ' unità. '}{diffCurrent && '2027 ' + diffCurrent + ' unità.'} Verifica quale consistenza è documentata.</p>}
         {annual.manualDipendentiEquivalenti2018 != null && !manual && <p>Il dato aggregato 2018 resta disponibile passando alla modalità da prospetto.</p>}
       </>}
@@ -165,6 +193,17 @@ export function Art33Instruction2027({ normative, defaultOpen = false }: { norma
       </div>
       {message && <p role="status">{message}</p>}
     </fieldset>
+    {preview && previewInScope && <Art33PersonnelPrefill2027 preview={preview.data}
+      outdated={buildArt33PersonnelPreview(annual, personnel).basis !== preview.data.basis}
+      onClose={() => setPreview(undefined)} onApply={choices => {
+        const newIds = Object.fromEntries(preview.data.rows.map(row => [row.employee.id, crypto.randomUUID()]));
+        if (!reconcileArt33Personnel(annual, personnel, choices, preview.data.basis, newIds)) return false;
+        dispatch({ type: 'RECONCILE_ART33_PERSONNEL_2027', payload: { scope, userId: state.currentUser.id,
+          basis: preview.data.basis, choices, newIds } });
+        setPreview(undefined);
+        setDetailOpen(true);
+        return true;
+      }} />}
     {detailOpen && !closed && <Art23EmployeeEntryPage onClose={() => setDetailOpen(false)} />}
   </details>;
 }

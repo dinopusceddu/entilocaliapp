@@ -1,30 +1,26 @@
 import { PersonaleServizioDettaglio, NormativeData } from '../domain';
 
+const dayMs = 86_400_000;
+
+function civilDate(value: string): number {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return NaN;
+    const time = Date.parse(value + 'T00:00:00Z');
+    return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value ? time : NaN;
+}
+
 export const calculateServiceRatio = (employee: PersonaleServizioDettaglio, annoRiferimento: number): number => {
     if (employee.fullYearService) return 1;
 
     if (!employee.assunzioneDate && !employee.cessazioneDate) return 0;
 
-    const yearStartDate = new Date(annoRiferimento, 0, 1);
-    const yearEndDate = new Date(annoRiferimento, 11, 31, 23, 59, 59, 999);
-
-    const startDate = employee.assunzioneDate ? new Date(employee.assunzioneDate) : yearStartDate;
-    const endDate = employee.cessazioneDate ? new Date(employee.cessazioneDate) : yearEndDate;
-
-    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime()) || startDate > endDate) return 0;
-
-    const effectiveStart = startDate > yearStartDate ? startDate : yearStartDate;
-    const effectiveEnd = endDate < yearEndDate ? endDate : yearEndDate;
-
-    if (effectiveEnd < effectiveStart) return 0;
-
-    const diffTime = effectiveEnd.getTime() - effectiveStart.getTime();
-    const serviceDaysInYear = (diffTime / (1000 * 60 * 60 * 24)) + 1;
-
-    const isLeap = new Date(annoRiferimento, 1, 29).getDate() === 29;
-    const daysInYear = isLeap ? 366 : 365;
-
-    return Math.max(0, Math.min(1, serviceDaysInYear / daysInYear));
+    const yearStart = civilDate(`${annoRiferimento}-01-01`);
+    const yearEnd = civilDate(`${annoRiferimento}-12-31`);
+    const start = employee.assunzioneDate ? civilDate(employee.assunzioneDate) : yearStart;
+    const end = employee.cessazioneDate ? civilDate(employee.cessazioneDate) : yearEnd;
+    const effectiveStart = Math.max(start, yearStart);
+    const effectiveEnd = Math.min(end, yearEnd);
+    if (!(effectiveStart <= effectiveEnd)) return 0;
+    return (effectiveEnd - effectiveStart + dayMs) / (yearEnd - yearStart + dayMs);
 };
 
 export const calculateAbsorbedProgression = (

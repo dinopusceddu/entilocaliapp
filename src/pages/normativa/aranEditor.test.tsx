@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AdminPareriPage } from '../AdminPareriPage';
+import bundled from '../../data/normativa/aran.pareri.json';
 
 const defaultDraft = {
   record_id: 'draft-1',
@@ -42,6 +43,7 @@ vi.mock('../../services/supabase', () => ({ supabase: { from, rpc } }));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionStorage.clear();
   setMockRows([defaultDraft]);
 });
 afterEach(cleanup);
@@ -49,7 +51,11 @@ afterEach(cleanup);
 it('mostra tre articoli e due schede senza pubblicare e invia solo le scelte confermate', async () => {
   render(<AdminPareriPage />);
   fireEvent.click(await screen.findByText(/#39695/));
-  const links = screen.getAllByRole('checkbox') as HTMLInputElement[];
+  const details = screen.getByText('Collegamenti · 5 selezionati').closest('details')!;
+  expect(details.open).toBe(false);
+  expect(screen.getByRole('button', { name: 'Pubblica con collegamenti suggeriti' })).toBeTruthy();
+  fireEvent.click(details.querySelector('summary')!);
+  const links = within(details).getAllByRole('checkbox') as HTMLInputElement[];
   expect(links).toHaveLength(5);
   expect(links.every((c) => c.checked)).toBe(true);
   expect(rpc).not.toHaveBeenCalled();
@@ -148,4 +154,50 @@ it('pubblica in blocco solo le bozze pulite dopo conferma esplicita', async () =
     }),
   );
   await screen.findByText('Pubblicate 2 bozze pulite.');
+});
+
+it('filtra bozze, revisioni e avvisi e confronta le parole acquisite', async () => {
+  const old = bundled.find((item) => item.id === '37131')!;
+  const removed = old.risposta.match(/\p{L}+/u)?.[0] ?? '';
+  setMockRows([defaultDraft, {
+    ...defaultDraft, aran_id: old.id, record_id: 'review', stato: 'review',
+    quesito: old.quesito, risposta: old.risposta.replace(removed, 'Integrazione'), qa_flags: ['Controllare'],
+  }]);
+  render(<AdminPareriPage />);
+  await screen.findByText(/#39695/);
+  const filter = screen.getByLabelText('Filtro coda ARAN');
+  fireEvent.change(filter, { target: { value: 'draft' } });
+  expect(screen.queryByText(/#37131/)).toBeNull();
+  fireEvent.change(filter, { target: { value: 'review' } });
+  expect(screen.queryByText(/#39695/)).toBeNull();
+  fireEvent.click(screen.getByText(/#37131/));
+  expect(screen.getByText(/Testo modificato/)).toBeTruthy();
+  expect(screen.getByText('Integrazione', { selector: 'ins' })).toHaveClass('bg-green-100');
+  expect(screen.getByText(removed, { selector: 'del.bg-red-100' })).toBeTruthy();
+  fireEvent.change(filter, { target: { value: 'qa' } });
+  expect(screen.getByText('Controllare')).toBeTruthy();
+});
+
+it('pubblica o scarta le selezioni e passa al prossimo parere dopo una decisione singola', async () => {
+  setMockRows([
+    defaultDraft,
+    { ...defaultDraft, record_id: 'review', aran_id: '39696', stato: 'review' },
+    { ...defaultDraft, record_id: 'third', aran_id: '39697' },
+  ]);
+  render(<AdminPareriPage />);
+  fireEvent.click(await screen.findByText(/#39695/));
+  fireEvent.click(screen.getByRole('button', { name: 'Pubblica con collegamenti suggeriti' }));
+  await screen.findByRole('heading', { name: /#39696/ });
+  fireEvent.click(screen.getByRole('button', { name: 'Scarta' }));
+  await screen.findByRole('heading', { name: /#39697/ });
+  fireEvent.click(screen.getByLabelText('Seleziona parere 39696 versione 1'));
+  fireEvent.click(screen.getByLabelText('Seleziona parere 39697 versione 1'));
+  fireEvent.click(screen.getByRole('button', { name: 'Pubblica selezionati (2)' }));
+  await screen.findByText('Pubblicati 2 pareri.');
+  fireEvent.click(screen.getByLabelText('Seleziona tutti i pareri filtrati in coda'));
+  fireEvent.click(screen.getByRole('button', { name: 'Scarta selezionati (3)' }));
+  await screen.findByText('Scartati 3 pareri.');
+  expect(rpc.mock.calls.map((call: unknown[]) => (call[1] as { decision: string }).decision)).toEqual([
+    'publish', 'discard', 'publish', 'publish', 'discard', 'discard', 'discard',
+  ]);
 });

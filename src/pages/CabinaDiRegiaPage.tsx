@@ -405,7 +405,7 @@ export const CabinaDiRegiaPage: React.FC = () => {
     viewModel.distribution.status === 'IN_PROGRESS' ? 'In lavorazione' : 'Da iniziare';
   const documentLabel =
     viewModel.documents.exportReadiness === 'DOCUMENT_FINAL_READY'
-      ? 'Pronti per export finale'
+      ? 'Pronti per l’esportazione definitiva'
       : 'Bozza';
   const totaleEQ = calculationResult?.fondi?.eq?.summary?.totaleFondo ?? 0;
   const totaleSegretario = calculationResult?.fondi?.segretario?.summary?.totaleFondo ?? 0;
@@ -506,7 +506,6 @@ export const CabinaDiRegiaPage: React.FC = () => {
     {
       number: 5,
       title: 'Documenti',
-      subtitle: viewModel.documents.exportReadiness,
       label: documentLabel,
       target: 'reports',
       icon: FileSpreadsheet,
@@ -602,7 +601,7 @@ export const CabinaDiRegiaPage: React.FC = () => {
                 </span>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-slate-900 whitespace-nowrap">{step.title}</p>
-                  <p className="text-[11px] text-slate-500 whitespace-nowrap fp-tabular">{step.subtitle}</p>
+                  {step.subtitle && <p className="text-[11px] text-slate-500 whitespace-nowrap fp-tabular">{step.subtitle}</p>}
                 </div>
               </div>
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-[6px] uppercase mt-1 self-start bg-[#F8F9FA] border border-slate-200 text-slate-700">

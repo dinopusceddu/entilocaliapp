@@ -125,6 +125,42 @@ const verificaCorrispondenzaRisorseVincolate = (input: NormalizedInput): Complia
   return results;
 };
 
+export function guidedAllocationChecks2027(
+  fund: Parameters<typeof resolveAllocation2027>[0], calculationResult: CalculationResult,
+): ComplianceCheck[] {
+  const checks: ComplianceCheck[] = [];
+  const allocation = resolveAllocation2027(fund, calculationResult);
+  const addIssue = (id: string, title: string, message: string, rule: string) => checks.push({
+    id, descrizione: title, isCompliant: false, messaggio: message,
+    riferimentoNormativo: 'Art. 38, comma ' + rule + ', CCNL 28.10.2026',
+    gravita: 'warning', relatedPage: 'distribuzioneRisorse',
+  });
+  if (allocation.uses.stableGap) addIssue('distribuzione_copertura_stabile_2027', 'Oneri fissi senza copertura stabile',
+    'Quota scoperta ' + formatCurrency(allocation.uses.stableGap) + '. Verifica oneri fissi e risorse stabili.', '1');
+  const phases = [['proposta', allocation.proposal], ...(allocation.hasAgreement ? [['accordo', allocation.agreed] as const] : [])] as const;
+  for (const [phase, check] of phases) {
+    if (check.performanceGap && (allocation.hasAgreement || fund.annualData.riparto2027?.rows?.length))
+      addIssue('riparto_performance_' + phase, 'Quota minima alla performance', 'Mancano ' + formatCurrency(check.performanceGap / 100) + ' nel riparto (' + phase + ').', '3');
+    if (check.majorityGap && (allocation.hasAgreement || fund.annualData.riparto2027?.rows?.length))
+      addIssue('riparto_prevalenza_' + phase, 'Parte prevalente alle lettere a)–f)', 'Mancano ' + formatCurrency(check.majorityGap / 100) + ' nel riparto (' + phase + ').', '3');
+  }
+  allocation.issues.forEach((issue, index) => addIssue('riparto_2027_' + index, 'Destinazione da riesaminare', issue.message, '2–4'));
+  return checks;
+}
+
+export function refreshGuidedAllocationChecks2027(
+  fund: Parameters<typeof resolveAllocation2027>[0], result: CalculationResult, checks: ComplianceCheck[],
+): ComplianceCheck[] {
+  const isGuidedCheck = (id: string) => id === 'distribuzione_copertura_stabile_2027'
+    || /^(riparto_2027_\d+|riparto_(performance|prevalenza)_(proposta|accordo))$/.test(id);
+  const updated = guidedAllocationChecks2027(fund, result);
+  const index = checks.findIndex(check => isGuidedCheck(check.id));
+  const otherChecks = checks.filter(check => !isGuidedCheck(check.id));
+  if (index < 0) return [...otherChecks, ...updated];
+  otherChecks.splice(index, 0, ...updated);
+  return otherChecks;
+}
+
 /**
  * Esegue tutti i controlli di conformità normativa sul fondo calcolato e sui dati di input.
  * @param {CalculationResult} calculationResult - L'oggetto del fondo calcolato.
@@ -224,28 +260,11 @@ export const runAllComplianceChecks = (
   }
 
   const guidedAllocation = annualData.annoRiferimento === 2027 && !!annualData.costituzione2027;
-  if (guidedAllocation) {
-    const allocation = resolveAllocation2027({
-      annualData,
-      distribuzioneRisorseData: distribuzione,
-      personaleServizio: { dettagli: input.personaleDettaglio },
-    }, calculationResult);
-    const addIssue = (id: string, title: string, message: string, rule: string) => checks.push({
-      id, descrizione: title, isCompliant: false, messaggio: message,
-      riferimentoNormativo: 'Art. 38, comma ' + rule + ', CCNL 28.10.2026',
-      gravita: 'warning', relatedPage: 'distribuzioneRisorse',
-    });
-    if (allocation.uses.stableGap) addIssue('distribuzione_copertura_stabile_2027', 'Oneri fissi senza copertura stabile',
-      'Quota scoperta ' + formatCurrency(allocation.uses.stableGap) + '. Verifica oneri fissi e risorse stabili.', '1');
-    const phases = [['proposta', allocation.proposal], ...(allocation.hasAgreement ? [['accordo', allocation.agreed] as const] : [])] as const;
-    for (const [phase, check] of phases) {
-      if (check.performanceGap && (allocation.hasAgreement || annualData.riparto2027?.rows?.length))
-        addIssue('riparto_performance_' + phase, 'Quota minima alla performance', 'Mancano ' + formatCurrency(check.performanceGap / 100) + ' nel riparto (' + phase + ').', '3');
-      if (check.majorityGap && (allocation.hasAgreement || annualData.riparto2027?.rows?.length))
-        addIssue('riparto_prevalenza_' + phase, 'Parte prevalente alle lettere a)–f)', 'Mancano ' + formatCurrency(check.majorityGap / 100) + ' nel riparto (' + phase + ').', '3');
-    }
-    allocation.issues.forEach((issue, index) => addIssue('riparto_2027_' + index, 'Destinazione da riesaminare', issue.message, '2–4'));
-  }
+  if (guidedAllocation) checks.push(...guidedAllocationChecks2027({
+    annualData,
+    distribuzioneRisorseData: distribuzione,
+    personaleServizio: { dettagli: input.personaleDettaglio },
+  }, calculationResult));
 
   if (annualData.isDistributionMode || guidedAllocation) {
     const risorseDaDistribuire = calculationResult.fondi.dipendente.summary.totaleFondo;

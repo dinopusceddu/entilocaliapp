@@ -6,7 +6,8 @@ import { Card } from '../components/shared/Card.tsx';
 import { StatusAlert } from '../components/shared/StatusAlert';
 import { DistribuzioneRisorseData, RisorsaVariabileDetail, FondoElevateQualificazioniData, NavigationScope } from '../domain';
 import { externalNonFundItems2027 } from '../domain/allocation2027';
-import { resolveAllocation2027 } from '../logic/distribution/allocation2027';
+import { recoverAllocationRows, resolveAllocation2027 } from '../logic/distribution/allocation2027';
+import { readFixedAmounts } from '../logic/distribution/uses2027';
 import { resolveEq2027Analysis } from '../logic/calculation/eq2027';
 import { resolveOvertime2027 } from '../logic/calculation/overtime2027';
 import { focusArt23Source, returnToArt23 } from '../components/art23Navigation';
@@ -291,7 +292,7 @@ export const DistribuzioneRisorsePage: React.FC = () => {
   const hasBlockingIssues = resolveChecklist({ complianceChecks: state.complianceChecks })
     .some(issue => issue.severity === 'BLOCKING');
 
-  const guided = state.currentYear === 2027 && !!annualData.costituzione2027;
+  const is2027 = state.currentYear === 2027;
   const fundBudget = resolveDistributionFundBudget(calculationResult?.canonicalFund);
   const isDraftBudget = fundBudget.basis.mode !== 'AUTHORITATIVE';
   const proposalBlocked = hasBlockingIssues;
@@ -459,6 +460,40 @@ export const DistribuzioneRisorsePage: React.FC = () => {
     dispatch({ type: 'UPDATE_DISTRIBUZIONE_RISORSE_DATA', payload: updates });
   };
 
+  const isReadOnly2027 = fundData.metadata?.snapshotStatus !== 'OPEN';
+  const awaitingConstitution2027 = is2027 && annualData.costituzione2027 == null;
+  const canConsultExistingDistribution = awaitingConstitution2027 && isReadOnly2027 && (
+    annualData.riparto2027 != null || annualData.utilizzi2027 != null ||
+    recoverAllocationRows(fundData).length > 0 ||
+    Object.values(readFixedAmounts(distribuzioneRisorseData)).some(amount => amount != null)
+  );
+
+  if (awaitingConstitution2027 && !canConsultExistingDistribution) {
+    const stableStarted = annualData.risorseStabili2027 != null;
+    return (
+      <section className={fund2027Surface + ' space-y-3'} aria-labelledby="distribution-2027-opening-title">
+        <h2 id="distribution-2027-opening-title" className="text-lg font-semibold">Distribuzione 2027 da avviare</h2>
+        {isReadOnly2027 ? (
+          <p>La pratica è in sola lettura e non contiene un riparto 2027 da consultare.</p>
+        ) : (
+          <>
+            <p>
+              {!stableStarted && 'Avvia la ricostruzione delle risorse stabili dalla base 2026. '}
+              Apri la fase «Variabili e Straordinario» della Costituzione e seleziona «Avvia risorse variabili».
+            </p>
+            <Button onClick={() => {
+              const snapshotKey = state.hydratedSnapshotKey ?? (state.currentEntity && `${state.currentEntity.id}:2027`);
+              if (snapshotKey) returnToArt23(snapshotKey, stableStarted ? 'variabili-decurtazioni-2027' : 'risorse-stabili-2027');
+              void setScopeAndTab(NavigationScope.FONDO, 'fondoDipendenti');
+            }}>
+              {stableStarted ? 'Apri Variabili e Straordinario' : 'Apri Risorse stabili 2027'}
+            </Button>
+          </>
+        )}
+      </section>
+    );
+  }
+
   const eqAllocation = (() => {
     const eqDefinitions = getEqFieldDefinitions();
     const posDef = eqDefinitions.find(d => d.key === 'st_art16c2_retribuzionePosizione');
@@ -499,14 +534,10 @@ export const DistribuzioneRisorsePage: React.FC = () => {
           effettoLimiti={risDef?.effettoLimiti}
           tipoDato={risDef?.tipoDato}
         />
-        {guided && !isClosed && <div className="mt-4"><Button onClick={async () => {
-          const result = await saveState();
-          alert(result.success ? 'Riparto EQ salvato nella pratica.' : result.error ?? 'Salvataggio da verificare.');
-        }}>Salva riparto EQ</Button></div>}
       </Card>
     );
   })();
-  if (guided) {
+  if (is2027) {
     const allocation2027 = resolveAllocation2027(
       {
         annualData,
@@ -553,7 +584,7 @@ export const DistribuzioneRisorsePage: React.FC = () => {
           >
             <button
               type="button"
-              disabled={isClosed}
+              disabled={isReadOnly2027}
               onClick={() =>
                 dispatch({
                   type: 'UPDATE_ANNUAL_DATA',
@@ -570,7 +601,7 @@ export const DistribuzioneRisorsePage: React.FC = () => {
             </button>
             <button
               type="button"
-              disabled={isClosed}
+              disabled={isReadOnly2027}
               onClick={() =>
                 dispatch({
                   type: 'UPDATE_ANNUAL_DATA',
@@ -588,9 +619,11 @@ export const DistribuzioneRisorsePage: React.FC = () => {
           </div>
         </div>
 
-        {isClosed && (
-          <StatusAlert variant="warning" title="Annualità chiusa (sola lettura)">
-            I dati della distribuzione risorse non possono essere modificati.
+        {isReadOnly2027 && (
+          <StatusAlert variant="warning" title={isClosed ? 'Annualità chiusa (sola lettura)' : 'Pratica in sola lettura'}>
+            {awaitingConstitution2027
+              ? 'Puoi consultare il riparto salvato. Il prospetto di costituzione 2027 non è stato avviato.'
+              : 'I dati della distribuzione risorse non possono essere modificati.'}
           </StatusAlert>
         )}
 
@@ -682,7 +715,11 @@ export const DistribuzioneRisorsePage: React.FC = () => {
           legacyLabels={Object.fromEntries(distribuzioneFieldDefinitions.map(field => [field.key, field.description]))}
         />
 
-        <button className={fund2027LinkBtn} onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'ccdi2027')}>Prosegui alla contrattazione integrativa</button>
+        {!awaitingConstitution2027 && (
+          <button type="button" className={fund2027LinkBtn} onClick={() => void setScopeAndTab(NavigationScope.FONDO, 'ccdi2027')}>
+            {isReadOnly2027 ? 'Consulta la contrattazione integrativa' : 'Prosegui alla contrattazione integrativa'}
+          </button>
+        )}
         {/* 6 · Voci esterne da NON distribuire nel Fondo ordinario (sostituisce il duplicato EQ) */}
         <section id="voci-esterne-2027" tabIndex={-1} className={fund2027Surface} data-testid="distribution-external-non-fund">
           <details>

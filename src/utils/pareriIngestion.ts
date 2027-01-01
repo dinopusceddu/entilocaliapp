@@ -1,6 +1,7 @@
 import { parseTxt, type ImportRow } from './aranTxt.mjs';
 import { citazioniCcnl } from './rinviiCcnl.mjs';
 import { articles, suggestions, norm } from '../pages/normativa/aranArchive';
+import { sameAranText } from './aranCanonical.mjs';
 
 export type Candidate = ImportRow & { urlFonte?: string };
 export type Version = {
@@ -47,15 +48,8 @@ export function preview(
   },
 ) {
   const last = versions.filter((v) => v.aran_id === row.id).sort((a, b) => b.version_no - a.version_no)[0];
-  const old = last?.source_data || published;
-  const key = (p: typeof published) =>
-    p &&
-    [p.quesito, p.risposta, p.dataPubblicazione, ...p.argomenti, ...(p.codiciSecondari || [])]
-      .join('|')
-      .toLowerCase()
-      .replace(/\s/g, '');
-  if (old && key(old) === key(row)) return 'Invariato';
-  return last || old ? 'Modificato' : 'Nuovo';
+  if ([last?.source_data, published].some((old) => old && sameAranText(old, row))) return 'Invariato';
+  return last || published ? 'Modificato' : 'Nuovo';
 }
 export function aliasConflicts(
   id: string,

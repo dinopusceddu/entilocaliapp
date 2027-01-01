@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAppContext } from '../contexts/AppContext';
 import { NavigationScope } from '../domain';
+import { APP_VERSION } from '../constants';
 import { sameContract } from '../ccdi/model';
 import type { Archive, Contract, Phase, Question } from '../ccdi/model';
 import { prepare } from '../ccdi/prepare';
@@ -54,7 +55,7 @@ export function CcdiPage(){
   async function save(exportWord=false){
     setBusy(true);
     try{
-      const next:Archive={...store,active:mode,[mode]:{answers,history:exportWord?[...history,{date:new Date().toISOString(),version:'2.2.0',answers,document:doc}]:history}};
+      const next:Archive={...store,active:mode,[mode]:{answers,history:exportWord?[...history,{date:new Date().toISOString(),version:APP_VERSION,answers,document:doc}]:history}};
       const saved=await saveState({...fund,annualData:{...data,ccdi2027:next}});
       if(!saved.success){setNotice(saved.error||'Salvataggio non riuscito. Riprova.');return;}
       dispatch({type:'UPDATE_ANNUAL_DATA',payload:{ccdi2027:next}});

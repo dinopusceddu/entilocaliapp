@@ -6,6 +6,7 @@ import { access, hub, useAction, useLoad, Status, Options } from './core';
 import { federations, jobs, version } from '../../supabase/functions/fl-access/fields';
 import { Check, Privacy } from './Privacy';
 import { APP_NAME } from '../constants';
+import { useAuth } from '../contexts/AuthContext';
 const params = new URLSearchParams(location.hash.slice(1));
 const mode = params.get('fl24'),
   key = params.get('key');
@@ -20,7 +21,7 @@ export function Fields({
   return (
     <>
       <label>
-        Federazione territoriale di riferimento {required && '*'}
+        Federazione territoriale di <span className="whitespace-nowrap">riferimento{required && '\u00a0*'}</span>
         <select name="federation" required={required} defaultValue={initial.federation || ''}>
           <option value="">Scegli la federazione</option>
           <Options values={federations} />
@@ -31,7 +32,7 @@ export function Fields({
         sindacale.
       </small>
       <label>
-        Qualifica o funzione {required && '*'}
+        Qualifica o <span className="whitespace-nowrap">funzione{required && '\u00a0*'}</span>
         <select name="job" required={required} value={job} onChange={(e) => set(e.target.value)}>
           <option value="">Scegli la funzione</option>
           <Options values={jobs} />
@@ -75,41 +76,56 @@ export function Profile() {
     </div>
   );
 }
-export function LoginOptions() {
-  const [step, set] = useState(''),
-    { busy, notice, run } = useAction();
+export type AccessView = 'login' | 'apply' | 'recover';
+
+export function LoginOptions({ step, onChange }: { step: AccessView; onChange: (step: AccessView) => void }) {
+  const { busy, notice, run } = useAction();
+  const [noticeStep, setNoticeStep] = useState<AccessView | null>(null);
+
+  function navigate(next: AccessView) {
+    setNoticeStep(null);
+    onChange(next);
+  }
+
   return (
     <div className="fl24">
       {version.includes('revisione') && (
         <small>Ambiente di collaudo · Per le prove usa solo dati dimostrativi.</small>
       )}
-      <button type="button" onClick={() => set('recover')}>
-        Password dimenticata?
-      </button>
-      <button type="button" onClick={() => set('apply')}>
-        Richiedi l’accesso
-      </button>
-      {step && (
+      {step === 'login' ? (
+        <>
+          <button type="button" onClick={() => navigate('recover')}>
+            Password dimenticata?
+          </button>
+          <button type="button" onClick={() => navigate('apply')}>
+            Richiedi l’accesso
+          </button>
+        </>
+      ) : (
         <form
           key={step}
+          aria-labelledby="access-view-title"
           onSubmit={(e) => {
             e.preventDefault();
             const p = Object.fromEntries(new FormData(e.currentTarget));
+            setNoticeStep(step);
             run(async () => {
               const result = await access(step, { ...p, version, accepted: !!p.accepted });
-              set('');
+              setNoticeStep('login');
+              onChange('login');
               return result;
             });
           }}
         >
-          <h2>{step === 'apply' ? 'Richiesta di accesso' : 'Recupero password'}</h2>
           {step === 'apply' && (
             <label>
-              Nome e cognome *<input name="name" autoComplete="name" required maxLength={120} />
+              Nome e <span className="whitespace-nowrap">cognome&nbsp;*</span>
+              <input name="name" autoComplete="name" required maxLength={120} />
             </label>
           )}
           <label>
-            E-mail *<input name="email" type="email" autoComplete="email" required maxLength={254} />
+            <span className="whitespace-nowrap">Email&nbsp;*</span>
+            <input name="email" type="email" autoComplete="email" required maxLength={254} />
           </label>
           <input hidden tabIndex={-1} autoComplete="off" name="website" />
           {step === 'apply' && (
@@ -126,12 +142,12 @@ export function LoginOptions() {
           <button disabled={busy} className="primary">
             {step === 'apply' ? 'Invia richiesta' : 'Invia collegamento'}
           </button>
-          <button type="button" onClick={() => set('')}>
-            Annulla
+          <button type="button" disabled={busy} onClick={() => navigate('login')}>
+            Torna all’accesso
           </button>
         </form>
       )}
-      {notice}
+      {noticeStep === step && notice}
       {step !== 'apply' && <Privacy />}
     </div>
   );
@@ -204,7 +220,7 @@ export function LinkFlow() {
               ? 'Imposta la password'
               : mode === 'integrate'
                 ? 'Integra la richiesta'
-                : 'Conferma il tuo indirizzo e-mail'}
+                : 'Conferma il tuo indirizzo email'}
           </h3>
           {setsPassword && (
             <>
@@ -238,7 +254,25 @@ export const isLink = ['activate', 'invite', 'recovery', 'verify', 'integrate'].
 export function PrivacyGate({ children }: { children: React.ReactNode }) {
   const { rows, loading, error } = useLoad<any>('account', {}, null);
   const { notice, busy, run } = useAction();
-  if (rows?.accepted && rows.version === version) return <>{children}</>;
+  const { signOut } = useAuth();
+  const leavingRef = useRef(false);
+  const [leaving, setLeaving] = useState(false);
+  const [exitError, setExitError] = useState('');
+  const exit = async () => {
+    if (leavingRef.current) return;
+    leavingRef.current = true;
+    setLeaving(true);
+    setExitError('');
+    try {
+      await signOut();
+    } catch {
+      setExitError('Non è stato possibile uscire. Riprova.');
+    } finally {
+      leavingRef.current = false;
+      setLeaving(false);
+    }
+  };
+  if (!leaving && rows?.accepted && rows.version === version) return <>{children}</>;
   return (
     <Frame>
       <Status {...{ loading, error }} />
@@ -255,13 +289,16 @@ export function PrivacyGate({ children }: { children: React.ReactNode }) {
           <h3>Prima di proseguire</h3>
           <Privacy />
           <Check />
-          <button className="primary" disabled={busy || version !== rows.version}>
+          <button className="primary" disabled={busy || leaving || version !== rows.version}>
             Prosegui
           </button>
         </form>
       )}
       {notice}
-      <button onClick={() => supabase.auth.signOut()}>Esci</button>
+      {exitError && <p role="alert">{exitError}</p>}
+      <button type="button" disabled={leaving} onClick={() => void exit()}>
+        {leaving ? 'Uscita in corso…' : 'Esci'}
+      </button>
     </Frame>
   );
 }

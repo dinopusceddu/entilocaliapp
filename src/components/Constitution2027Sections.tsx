@@ -26,7 +26,7 @@ import {
 } from '../domain/constitution2027';
 import { FundReductionPanel } from './FundReductionPanel';
 import { StatutoryLawResourceModal } from './StatutoryLawResourceModal';
-import { affectsArt23, legacyVariableKinds, resolveReduction2027, resolveSplit2027, savingsId, split2018Fad } from '../logic/calculation/constitution2027';
+import { affectsArt23, legacyVariableKinds, resolveReduction2027, resolveSplit2027, savingsId, split2018Fad, variablePrerequisiteIssue, variableResourceChecks } from '../logic/calculation/constitution2027';
 import { resolveOvertime2027 } from '../logic/calculation/overtime2027';
 import FinancialMath from '../utils/financialMath';
 import { formatCurrency } from '../utils/formatters';
@@ -53,6 +53,20 @@ const block = 'space-y-3 rounded-[8px] border border-slate-200 bg-white p-3.5';
 const path = 'annualData.costituzione2027.';
 const money = (value?: number | null) => value == null ? 'Da acquisire' : formatCurrency(value);
 const sum = FinancialMath.sumAll;
+function editVariable<T extends VariableEvidence2027>(
+  row: T, patch: Partial<T>, qualified: boolean, previousAmount?: number | null,
+): T {
+  const confirmed = patch.confirmed ?? confirmationAfterEdit(patch, row.confirmed && qualified);
+  return {
+    ...row, ...patch, confirmed,
+    reconfirmationAmount: confirmed ? undefined : row.reconfirmationAmount
+      ?? (row.confirmed && qualified ? previousAmount ?? undefined : undefined),
+  };
+}
+const reconfirmationLabel = (row: VariableEvidence2027) =>
+  !row.confirmed && row.reconfirmationAmount != null
+    ? 'Modificata · da riconfermare · ' + money(row.reconfirmationAmount) + ' temporaneamente esclusi'
+    : undefined;
 const sourceButton = (title: string, id: string) => <button type="button" className={link} onClick={() => focusArt23Source(id)}>{title}</button>;
 const statutoryKinds = ['a', 'e', 'f', 'messi', 'gioco', 'regione'] as const;
 const variableRegimeBadge: Record<VariableCatalogEntry['limitRegime'], string> = {
@@ -460,6 +474,7 @@ export function Constitution2027Sections({
   ) {
     const selectedLaw = row.kind === 'e' ? findStatutoryLaw(row.statutoryCode) : undefined;
     const fixedTreatment = resolveFixedLimitTreatment(row);
+    const restricted = row.destinationRestricted ?? Boolean(row.destination?.trim());
     return <>
       <div className="grid gap-2 sm:grid-cols-2">
         {legacy && <label>Inquadramento contrattuale<select className={input} value={row.kind ?? ''} onChange={event => edit({ kind: (event.target.value || undefined) as VariableKind })}>
@@ -507,7 +522,23 @@ export function Constitution2027Sections({
           onChange={event => edit({ amountStatus: (event.target.value || undefined) as VariableEvidence2027['amountStatus'] })}>
           <option value="">Da verificare</option><option value="estimated">Stimato</option><option value="allocated">Effettivamente stanziato</option>
         </select></label>
-        {text('Destinatari e vincolo di destinazione', row.destination, destination => edit({ destination }))}
+        {row.kind === 'a' ? <>
+            <label>
+              Destinatari o descrizione della destinazione
+              <input className={input} placeholder="Da acquisire" value={row.destination ?? ''}
+                onInput={event => edit({ destination: event.currentTarget.value, destinationRestricted: restricted })} />
+            </label>
+            <div className="space-y-1">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={restricted}
+                  onChange={event => edit({ destinationRestricted: event.target.checked })} />
+                Applica un vincolo di destinazione
+              </label>
+              <p className="text-xs text-slate-600">{restricted
+                ? 'La voce confermata entra nei vincoli riservati e riduce il budget libero del riparto.'
+                : 'La descrizione lascia la voce confermata nel budget libero, disponibile anche per la performance.'}</p>
+            </div>
+          </> : text('Destinatari e vincolo di destinazione', row.destination, destination => edit({ destination }))}
         {text('Periodo finanziato', row.duration, duration => edit({ duration }))}
         {fixedTreatment ? (
           <div className="sm:col-span-2 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 space-y-0.5">
@@ -547,6 +578,9 @@ export function Constitution2027Sections({
     </>;
   }
   const legacyRows = report.rows.filter(row => row.id.startsWith('LEGACY_FAD_RESOURCE:') && row.component === 'VARIABLE' && !!row.amount && row.id !== savingsId);
+  const resourceChecks = variableResourceChecks(annual);
+  const pendingVariables = [...(data.resources ?? []), ...Object.values(data.existing ?? {})]
+    .filter(row => !row.confirmed && row.reconfirmationAmount != null);
   const matchesSearch = (text: string) => !normalizedSearch || text.toLowerCase().includes(normalizedSearch);
   const matchesVariablePill = (regime: VariableCatalogEntry['limitRegime'], kind?: VariableKind) => {
     if (variableFilter === 'all') return true;
@@ -558,7 +592,7 @@ export function Constitution2027Sections({
     }
     if (variableFilter === 'pending') {
       if (!kind) return true;
-      return (data.resources ?? []).some(r => r.kind === kind && !r.confirmed);
+      return (data.resources ?? []).some((r, index) => r.kind === kind && (!r.confirmed || resourceChecks[index].issue));
     }
     return true;
   };
@@ -568,6 +602,9 @@ export function Constitution2027Sections({
         <span>Risorse variabili 2027</span>
         <span className="text-[12.5px] font-normal text-slate-600 fp-tabular">
           {active ? `Totale variabili: ${money(variable)}` : 'Da avviare'}
+          {pendingVariables.length > 0 && <span role="status" className="ml-2 font-semibold text-amber-900">
+            {money(sum(...pendingVariables.map(row => row.reconfirmationAmount ?? 0)))} temporaneamente esclusi · da riconfermare
+          </span>}
         </span>
       </summary>
       <div className="mt-4 space-y-3">
@@ -623,16 +660,24 @@ export function Constitution2027Sections({
           {legacyRows.map(row => {
             const key = row.id.split(':')[1];
             const current = { kind: legacyVariableKinds[key], ...data.existing?.[row.id] };
-            const edit = (patch: VariableEvidence2027) => update({ existing: { ...data.existing, [row.id]: { ...current, confirmed: confirmationAfterEdit(patch, current?.confirmed), ...patch } } });
+            const issue = row.operation === 'DEDUCTION'
+              ? (!current.title?.trim() || !current.reason?.trim() ? 'Indica il titolo e la motivazione della decurtazione.' : '')
+              : variablePrerequisiteIssue(row.amount, current);
+            const edit = (patch: VariableEvidence2027) => update({ existing: { ...data.existing, [row.id]:
+              editVariable(current, patch, !issue, row.operation === 'ADDITION' ? row.amount : undefined) } });
             return <details key={row.id} id={'variabile-' + key} className={block}>
-              <summary className="cursor-pointer font-semibold">{row.description} · {money(row.amount)}</summary>
+              <summary className="cursor-pointer font-semibold">{row.description} · {money(row.amount)}
+                {reconfirmationLabel(current) && <span className="ml-2 text-sm text-amber-900">{reconfirmationLabel(current)}</span>}
+              </summary>
               <p>Importo dalla voce esistente 2027.</p>
               {amount('Importo del catalogo 2027', row.amount ?? undefined, 'fondoAccessorioDipendenteData.' + key, value => {
                 dispatch({ type: 'UPDATE_FONDO_ACCESSORIO_DIPENDENTE_DATA', payload: { [key]: value } });
                 edit({});
               })}
               {evidence(current, edit, true, 'legacy-' + row.id)}
-              <button type="button" className={btn} disabled={row.operation !== 'DEDUCTION' && !current.confirmed && current.amountStatus !== 'allocated'} onClick={() => edit({ confirmed: true })}>Conferma riscontro</button>
+              {issue && <p className="text-sm text-amber-900">Incompleta · esclusa dal totale. {issue}</p>}
+              {row.status === 'VALID' ? <p className="text-sm font-semibold">Confermata · inclusa nel totale</p>
+                : <button type="button" className={btn} disabled={!!issue} onClick={() => edit({ confirmed: true })}>Conferma riscontro</button>}
               {' '}{sourceButton('Torna al prospetto', 'prospetto-costituzione-2027')}
             </details>;
           })}
@@ -671,8 +716,10 @@ export function Constitution2027Sections({
             {kind === 'regione' && <p>Indica la quota ancora ammissibile e mai confluita nel consolidato regionale.</p>}
             {data.resources?.map((row, index) => {
               if (row.kind !== kind) return null;
+              const { issue } = resourceChecks[index];
               const edit = (patch: Partial<typeof row>) => {
-                const nextResources = data.resources?.map(item => item.id === row.id ? { ...item, confirmed: confirmationAfterEdit(patch, item?.confirmed), ...patch } : item);
+                  const nextResources = data.resources?.map((item, position) => position === index
+                    ? editVariable(item, patch, !issue, item.amount) : item);
                 if (kind === 'e' && 'amount' in patch) {
                   updateWithStatutorySync({ resources: nextResources }, { id: row.id, prevAmount: row.amount, nextAmount: patch.amount });
                 } else {
@@ -680,7 +727,9 @@ export function Constitution2027Sections({
                 }
               };
               return <details key={row.id} id={'risorsa-' + row.id} className={block} data-testid={'variable-resource-' + kind}>
-                <summary className="cursor-pointer font-semibold">{row.title || 'Nuova voce'} · 2027 · {money(row.amount)}</summary>
+                <summary className="cursor-pointer font-semibold">{row.title || 'Nuova voce'} · 2027 · {money(row.amount)}
+                  {reconfirmationLabel(row) && <span className="ml-2 text-sm text-amber-900">{reconfirmationLabel(row)}</span>}
+                </summary>
                 {amount('Importo 2027', row.amount, path + 'resources.' + index + '.amount', value => edit({ amount: value }))}
                 {evidence(row, edit, false, 'resource-' + row.id, kind === 'e' ? row : undefined)}
                 {kind === 'regione' && <div className="grid gap-2 sm:grid-cols-3">
@@ -688,12 +737,12 @@ export function Constitution2027Sections({
                   {amount('Minori oneri documentati', row.managementSaving, path + 'resources.' + index + '.managementSaving', managementSaving => edit({ managementSaving }))}
                   {amount('Quota già consolidata', row.consolidated, path + 'resources.' + index + '.consolidated', consolidated => edit({ consolidated }))}
                 </div>}
-                {report.rows.find(item => item.id === 'ART37_VAR:' + row.id || item.id.startsWith('ART37_VAR:' + row.id + ':check:'))?.status !== 'VALID'
-                  && <p className="text-sm text-amber-900">{report.rows.find(item => item.id === 'ART37_VAR:' + row.id || item.id.startsWith('ART37_VAR:' + row.id + ':check:'))?.reason}</p>}
+                {issue && <p className="text-sm text-amber-900">
+                  {row.amountStatus === 'estimated' ? 'Stima · solo in simulazione.' : 'Incompleta · esclusa dal totale.'} {issue}
+                </p>}
                 <div className="flex flex-wrap gap-3">
-                  {!row.confirmed && row.amountStatus !== 'allocated' && <p>Per confermare seleziona «Effettivamente stanziato». Puoi salvare la stima in bozza.</p>}
-                  {row.confirmed ? <span className="self-center text-sm font-semibold">Riscontro registrato</span>
-                    : <button type="button" className={btn} disabled={row.amountStatus !== 'allocated'} onClick={() => edit({ confirmed: true })}>Conferma risorsa</button>}
+                  {!issue && row.confirmed ? <span className="self-center text-sm font-semibold">Confermata · inclusa nel totale</span>
+                    : <button type="button" className={btn} disabled={!!issue} onClick={() => edit({ confirmed: true })}>Conferma risorsa</button>}
                   <button type="button" className={link} onClick={() => {
                     const nextResources = data.resources?.filter(item => item.id !== row.id);
                     if (kind === 'e') {
@@ -711,7 +760,8 @@ export function Constitution2027Sections({
                 setEditingStatutoryRow(undefined);
                 setStatutoryModalOpen(true);
               } else {
-                update({ resources: [...data.resources ?? [], { id: crypto.randomUUID(), kind }] });
+                update({ resources: [...data.resources ?? [], { id: crypto.randomUUID(), kind,
+                  ...(kind === 'a' ? { destinationRestricted: false } : {}) }] });
               }
             }}>Aggiungi · {variableTitles[kind]}</button>
           </section>;
@@ -1358,7 +1408,8 @@ export function Constitution2027Sections({
       onConfirm={resource => {
         if (editingStatutoryRow) {
           const nextResources = (data.resources ?? []).map(item =>
-            item.id === editingStatutoryRow.id ? { ...item, ...resource, id: editingStatutoryRow.id } : item
+            item.id === editingStatutoryRow.id ? editVariable(item, resource,
+              !variablePrerequisiteIssue(item.amount ?? null, item), item.amount) : item
           );
           updateWithStatutorySync(
             { resources: nextResources },

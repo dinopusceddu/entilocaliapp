@@ -16,16 +16,22 @@ export function list($) {
   const cards = $('#load-more .cmp-card-latest-messages');
   if (!cards.length) throw Error('Elenco ARAN non riconosciuto');
   const results = [];
+  let skipped = 0;
   cards.each((_,el) => {
     const card = $(el);
-    const sections = card.find('.fw-bold').toArray().map(e => clean($(e).text()).toLowerCase());
+    const sections = card.find('.fw-bold').toArray().map(e => clean($(e).text()).toLowerCase()).filter(Boolean);
     const href = card.find('a[data-element="service-link"]').attr('href');
-    if (!sections.length || !href) throw Error('Scheda elenco incompleta');
-    const u = new URL(href, origin);
-    if (u.origin!==origin || !u.pathname.startsWith('/orient-applicativi/')) throw Error('Destinazione inattesa');
-    results.push({ url:u.href, relevant:sections.includes(comparto), date:dateValue(card.find('p.data').text()) });
+    try {
+      if (!sections.length || !href?.trim()) throw Error('Scheda elenco incompleta');
+      const u = new URL(href, origin);
+      if (u.origin!==origin || !u.pathname.startsWith('/orient-applicativi/')) throw Error('Destinazione inattesa');
+      results.push({ url:u.href, relevant:sections.includes(comparto), date:dateValue(card.find('p.data').text()) });
+    } catch {
+      skipped++;
+    }
   });
-  return {results, more:!!$('a.next, a[rel="next"]').length || $('a').toArray().some(a=>$(a).text().includes('Successivo'))};
+  if (!results.length) throw Error('Elenco ARAN senza schede valide');
+  return {results, skipped, more:!!$('a.next, a[rel="next"]').length || $('a').toArray().some(a=>$(a).text().includes('Successivo'))};
 }
 
 export function detail($,url) {
@@ -38,7 +44,8 @@ export function detail($,url) {
   body.find('td,th').after(' ');
   const risposta = body.text().split('\n').map(clean).filter(Boolean).join('\n');
   const dataPubblicazione = clean($('p.data').first().text());
-  const argomenti = [...new Set($('.tag-list .tagcontratto').toArray().map(t=>clean($(t).text())).filter(Boolean))];
+  const argomenti = [...new Set($('.tag-list .tagcontratto').toArray()
+    .map(t=>clean(clean($(t).text()).replace(/^#+/, ''))).filter(Boolean))];
   const sections = $('.chip-label').toArray().map(e=>clean($(e).text()).toLowerCase());
   if (!id || !quesito || !risposta || quesito===risposta || !sections.includes(comparto) || !argomenti.length)
     throw Error('Dettaglio incompleto o comparto diverso');
